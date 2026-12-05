@@ -16,8 +16,11 @@ export default function LiveFeed({owner,place}:{owner:string;place:Point}){
       setRows((data??[]) as Live[]);setNow(Date.now());setState('');
     }
     function refresh(){clearTimeout(timer);timer=setTimeout(()=>void read(),250);}
-    const channel=api.channel('radar-live-'+crypto.randomUUID()).on('postgres_changes',
-      {event:'*',schema:'public',table:'radar_live'},refresh).subscribe(status=>{if(status==='SUBSCRIBED')refresh();});
+    const channel=api.channel('fastfishin:radar',{config:{private:true}})
+      .on('broadcast',{event:'changed'},refresh);
+    void api.realtime.setAuth().then(()=>{
+      if(!gone)channel.subscribe(status=>{if(status==='SUBSCRIBED')refresh();});
+    }).catch(()=>{if(!gone)void read();});
     void read();
     const clock=setInterval(()=>{if(!document.hidden)void read();},60000);
     window.addEventListener('online',refresh);

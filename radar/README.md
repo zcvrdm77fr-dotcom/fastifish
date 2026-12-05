@@ -11,14 +11,14 @@ FastFishinin uutta osiota palvellaan polussa `/tutka/`. Se käyttää Supabase A
 | `public.radar_live` | Erillinen satunnainen tapahtumatunniste, laji, 100 g:n tarkkuus, viiden minuutin aikaväli ja julkinen ruutukeskipiste. Vain erikseen jaetut saaliit. |
 | `radar_private.links` | Sisäinen yhteys omistajan saaliin ja julkisen tapahtuman välillä poistoja varten. Ei Data API -oikeuksia. |
 
-Migraatio asentaa PostGISin `extensions`-skeemaan ja lisää ainoastaan julkisen projektion `supabase_realtime`-julkaisuun. Ruutu pyöristetään metreissä EPSG:3067:ssa kerran palvelimella. Myös etäisyyshaku tehdään ruutukeskipisteisiin. Syötteen 10 km:n haku tarkoittaa ruutukeskipisteen etäisyyttä. Lukijalle ei luvata tiettyä vähimmäisetäisyyttä saalispaikan ja keskipisteen välillä. Vanha offline-saalis tallentuu yksityiseen historiaan. Yli vuorokauden vanhaa havaintoa ei nosteta uutena liveen.
+Migraatio asentaa PostGISin `extensions`-skeemaan ja sallii kirjautuneille asiakkaille yksityisen Broadcast-kanavan kuuntelun. Realtime välittää tyhjän päivityssignaalin, jonka jälkeen asiakas hakee alueensa karkeistetut rivit. Ruutu pyöristetään metreissä EPSG:3067:ssa kerran palvelimella. Myös etäisyyshaku tehdään ruutukeskipisteisiin. Syötteen 10 km:n haku tarkoittaa ruutukeskipisteen etäisyyttä. Lukijalle ei luvata tiettyä vähimmäisetäisyyttä saalispaikan ja keskipisteen välillä. Vanha offline-saalis tallentuu yksityiseen historiaan. Yli vuorokauden vanhaa havaintoa ei nosteta uutena liveen.
 
 | Rajapinta | Käyttö |
 | --- | --- |
 | `POST /functions/v1/weather` | JSON: lat, lon, water (lake/sea), valinnainen ISO-aika at. Sääpiste pyöristetään kahteen desimaaliin. Vastauksessa on UTC-tuntileima, paine nyt ja 3 h sitten (hPa), tuuli (m/s ja asteet), pilvisyys (%) ja veden lämpötila lähteineen. Aiemman ajan täydennys enintään 5 vrk. |
 | `POST /rest/v1/radar_catches?on_conflict=owner_id,id` | Kirjautuneen käyttäjän idempotentti tallennus, Prefer: resolution=ignore-duplicates. Myös yksityiset GET- ja DELETE-operaatiot tukevat RLS-rajausta. |
 | `POST /rest/v1/rpc/radar_nearby` | lat ja lon, korkeintaan 40 tapahtumaa viimeisen 24 h ajalta. Vastaus ei sisällä koordinaatteja. |
-| Supabase Realtime | Sumean taulun muutokset päivittävät rajatun haun. Yhteyden uudelleenavaus ja minuutin varmistushaku paikkaavat katkokset. |
+| Supabase Realtime | Sumean taulun muutokset lähettävät `fastfishin:radar`-kanavalle `changed`-signaalin. Yhteyden uudelleenavaus ja minuutin varmistushaku paikkaavat katkokset. |
 
 Ilman Supabase-asetuksia paikallinen käyttötila hakee saman sääaineiston suoraan Open-Meteolta pyöristetyllä sijainnilla. Sääfunktio hakee Open-Meteon forecast- ja marine-rajapintoja. Maksutonta avointa rajapintaa käytettäessä varmista palveluntarjoajan käyttötarkoitukseen soveltuva sopimus ennen kaupallista julkaisua. Sisävesillä oma pintalämpömittaus on ensisijainen. Ilman mittausta vesilämpö jätetään pois. Osittain puuttuva sää tallentuu sellaisenaan.
 

@@ -8,3 +8,9 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth to authenticated;
 create publication supabase_realtime;
+
+create schema realtime;
+create table realtime.messages(extension text);
+alter table realtime.messages enable row level security;
+create function realtime.topic() returns text language sql as $$select ''::text$$;
+create function realtime.send(jsonb,text,text,boolean) returns void language plpgsql as $$begin return; end$$;

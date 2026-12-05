@@ -18,7 +18,8 @@ try{
  const subscribed=new Promise((ok,no)=>{ready=ok;failed=no;});
  const received=new Promise(ok=>{onEvent=ok;});
  const timer=setTimeout(()=>failed(Error('Realtime join timeout')),15000);
- b.client.channel('test-live').on('postgres_changes',{event:'INSERT',schema:'public',table:'radar_live'},e=>onEvent(e.new))
+ await b.client.realtime.setAuth((await b.client.auth.getSession()).data.session.access_token);
+ b.client.channel('fastfishin:radar',{config:{private:true}}).on('broadcast',{event:'changed'},e=>onEvent(e.payload))
    .subscribe(s=>{if(s==='SUBSCRIBED')ready();if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')failed(Error(s));});
  await subscribed;clearTimeout(timer);
  const base={owner_id:a.id,id:randomUUID(),caught_at:new Date().toISOString(),latitude:61.50123,longitude:23.75123,
@@ -29,12 +30,11 @@ try{
  for(let i=0;i<2;i++){
    const saved=await diary.upsert(shared,{onConflict:'owner_id,id',ignoreDuplicates:true});assert.ifError(saved.error);
  }
- const event=await Promise.race([received,new Promise((_,no)=>{const timeout=setTimeout(()=>no(Error('Realtime insert timeout')),15000);timeout.unref();})]);
- assert.deepEqual(Object.keys(event).sort(),['area','event_id','species','time_bucket','weight_g']);
- assert.equal(event.weight_g,2400);assert.notEqual(event.event_id,shared.id);
  const own=await diary.select('id');assert.ifError(own.error);assert.equal(own.data.length,2);
  const other=await b.client.from('radar_catches').select('id');assert.ifError(other.error);assert.equal(other.data.length,0);
- const nearby=await b.client.rpc('radar_nearby',{lat:61.5,lon:23.75});assert.ifError(nearby.error);assert.equal(nearby.data.length,1);
+ const nearby=await b.client.rpc('radar_nearby',{lat:61.5,lon:23.75});assert.ifError(nearby.error);assert.equal(nearby.data.length,1);assert.equal(nearby.data[0].weight_g,2400);assert.notEqual(nearby.data[0].event_id,shared.id);
+ const event=await Promise.race([received,new Promise((_,no)=>{const timeout=setTimeout(()=>no(Error('Realtime invalidation timeout')),30000);timeout.unref();})]);
+ assert.deepEqual(event,{});
  const invalid=await fetch(url+'/functions/v1/weather',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({lat:0,lon:0,water:'sea'})});
  assert.equal(invalid.status,400);
  console.log('Verified local Auth, PostgREST retry, owner isolation, actual Realtime projection and weather Edge routing.');

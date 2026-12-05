@@ -99,5 +99,16 @@ language sql stable security invoker set search_path='' as $$
 $$;
 revoke all on function public.radar_nearby(double precision,double precision) from public,anon;
 grant execute on function public.radar_nearby(double precision,double precision) to authenticated;
-alter publication supabase_realtime add table public.radar_live;
+-- Realtime carries only an invalidation, never a row or a diary identifier.
+create policy radar_receive_invalidation on realtime.messages for select to authenticated
+using ((select realtime.topic())='fastfishin:radar' and extension='broadcast');
+create function radar_private.notify_live() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ perform realtime.send('{}'::jsonb,'changed','fastfishin:radar',true);
+ return null;
+end $$;
+revoke all on function radar_private.notify_live() from public,anon,authenticated;
+create trigger radar_signal after insert or delete on public.radar_live
+ for each row execute function radar_private.notify_live();
 commit;
