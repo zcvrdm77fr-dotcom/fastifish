@@ -1,0 +1,46 @@
+name: Radar verification
+on:
+  pull_request:
+    paths: ['radar/**', '.github/workflows/radar.yml']
+  push:
+    branches: [main]
+    paths: ['radar/**', '.github/workflows/radar.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: radar
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: PostGIS migration and private/public row isolation
+        run: |
+          createdb -T template0 radar_ci
+          psql -d radar_ci -v ON_ERROR_STOP=1 -f ci/db-fixture.sql -f supabase/migrations/20261206000000_fishing_radar.sql -f supabase/tests/isolation.sql
+      - run: npm install --no-fund --no-audit
+      - name: Capture resolved dependencies
+        if: success()
+        run: gzip -cn package-lock.json | base64 -w0
+      - run: npm test && npm run typecheck && npm run build
+      - name: Browser exercises on desktop and phone
+        run: |
+          npm ci --prefix .. --no-audit
+          ../node_modules/.bin/playwright install --with-deps chromium
+          node tests/browser.mjs

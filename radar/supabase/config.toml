@@ -1,0 +1,3 @@
+project_id = "fastfishin-radar"
+[functions.weather]
+verify_jwt = false
