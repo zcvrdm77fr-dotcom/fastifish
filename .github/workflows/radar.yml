@@ -34,10 +34,7 @@ jobs:
         run: |
           createdb -T template0 radar_ci
           psql -d radar_ci -v ON_ERROR_STOP=1 -f ci/db-fixture.sql -f supabase/migrations/20261206000000_fishing_radar.sql -f supabase/tests/isolation.sql
-      - run: npm install --no-fund --no-audit
-      - name: Capture resolved dependencies
-        if: success()
-        run: gzip -cn package-lock.json | base64 -w0
+      - run: npm ci --no-fund --no-audit
       - run: npm test && npm run typecheck && npm run build
       - name: Browser exercises on desktop and phone
         run: |

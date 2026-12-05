@@ -16,3 +16,15 @@ test('data gaps stay explicit; adverse visibility selects a high-contrast palett
  const other=evaluate({...c,shore:90});assert(other.score!<evaluate(c).score!);
  assert(evaluate({...c,weather:{...c.weather!,waterTemp:null}}).coverage<100);
 });
+
+import {readForecast} from '../supabase/functions/_shared/forecast';
+test('the three-hour baseline crosses midnight and inland water is never air temperature',async()=>{
+ const ms=Date.parse('2026-07-14T01:20:00Z'),s=Math.floor(ms/3600000)*3600;
+ const mock:typeof fetch=async input=>{
+   const u=new URL(String(input));assert.equal(u.searchParams.get('latitude'),'61.50');
+   assert.equal(u.searchParams.get('start_date'),'2026-07-13');
+   return Response.json({hourly:{time:[s-10800,s],pressure_msl:[1004,1001],wind_speed_10m:[2,4],wind_direction_10m:[80,30],cloud_cover:[55,60]}});
+ };
+ const w=await readForecast(61.50024,23.75123,'lake',ms,mock);
+ assert.equal(w.pressure3h,1004);assert.equal(w.pressure,1001);assert.equal(w.waterTemp,null);
+});

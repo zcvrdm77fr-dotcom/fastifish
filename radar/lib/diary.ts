@@ -23,6 +23,13 @@ async function write(change:(store:IDBObjectStore)=>void){
   });
 }
 export const saveLocal=(row:Catch)=>write(s=>{s.put(row);});
+// Update only a still-present guest record; another tab may already have claimed it.
+export async function enrichGuest(row:Catch){
+  await write(s=>{
+    const key=['device',row.id],req=s.get(key);
+    req.onsuccess=()=>{if(req.result)s.put({...req.result,weather:row.weather});};
+  });
+}
 export async function claimGuest(owner:string){
   await write(s=>{
     const scan=s.index('owner').openCursor(IDBKeyRange.only('device'));

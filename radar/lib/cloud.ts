@@ -1,3 +1,4 @@
+import {readForecast} from '../supabase/functions/_shared/forecast';
 import {createClient} from '@supabase/supabase-js';
 import type {Point,Weather,Water,Species} from './fishingEngine';
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -29,9 +30,15 @@ export function cachedWeather(p:Point,water:Water,when:Date):Weather|null{
 export async function fetchWeather(p:Point,water:Water,when=new Date(),fresh=false):Promise<Weather|null>{
   const cached=cachedWeather(p,water,when);
   if(cached&&!fresh)return cached;
-  if(!cloud||!navigator.onLine)return cached;
-  const {data,error}=await cloud.functions.invoke<Weather>('weather',{body:{lat:+p.lat.toFixed(2),lon:+p.lon.toFixed(2),at:when.toISOString(),water}});
-  if(error||!data?.at)return cached;
+  if(!navigator.onLine)return cached;
+  let data:Weather|null;
+  if(cloud){
+    const response=await cloud.functions.invoke<Weather>('weather',{body:{lat:+p.lat.toFixed(2),lon:+p.lon.toFixed(2),at:when.toISOString(),water}});
+    data=response.error?null:response.data;
+  }else{
+    data=await readForecast(p.lat,p.lon,water,when.getTime()).catch(()=>null);
+  }
+  if(!data?.at)return cached;
   try{localStorage.setItem(weatherKey(p,water),JSON.stringify(data));}catch{/* Still usable in memory. */}
   return data;
 }

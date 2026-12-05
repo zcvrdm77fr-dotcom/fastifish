@@ -20,7 +20,7 @@ Migraatio asentaa PostGISin `extensions`-skeemaan ja lisää ainoastaan julkisen
 | `POST /rest/v1/rpc/radar_nearby` | lat ja lon, korkeintaan 40 tapahtumaa viimeisen 24 h ajalta. Vastaus ei sisällä koordinaatteja. |
 | Supabase Realtime | Sumean taulun muutokset päivittävät rajatun haun. Yhteyden uudelleenavaus ja minuutin varmistushaku paikkaavat katkokset. |
 
-Sääfunktio hakee Open-Meteon forecast- ja marine-rajapintoja. Maksutonta avointa rajapintaa käytettäessä varmista palveluntarjoajan käyttötarkoitukseen soveltuva sopimus ennen kaupallista julkaisua. Sisävesillä oma pintalämpömittaus on ensisijainen. Ilman mittausta vesilämpö jätetään pois. Osittain puuttuva sää tallentuu sellaisenaan.
+Ilman Supabase-asetuksia paikallinen käyttötila hakee saman sääaineiston suoraan Open-Meteolta pyöristetyllä sijainnilla. Sääfunktio hakee Open-Meteon forecast- ja marine-rajapintoja. Maksutonta avointa rajapintaa käytettäessä varmista palveluntarjoajan käyttötarkoitukseen soveltuva sopimus ennen kaupallista julkaisua. Sisävesillä oma pintalämpömittaus on ensisijainen. Ilman mittausta vesilämpö jätetään pois. Osittain puuttuva sää tallentuu sellaisenaan.
 
 ## 2. Laskentamoottori
 
@@ -34,7 +34,7 @@ Node 22.12+, Supabase CLI ja paikallista Supabasea varten Docker. Aja komennot t
 
 1. Käynnistä paikallinen Supabase komennolla `supabase start`. Uuteen paikalliseen kantaan sovelletaan migrations-hakemiston SQL. Tarkista migraatiot komennolla `supabase migration list --local`.
 2. Käynnistä sääfunktio toisessa terminaalissa komennolla `supabase functions serve weather`. Aseta Next-sovelluksen `.env.local`-tiedostoon `NEXT_PUBLIC_SUPABASE_URL` ja `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` oman projektin arvoilla. Palvelinavaimet eivät kuulu asiakassovellukseen.
-3. Asenna riippuvuudet ja aja `npm run dev`. Avaa `http://localhost:3000/tutka/`. Lisää sama paluuosoite Supabase Authin sallittuihin uudelleenohjauksiin. Kehitystilassa sähköpostilinkit saa paikallisen Supabasen sähköpostinäkymästä.
+3. Asenna lukitut riippuvuudet komennolla `npm ci` ja aja `npm run dev`. Avaa `http://localhost:3000/tutka/`. Lisää sama paluuosoite Supabase Authin sallittuihin uudelleenohjauksiin. Kehitystilassa sähköpostilinkit saa paikallisen Supabasen sähköpostinäkymästä.
 4. Aja `npm test`, `npm run typecheck` ja `npm run build`. Tuotantoversio ja offline-välimuistin manifesti syntyvät hakemistoon `out/`. Testaa offline-avaus staattisesta tuotantokoosteesta ensimmäisen onnistuneen latauksen jälkeen.
 5. Oikeassa FastFishin-projektissa ota tietokantavarmistus, tarkista PostGISin skeema, linkitä CLI oikeaan projektiin, tarkista `supabase db push --dry-run` ja aja `supabase db push` sekä `supabase functions deploy weather`. Salli julkisen sivuston todellinen `/tutka/`-paluuosoite Auth-asetuksissa. Rakenna frontend tämän projektin julkisilla ympäristöarvoilla.
 6. Kopioi valmis osio ja lisää linkki FastFishingin etusivulle komennolla `node scripts/stage.mjs JULKAISUHAKEMISTO`, jossa argumentti on olemassa olevan sivuston valmisteltu julkaisuhakemisto. Julkaise hakemisto tavallisella staattisella julkaisulla. GitHub Pagesissa julkaisun on palveltava myös `_next`-hakemisto (Actions-artifact tai .nojekyll).

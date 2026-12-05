@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import {Fish,LocateFixed,Radio,Waves,BookmarkPlus,CloudSun,RefreshCw,MapPinned,CloudOff} from 'lucide-react';
 import {evaluate,speciesNames,type Clarity,type Species,type Weather,type Water,type Point} from '../lib/fishingEngine';
 import {cloud,gps,measured,cachedWeather,fetchWeather,type Catch} from '../lib/cloud';
-import {saveLocal,localRows,synchronize,claimGuest} from '../lib/diary';
+import {saveLocal,localRows,synchronize,claimGuest,enrichGuest} from '../lib/diary';
 import LiveFeed from './LiveFeed';
 const HeatMap=dynamic(()=>import('./HeatMap'),{ssr:false,loading:()=> <p>Kartta latautuu…</p>});
 const preset:Point={lat:61.50,lon:23.75};
@@ -87,7 +87,7 @@ export default function RadarDashboard(){
         setFeedback('Saalis tallennettu laitteelle.');setRevision(n=>n+1);}
       if(owner==='device'&&navigator.onLine&&record.weather?.pressure==null){
         const captured=await fetchWeather(p,water,at);
-        if(captured&&currentOwner.current===owner){await saveLocal({...record,weather:measured(captured,temp,at)});setRevision(n=>n+1);}
+        if(captured&&currentOwner.current===owner){await enrichGuest({...record,weather:measured(captured,temp,at)});setRevision(n=>n+1);}
       }
     }catch(e){setFeedback(message(e));}finally{captureLock.current=false;setBusy(false);}
   }
