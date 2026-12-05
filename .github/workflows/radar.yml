@@ -44,3 +44,29 @@ jobs:
           npm ci --prefix .. --no-audit
           ../node_modules/.bin/playwright install --with-deps chromium
           node tests/browser.mjs
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: radar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - run: npm ci --no-fund --no-audit
+      - name: Start isolated Supabase
+        run: supabase start
+      - name: Auth, private diary, Realtime and Edge integration
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/radar-local.env"
+          set -a
+          . "$RUNNER_TEMP/radar-local.env"
+          set +a
+          node tests/supabase.mjs
+      - if: always()
+        run: supabase stop --no-backup
