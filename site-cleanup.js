@@ -1,6 +1,6 @@
 const PRIMARY_PAGES = ['kelimittari', 'merikartta', 'feedi', 'oppaat'];
 const SECONDARY_GROUPS = [
-  { titleFi: 'Vieheet & kalat', titleEn: 'Lures & fish', pages: ['uistimet', 'kalalajit'] },
+  { titleFi: 'Vieheet & kalat', titleEn: 'Lures & fish', pages: ['uistimet', 'kalalajit'], link: '/pohjanlukija.html' },
   { titleFi: 'Muu tietopankki', titleEn: 'More resources', pages: ['varusteet', 'linkit'] }
 ];
 const PAGE_LABELS = {
@@ -104,6 +104,14 @@ function mobileMoreSheet() {
       });
       grid.appendChild(button);
     });
+    if (group.link) {
+      const source = document.querySelector(`#navTabs a[href="${group.link}"]`);
+      if (source) {
+        const link = source.cloneNode(true);
+        link.className = 'ff-mobile-more-link';
+        grid.appendChild(link);
+      }
+    }
     content.appendChild(section);
   });
 
@@ -127,7 +135,7 @@ function relabelMobileMore() {
     const group = SECONDARY_GROUPS[index];
     section.querySelector('.ff-mobile-more-title').textContent = lang === 'en' ? group.titleEn : group.titleFi;
   });
-  backdrop.querySelectorAll('.ff-mobile-more-link').forEach(btn => {
+  backdrop.querySelectorAll('.ff-mobile-more-link[data-page]').forEach(btn => {
     btn.textContent = labels[btn.dataset.page] || btn.dataset.page;
   });
 }
