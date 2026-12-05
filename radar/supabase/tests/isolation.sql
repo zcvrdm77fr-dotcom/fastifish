@@ -15,5 +15,13 @@ do $$begin
  if has_table_privilege('authenticated','public.radar_live','INSERT') then raise exception 'public writer'; end if;
  if exists(select from pg_publication_tables where pubname='supabase_realtime' and tablename='radar_catches') then raise exception 'private publication'; end if;
 end$$;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+do $$begin
+ if (select count(*) from public.radar_catches)<>2 then raise exception 'missing own catch'; end if;
+end$$;
+delete from public.radar_catches where share_live;
+do $$begin
+ if exists(select from public.radar_live) then raise exception 'projection survived owner deletion'; end if;
+end$$;
 reset role;
 rollback;

@@ -25,6 +25,9 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: local-ci-only
       NEXT_TELEMETRY_DISABLED: 1
+      # Fixture values only for the CI build. The release build uses the project's own keys.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4789
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_radar_browser_fixture
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
