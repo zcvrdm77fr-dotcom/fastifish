@@ -34,7 +34,9 @@ try{
  const other=await b.client.from('radar_catches').select('id');assert.ifError(other.error);assert.equal(other.data.length,0);
  const nearby=await b.client.rpc('radar_nearby',{lat:61.5,lon:23.75});assert.ifError(nearby.error);assert.equal(nearby.data.length,1);assert.equal(nearby.data[0].weight_g,2400);assert.notEqual(nearby.data[0].event_id,shared.id);
  const event=await Promise.race([received,new Promise((_,no)=>{const timeout=setTimeout(()=>no(Error('Realtime invalidation timeout')),30000);timeout.unref();})]);
- assert.deepEqual(event,{});
+ // Realtime can add its own message UUID to the otherwise empty payload.
+ assert(Object.keys(event).every(k=>k==='id'));
+ if(event.id){assert.match(event.id,/^[0-9a-f-]{36}$/i);assert.notEqual(event.id,shared.id);assert.notEqual(event.id,nearby.data[0].event_id);}
  const invalid=await fetch(url+'/functions/v1/weather',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({lat:0,lon:0,water:'sea'})});
  assert.equal(invalid.status,400);
  console.log('Verified local Auth, PostgREST retry, owner isolation, actual Realtime projection and weather Edge routing.');
