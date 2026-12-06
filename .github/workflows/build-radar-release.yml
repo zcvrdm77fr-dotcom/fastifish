@@ -1,0 +1,60 @@
+name: Build FastFishin radar release
+on:
+  push:
+    branches: ['release/build-radar-20261206']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and verify the release
+        working-directory: radar
+        run: |
+          npm ci --no-fund --no-audit
+          npm run typecheck
+          npm test
+          npm run build
+          test -f out/index.html && test -f out/sw.js
+      - name: Check production weather function
+        working-directory: radar
+        run: |
+          set -a
+          . ./.env.production
+          set +a
+          curl --retry 3 --fail-with-body --silent --max-time 25 -H "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{"lat":61.5,"lon":23.75,"water":"lake"}' "$NEXT_PUBLIC_SUPABASE_URL/functions/v1/weather" -o "$RUNNER_TEMP/radar-weather.json"
+          node -e "const w=require(process.env.RUNNER_TEMP+'/radar-weather.json'); console.log(JSON.stringify(w)); if(!w.at||!Number.isFinite(w.pressure)) process.exit(1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radar-static
+          path: radar/out/
+          include-hidden-files: true
+          retention-days: 2
+  stage:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release/build-radar-20261206
+      - uses: actions/download-artifact@v4
+        with:
+          name: radar-static
+          path: radar/out
+      - name: Stage tested public assets for review
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test ! -e tutka
+          (cd radar && node scripts/stage.mjs ..)
+          touch .nojekyll
+          git add -- tutka index.html .nojekyll
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Stage compiled radar with production project settings"
+          git push origin HEAD:refs/heads/release/build-radar-20261206
