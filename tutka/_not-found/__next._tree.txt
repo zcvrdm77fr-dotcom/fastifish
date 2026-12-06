@@ -1,0 +1,4 @@
+:HL["/tutka/_next/static/css/dc99d3c56f20734c.css","style"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"_not-found","h":96,"c":"$Q2"}]]
+0:{"b":"SAy9NzMB3yuBwn-X7j4tZ","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
