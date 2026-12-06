@@ -161,14 +161,8 @@ for (const absolute of sourceFiles) {
   if (/\.(?:html|js|css)$/i.test(relative)) {
     const source = fs.readFileSync(absolute, 'utf8');
     if (/sourceMappingURL/i.test(source)) fail(relative, 'sourceMappingURL on kielletty tuotannossa');
-    // Next's production router has a boolean property named "placeholder" and a
-    // "react-refresh" chunk-name constant. Check generated JS for markup and
-    // actual refresh runtime hooks; keep the original checks for authored files.
-    const nextBundle = /^tutka\/_next\/static\/chunks\/.+\.js$/.test(relative);
-    const placeholder = nextBundle ? /<[^>]{0,300}\splaceholder\s*=/i : /\bplaceholder\s*=/i;
-    if (placeholder.test(source)) fail(relative, 'placeholder-teksti pitää korvata labelilla tai näkyvällä ohjeella');
-    const development = nextBundle ? /\/@vite\/client|react-refresh\/runtime|\$RefreshReg\$|data-reactroot|__vite/i : /\/@vite\/client|react-refresh|data-reactroot|__vite/i;
-    if (development.test(source)) fail(relative, 'Vite/React-kehitysruntime näkyy selaimelle');
+    if (/\bplaceholder\s*=/i.test(source)) fail(relative, 'placeholder-teksti pitää korvata labelilla tai näkyvällä ohjeella');
+    if (/\/@vite\/client|react-refresh|data-reactroot|__vite/i.test(source)) fail(relative, 'Vite/React-kehitysruntime näkyy selaimelle');
   }
 }
 
