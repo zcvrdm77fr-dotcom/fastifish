@@ -27,4 +27,4 @@ jobs:
         with:
           version: latest
       - run: supabase db start
-      - run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f tests/database.sql
+      - run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f tests/database.sql -f tests/cron.sql
