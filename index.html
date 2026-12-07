@@ -1626,6 +1626,7 @@ body.device-phone .columns {
 <link rel="stylesheet" href="/app-ui.css?v=3">
 <!-- Saalisfeedin palvelimen osoite. Muokkaa feed-config.js:ää, älä tätä riviä. -->
 <script src="feed-config.js"></script>
+<link rel="stylesheet" href="/weather-share.css">
 </head>
 <body>
 
@@ -1716,6 +1717,7 @@ body.device-phone .columns {
       <h1>Kalakeli nyt</h1>
       <p>Pisteet, sää ja päivän parhaat kalastusajat.</p>
     </div>
+    <p id="ffSharedInvite" hidden></p>
     <div class="dashboard">
       <section class="gauge-card">
         <div class="gauge-outer">
@@ -1734,6 +1736,7 @@ body.device-phone .columns {
           </div>
         </div>
         <p class="verdict" id="verdictText"></p>
+        <button id="ffShareOpen" class="ff-share-trigger" type="button" aria-haspopup="dialog">Jaa kalakeli</button>
       </section>
       <section class="content-card">
         <div id="stripHost"><div class="stat">Haetaan sää- ja kelitietoja...</div></div>
@@ -2205,7 +2208,7 @@ body.device-phone .columns {
 
 <footer>
   <div class="shell">
-    Sääaineisto: Open-Meteo. Kuun vaihe lasketaan selaimessa. Pisteytys on suuntaa-antava: kalastuspaikka, veden lämpö, ravintokalojen liike ja paikallinen paine voivat ratkaista enemmän kuin mikään yksittäinen mittari.
+    Sääaineisto: nimettyjen vesistöjen kelimittari ja jaetut kortit käyttävät <a href="https://www.ilmatieteenlaitos.fi/avoin-data-lisenssi">Ilmatieteen laitoksen avointa piste-ennustetta (CC BY 4.0)</a>. Muissa säähauissa lähteenä on Open-Meteo. Kuun vaihe lasketaan selaimessa. Pisteytys on suuntaa-antava: kalastuspaikka, veden lämpö, ravintokalojen liike ja paikallinen paine voivat ratkaista enemmän kuin mikään yksittäinen mittari.
     <a href="tietosuoja.html" style="color:inherit; text-decoration:underline;">Tietosuojaseloste</a>
     · <a href="tietoa-meista.html" style="color:inherit; text-decoration:underline;">Tietoa meistä</a>
     · <a href="metodologia.html" style="color:inherit; text-decoration:underline;">Kelimittarin metodologia</a>
@@ -2213,7 +2216,26 @@ body.device-phone .columns {
   </div>
 </footer>
 
-<script defer src="/app.js?v=17"></script>
+<dialog id="ffShareDialog" class="ff-share-dialog" aria-labelledby="ffShareTitle">
+  <div class="ff-share-head"><h2 id="ffShareTitle">Jaa kalakeli</h2><button type="button" id="ffShareClose">Sulje</button></div>
+  <label>Jaettava vesistö<select id="ffShareWater"><option value="">Valitse vesistö</option></select></label>
+  <label id="ffShareDayField" hidden>Ennustepäivä<select id="ffShareDay"></select></label>
+  <canvas id="ffSharePreview" aria-label="Jaettava tarinakuva" hidden></canvas>
+  <div id="ffShareActions" hidden>
+    <p id="ffShareSummary"></p>
+    <div class="ff-share-buttons">
+      <a id="ffShareWhatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a id="ffShareSms">Viestit / SMS</a>
+      <button type="button" id="ffShareMedia">Snapchat / Instagram</button>
+      <a id="ffShareDownload" download hidden>Lataa kuva</a>
+      <button type="button" id="ffShareCopy">Kopioi linkki</button>
+    </div>
+    <p>Valitse Snapchat tai Instagram puhelimen jakovalikosta. Voit myös ladata kuvan ja lisätä sen tarinaan.</p>
+    <input id="ffShareLink" readonly aria-label="Ennustelinkki" hidden>
+  </div>
+  <p id="ffShareStatus" role="status"></p>
+</dialog>
+<script defer src="/app.js?v=19"></script>
 
 </body>
 </html>

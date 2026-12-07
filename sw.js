@@ -1,9 +1,12 @@
-const CACHE_VERSION = 'v18';
+const CACHE_VERSION = 'v20';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 const STATIC_ASSETS = [
   '/index.html',
   '/404.html',
   '/app.js',
+  '/weather-share.js',
+  '/weather-share.css',
+  '/fmi-meter.js',
   '/app-ui.css',
   '/pilkki.html',
   '/ice.css',
