@@ -1481,6 +1481,61 @@ function initSelects() {
 }
 initSelects();
 
+// Only public catalogue entries may be encoded in a share link. Personal GPS
+// selections must first be replaced by a named water in the sharing dialog.
+function sharePlaceId(place) {
+  return place.name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+}
+const shareQuery = new URLSearchParams(location.search);
+const sharedPlace = LOCATIONS.find(place => sharePlaceId(place) === shareQuery.get('vesi'));
+const sharedFish = SPECIES_TRANS.fi.find(fish => fish.id === shareQuery.get('laji'));
+const sharedStart = Number(shareQuery.get('alku')) * 3600000;
+const sharedPoints = Number(shareQuery.get('pisteet'));
+const hasSharedTrip = sharedPlace && sharedFish && /^\d{5,7}$/.test(shareQuery.get('alku') || '') &&
+  Number.isSafeInteger(sharedStart) && sharedStart>=Date.UTC(2020,0,1) && sharedStart<Date.UTC(2100,0,1) &&
+  /^(?:\d{1,2}(?:\.5)?|100)$/.test(shareQuery.get('pisteet') || '') && sharedPoints<=100;
+let sharedDayToOpen = null;
+if (hasSharedTrip) {
+  locSel.value = String(LOCATIONS.indexOf(sharedPlace));
+  if(!Array.from(spSel.options).some(option=>option.value===sharedFish.id))spSel.add(new Option(sharedFish.name,sharedFish.id));
+  spSel.value = sharedFish.id;
+  const zone = {timeZone:'Europe/Helsinki'};
+  sharedDayToOpen = new Intl.DateTimeFormat('sv-SE',{...zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(sharedStart);
+  const fmtTime = t => new Intl.DateTimeFormat('fi-FI',{...zone,hour:'2-digit',minute:'2-digit'}).format(t);
+  const fmtDay = new Intl.DateTimeFormat('fi-FI',{...zone,weekday:'short',day:'numeric',month:'numeric',year:'numeric'}).format(sharedStart);
+  const invite = document.getElementById('ffSharedInvite');
+  invite.textContent = 'Jaettu kalakeli · '+sharedPlace.name+' · '+sharedFish.name+' · '+fmtDay+' klo '+fmtTime(sharedStart)+'–'+fmtTime(sharedStart+7200000)+' · '+sharedPoints.toLocaleString('fi-FI')+'/100';
+  invite.hidden = false;
+}
+let sharePanel, shareLoading=false, latestMeterRequest=0;
+document.getElementById('ffShareOpen').addEventListener('click',async function(){
+  this.disabled=true;
+  try {
+    if(!sharePanel){
+      const {setupShare}=await import('/weather-share.js');
+      sharePanel=setupShare({catalog:LOCATIONS,fishNames:Object.fromEntries(SPECIES_TRANS.fi.map(f=>[f.id,f.name])),slug:sharePlaceId,
+        readSelection(){
+          const location=resolveLocation(locSel.value);
+          const place=LOCATIONS.includes(location)?location:null;
+          const ready=place && !shareLoading && lastLocForDaily===place && lastSpeciesForDaily===spSel.value && lastWeatherData;
+          const day=ready && lastDailySummaries?.find(d=>d.dateKey===selectedDayKey);
+          return {place,fish:spSel.value,loading:shareLoading,days:ready?lastDailySummaries.map(d=>d.dateKey):[],selectedDay:selectedDayKey,hours:day?day.hours.map(i=>scoreForHour(lastWeatherData,i,spSel.value,place)):null};
+        },
+        selectDay:selectForecastDay,
+        selectPublic(id){
+          const index=LOCATIONS.findIndex(p=>sharePlaceId(p)===id);
+          if(index<0)return;
+          if(!Array.from(locSel.options).some(opt=>opt.value===String(index)))locSel.add(new Option(LOCATIONS[index].name,index));
+          locSel.value=String(index);refresh();
+        }
+      });
+    }
+    sharePanel.open();
+  } catch {
+    document.getElementById('updatedText').textContent='Jakoa ei saatu avattua. Päivitä sivu ja yritä uudelleen.';
+  } finally { this.disabled=false; }
+});
+
 // Hakukentän logiikka
 let worldSearchTimeout = null;
 let worldSearchController = null;
@@ -4863,6 +4918,10 @@ function pressureTrendText(delta){
   }
 }
 async function fetchWeather(loc){
+  if (LOCATIONS.includes(loc)) {
+    const {fetchNamedForecast}=await import('/fmi-meter.js');
+    return fetchNamedForecast(loc);
+  }
   const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,cloud_cover&daily=sunrise,sunset&past_days=1&forecast_days=8&timezone=auto&wind_speed_unit=ms`;
   const controller=new AbortController();
   const timeoutId=setTimeout(()=>controller.abort(),6500);
@@ -4933,7 +4992,8 @@ function computeScore(data,idx,species,loc){
   const h=data.hourly;
   const pressureNow=h.pressure_msl[idx], pressureBefore=h.pressure_msl[Math.max(0,idx-6)];
   const delta=pressureNow-pressureBefore, wind=h.wind_speed_10m[idx], cloud=h.cloud_cover[idx], temp=h.temperature_2m[idx];
-  const now=new Date(), sunrise=new Date(data.daily.sunrise[1]||data.daily.sunrise[0]), sunset=new Date(data.daily.sunset[1]||data.daily.sunset[0]);
+  const now=new Date(), dayIdx=Math.max(0,data.daily.time.indexOf(h.time[idx].slice(0,10)));
+  const sunrise=new Date(data.daily.sunrise[dayIdx]), sunset=new Date(data.daily.sunset[dayIdx]);
   const isPrimeTime=Math.abs(now-sunrise)/60000<=90||Math.abs(now-sunset)/60000<=90;
   const isSeaSummer=isSeaLocation(loc)&&isSummerMonth(now);
   const core=computeCoreScore({delta,wind,cloud,temp,isPrimeTime,species,isSeaSummer});
@@ -4957,6 +5017,7 @@ function buildHourlyTimeline(data,startIdx,species,loc){
   return timeline;
 }
 function fmtTime(d){
+  if(!Number.isFinite(+d))return "–";
   return d.toLocaleTimeString(currentLang === 'fi' ? "fi-FI" : "en-US", {hour:"2-digit",minute:"2-digit"});
 }
 function dayShortLabel(date){
@@ -5015,6 +5076,7 @@ function selectForecastDay(dateKey){
   const day=lastDailySummaries.find(d=>d.dateKey===dateKey);
   if(!day) return;
   selectedDayKey=dateKey;
+  sharePanel?.update();
   const timeline=day.hours.map(i=>scoreForHour(lastWeatherData,i,lastSpeciesForDaily,lastLocForDaily));
   const labelWord = day.isToday ? (currentLang==='fi'?'tänään':'today') : dayEssiveLabel(day.date);
   const contextLabel = currentLang==='fi' ? `Paras hetki ${labelWord}:` : `Best moment ${labelWord}:`;
@@ -5289,6 +5351,9 @@ async function refresh(){
   const species=spSel.value;
   
   if(!loc) return;
+  const requestId=++latestMeterRequest;
+  shareLoading=true;
+  sharePanel?.update();
 
   const loadLabel = currentLang === 'fi' ? 'Ladataan' : 'Loading';
   const momentLabel = currentLang === 'fi' ? 'Hetki...' : 'One moment...';
@@ -5304,6 +5369,7 @@ async function refresh(){
   document.getElementById("scoreLabel").textContent=loadLabel;
   try{
     const data=await fetchWeather(loc);
+    if(requestId!==latestMeterRequest)return;
     const idx=nearestHourIndex(data.hourly.time);
     const info=computeScore(data,idx,species,loc);
     info.windCompass=degToCompass(data.hourly.wind_direction_10m[idx]);
@@ -5318,11 +5384,14 @@ async function refresh(){
     lastLocForDaily=loc;
     lastDailySummaries=buildDailySummaries(data,idx,species,loc,7);
     selectedDayKey=lastDailySummaries.length?lastDailySummaries[0].dateKey:null;
+    if(sharedDayToOpen && loc===sharedPlace && species===sharedFish.id)selectForecastDay(sharedDayToOpen);
+    sharedDayToOpen=null;
     renderDailyForecast(lastDailySummaries,selectedDayKey);
     renderFishInfo(species);
     updateHeroResult(info);
     document.getElementById("updatedText").textContent=`${loc.name} · ${updatedLabel} ${new Date().toLocaleTimeString(currentLang === 'fi' ? "fi-FI" : "en-US",{hour:"2-digit",minute:"2-digit"})}`;
   }catch(e){
+    if(requestId!==latestMeterRequest)return;
     setGauge(0);
     document.getElementById("scoreLabel").textContent=manualLabel;
     document.getElementById("verdictText").textContent=errorLabel;
@@ -5332,6 +5401,8 @@ async function refresh(){
     renderFishInfo(species);
     const heroResult = document.getElementById("heroResult");
     if (heroResult) heroResult.hidden = true;
+  } finally {
+    if(requestId===latestMeterRequest){shareLoading=false;sharePanel?.update();}
   }
 }
 document.getElementById("refreshBtn").addEventListener("click",refresh);
@@ -5486,7 +5557,7 @@ function renderDeviceSelector() {
 setGauge(0);
 setLanguage(currentLang, false);
 renderConsentBanner();
-initGeoLocation();
+if (!hasSharedTrip) initGeoLocation();
 
 // Lämmitä pieni, sivuston mukana toimitettava paikkatiedosto selaimen ollessa vapaana.
 // Kartta avautuu tämän ansiosta useimmiten heti, mutta alkusivun kriittinen lataus ei odota dataa.
