@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  body {
+    @apply m-0 bg-stone-50 text-slate-950 antialiased;
+    font-family: system-ui, sans-serif;
+  }
+  button,
+  select,
+  a,
+  input {
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-teal-700;
+  }
+  select {
+    @apply min-h-12 max-w-full rounded-lg border border-slate-400 bg-white px-3 text-base;
+  }
+  summary {
+    @apply flex min-h-12 cursor-pointer items-center font-semibold underline;
+  }
+}
+@layer components {
+  .action {
+    @apply inline-flex min-h-12 items-center justify-center rounded-xl bg-teal-900 px-4 py-2 font-semibold text-white disabled:opacity-50;
+  }
+  .secondary {
+    @apply inline-flex min-h-12 items-center justify-center rounded-xl border border-teal-800 px-4 py-2 font-semibold text-teal-950;
+  }
+}

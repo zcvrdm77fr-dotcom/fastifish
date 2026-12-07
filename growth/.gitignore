@@ -1,0 +1,7 @@
+node_modules/
+.next/
+lib/generated/
+*.tsbuildinfo
+.env*.local
+public/keli/tools.js
+public/keli/tools.css

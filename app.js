@@ -1454,6 +1454,44 @@ const searchInput = document.getElementById("locationSearch");
 const locCountEl = document.getElementById("locationCount");
 
 // Sijainnit, jotka eivät ole valmislistalla (esim. suoraan GPS-koordinaateista)
+// Only static catalogue entries may cross the sharing boundary. Dynamic GPS labels stay in the meter.
+function publicWaterId(location) {
+  const name = location?.name.split(' - ')[1]?.trim();
+  if (!name || name.includes('/') || name.includes(' + ')) return '';
+  return (name+'-'+location.name.split(' - ')[0]).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+}
+function updateWaterTools(location, fish, day) {
+  const host = document.getElementById('ff-water-tools');
+  if (!host) return;
+  host.dataset.water = LOCATIONS.includes(location) ? publicWaterId(location) : '';
+  host.dataset.fish = fish;
+  host.dataset.day = day || '';
+  host.dispatchEvent(new Event('ff-selection'));
+}
+
+// Hydrate the optional tools only as the angler approaches the forecast.
+function mountWaterTools() {
+  const host = document.getElementById('ff-water-tools');
+  if (!host) return;
+  async function load() {
+    try {
+      const response = await fetch('/api/keli/config');
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+      const config = await response.json();
+      host.dataset.vapid = config.vapid || '';
+      await import('/keli/tools.js');
+    } catch { /* The legacy meter also runs on static-only and offline hosts. */ }
+  }
+  if (!('IntersectionObserver' in window)) { void load(); return; }
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) {
+      observer.disconnect();
+      void load();
+    }
+  }, {rootMargin:'500px'});
+  observer.observe(host);
+}
+mountWaterTools();
 const DYNAMIC_LOCATIONS = {};
 function resolveLocation(key){
   if (Object.prototype.hasOwnProperty.call(DYNAMIC_LOCATIONS, key)) return DYNAMIC_LOCATIONS[key];
@@ -1480,6 +1518,15 @@ function initSelects() {
   if (defaultIdx !== -1) locSel.value = defaultIdx;
 }
 initSelects();
+const sharedSelection = new URLSearchParams(location.search);
+const sharedWater = sharedSelection.get('vesi');
+const sharedSpecies = sharedSelection.get('laji');
+let sharedDay = sharedSelection.get('paiva');
+if (sharedWater) {
+  const row = LOCATIONS.findIndex(loc => publicWaterId(loc) === sharedWater);
+  if (row >= 0) locSel.value = String(row);
+  if (Array.from(spSel.options).some(option => option.value === sharedSpecies)) spSel.value = sharedSpecies;
+}
 
 // Hakukentän logiikka
 let worldSearchTimeout = null;
@@ -5015,6 +5062,7 @@ function selectForecastDay(dateKey){
   const day=lastDailySummaries.find(d=>d.dateKey===dateKey);
   if(!day) return;
   selectedDayKey=dateKey;
+  updateWaterTools(lastLocForDaily,lastSpeciesForDaily,dateKey);
   const timeline=day.hours.map(i=>scoreForHour(lastWeatherData,i,lastSpeciesForDaily,lastLocForDaily));
   const labelWord = day.isToday ? (currentLang==='fi'?'tänään':'today') : dayEssiveLabel(day.date);
   const contextLabel = currentLang==='fi' ? `Paras hetki ${labelWord}:` : `Best moment ${labelWord}:`;
@@ -5289,6 +5337,7 @@ async function refresh(){
   const species=spSel.value;
   
   if(!loc) return;
+  updateWaterTools(loc,species,null);
 
   const loadLabel = currentLang === 'fi' ? 'Ladataan' : 'Loading';
   const momentLabel = currentLang === 'fi' ? 'Hetki...' : 'One moment...';
@@ -5318,6 +5367,11 @@ async function refresh(){
     lastLocForDaily=loc;
     lastDailySummaries=buildDailySummaries(data,idx,species,loc,7);
     selectedDayKey=lastDailySummaries.length?lastDailySummaries[0].dateKey:null;
+    if (locSel.value === locIndex && spSel.value === species) {
+      if (sharedDay && lastDailySummaries.some(day => day.dateKey === sharedDay)) selectForecastDay(sharedDay);
+      sharedDay = null;
+      updateWaterTools(loc,species,selectedDayKey);
+    }
     renderDailyForecast(lastDailySummaries,selectedDayKey);
     renderFishInfo(species);
     updateHeroResult(info);
