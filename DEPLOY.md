@@ -1,13 +1,14 @@
 # FastFishingin tuotantodeploy
 
 FastFishingin frontend julkaistaan GitHub Pagesissa osoitteessa `https://fastfishin.com`.
-API ajetaan Oracle Cloud -virtuaalikoneella osoitteessa `https://api.fastfishin.com`.
+Saaliit-painike avaa [kalafeedin](https://saaliit-production.up.railway.app/saaliit).
+Railwayn `saaliit`-palvelu tarjoaa sekä feedin että API:n.
 
 API käyttää SQLite-tietokantaa ja paikallisia kuvatiedostoja, joten tuotannon data pitää aina
-säilyttää pysyvällä levyllä. Nykyisessä Oracle-asennuksessa hostin hakemisto
+säilyttää pysyvällä levyllä. Railwayssa SQLite ja kuvat ovat levyllä `/data`. Vanhassa Oracle-asennuksessa hostin hakemisto
 `/opt/fastfish-data` mountataan containeriin polkuun `/data`.
 
-## Kortiton vaihtoehto saalisfeedille: Railway Free
+## Saalisfeedin julkaisu Railwayhin
 
 Railway Free voi ajaa repon Dockerfilen ja säilyttää saaliit 0,5 Gt:n levyllä.
 Kun kuukausikiintiö loppuu, palvelu pysähtyy seuraavaan laskutusjaksoon.
@@ -39,9 +40,9 @@ sen päättyessä Free-tilaan ja julkaise palvelu uudelleen.
    tarjoaa oman `up.railway.app`-osoitteen. Vanhan `api.fastfishin.com`-osoitteen
    käyttö Railwayn omana mukautettuna domainina vaatii eri tilauksen.
 
-Uusi levy on tyhjä. Jos saat vanhan Oraclen datan takaisin, palauta yhtenäinen
-SQLite-varmuuskopio ja sen saaliskuvat ennen kuin avaat uuden feedin kirjoituksille.
-Käyttäjät, julkaisut ja kuvat eivät siirry GitHub-repon mukana.
+Railwayn levy aloitti tyhjänä. Jos saat vanhan Oraclen datan takaisin, ota ensin
+varmuuskopio Railwayn tietokannasta ja kuvista. Yhdistä vanhat tiedot erillisessä
+kopiossa, jotta uudet tilit, saaliit ja kuvat säilyvät.
 
 ## Oracle Cloud -deploy Dockerilla
 

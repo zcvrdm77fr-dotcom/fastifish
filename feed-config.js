@@ -1,6 +1,9 @@
-// Saalisfeedin API-osoite. GitHub Pages tarjoaa staattisen frontin ja API ajetaan erikseen.
-// /saaliit tarjoillaan suoraan API-palvelimelta. Istunto toimii myös palveluntarjoajan omalla domainilla.
-window.FASTFISH_API_BASE = window.location.pathname === '/saaliit' ? window.location.origin : 'https://api.fastfishin.com';
+// Feedi avataan palvelimen omassa osoitteessa, jotta kirjautumiseväste toimii.
+const feedOrigin = 'https://saaliit-production.up.railway.app';
+window.FASTFISH_API_BASE = location.pathname === '/saaliit' ? location.origin : feedOrigin;
+if (['fastfishin.com', 'www.fastfishin.com'].includes(location.hostname)) {
+  window.FASTFISH_FEED_URL = feedOrigin + '/saaliit';
+}
 
 // Uudet ominaisuudet pidetään omissa tiedostoissaan, jotta suuri index.html ei kasva entisestään.
 (function loadFastFishingNext(){
