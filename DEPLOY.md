@@ -7,6 +7,42 @@ API käyttää SQLite-tietokantaa ja paikallisia kuvatiedostoja, joten tuotannon
 säilyttää pysyvällä levyllä. Nykyisessä Oracle-asennuksessa hostin hakemisto
 `/opt/fastfish-data` mountataan containeriin polkuun `/data`.
 
+## Kortiton vaihtoehto saalisfeedille: Railway Free
+
+Railway Free voi ajaa repon Dockerfilen ja säilyttää saaliit 0,5 Gt:n levyllä.
+Kun kuukausikiintiö loppuu, palvelu pysähtyy seuraavaan laskutusjaksoon.
+Palvelu voi nukkua käyttökertojen välillä. Jos aloitat Trial-tilassa, vaihda
+sen päättyessä Free-tilaan ja julkaise palvelu uudelleen.
+[Tarkista Free-tilin rajat](https://docs.railway.com/pricing/free-plan).
+
+1. Kirjaudu Railwayhin ja käytä henkilökohtaista Free- tai maksutonta Trial-työtilaa.
+   Luo tyhjä projekti juuri tälle feedille. Korttia ei tarvita.
+2. Asenna Railway CLI ja aja seuraavat komennot tämän repon juuressa.
+   Valitse linkityksessä juuri luomasi projekti. Suunnitelmassa pitää näkyä yksi
+   palvelu ja yksi levy, joka liitetään polkuun `/data`.
+   [CLI:n asennus](https://docs.railway.com/cli)
+
+   ```sh
+   npm ci --prefix .railway
+   railway login
+   railway link
+   railway config plan
+   railway config apply
+   railway domain --service saaliit --port 3000
+   ```
+
+3. Avaa komennon antamasta HTTPS-osoitteesta ensin `/api/health` ja sitten
+   `/saaliit`. Terve palvelin palauttaa `"ok":true`. Saaliit-sivu käyttää
+   oman palvelimensa API:a, joten kirjautumiseväste toimii samalla osoitteella.
+4. Kun julkaiseminen ja kuvan näkyminen on tarkistettu, linkitä FastFishin
+   **Saaliit** uuden palvelun `/saaliit`-osoitteeseen. Railwayn pysyvä Free-tila
+   tarjoaa oman `up.railway.app`-osoitteen. Vanhan `api.fastfishin.com`-osoitteen
+   käyttö Railwayn omana mukautettuna domainina vaatii eri tilauksen.
+
+Uusi levy on tyhjä. Jos saat vanhan Oraclen datan takaisin, palauta yhtenäinen
+SQLite-varmuuskopio ja sen saaliskuvat ennen kuin avaat uuden feedin kirjoituksille.
+Käyttäjät, julkaisut ja kuvat eivät siirry GitHub-repon mukana.
+
 ## Oracle Cloud -deploy Dockerilla
 
 Aja komennot Oracle VM:llä repositorion hakemistossa.

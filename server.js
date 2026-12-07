@@ -110,6 +110,11 @@ app.use('/uploads', express.static(UPLOADS_DIR, {
 
 if (config.serveFrontend) {
   app.use(pageCsp);
+  app.get('/saaliit', (req, res) => {
+    if (req.path.endsWith('/')) return res.redirect(308, '/saaliit');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    return res.sendFile(path.join(__dirname, 'index.html'));
+  });
   // Tuotannossa API-palvelin ei oletuksena tarjoa repositorion juurta lainkaan. Tämä paikallisen
   // kehityksen suoja estää myös vahingossa lisätyt backend-/config-tiedostot ja dotfilet.
   const privatePrefixes = ['/data', '/node_modules', '/tests', '/scripts', '/.github'];

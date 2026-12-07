@@ -5557,7 +5557,11 @@ function renderDeviceSelector() {
 setGauge(0);
 setLanguage(currentLang, false);
 renderConsentBanner();
-if (!hasSharedTrip) initGeoLocation();
+if (location.pathname === '/saaliit') {
+  showPage('feedi');
+} else if (!hasSharedTrip) {
+  initGeoLocation();
+}
 
 // Lämmitä pieni, sivuston mukana toimitettava paikkatiedosto selaimen ollessa vapaana.
 // Kartta avautuu tämän ansiosta useimmiten heti, mutta alkusivun kriittinen lataus ei odota dataa.
