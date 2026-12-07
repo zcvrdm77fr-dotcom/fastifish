@@ -48,3 +48,23 @@ test('unknown routes render the custom 404 with a real 404 status', async ({ pag
   await expect(page.getByRole('heading', { name: 'Sivua ei löytynyt' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Avaa kalakelimittari' })).toHaveAttribute('href', '/');
 });
+
+test('Saaliit opens the hosted feed from the public site', async ({ page, baseURL }, testInfo) => {
+  const site = 'https://fastfishin.com';
+  const feed = 'https://saaliit-production.up.railway.app/saaliit';
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.href === feed) {
+      return route.fulfill({ contentType: 'text/html', body: '<title>Saaliit</title>' });
+    }
+    if (url.origin !== site) return route.abort();
+    const response = await route.fetch({ url: new URL(url.pathname + url.search, baseURL).href });
+    return route.fulfill({ response });
+  });
+
+  await page.goto(site);
+  const mobile = testInfo.project.name.includes('mobile');
+  const selector = mobile ? '.mobile-nav-item' : '#navTabs .tab-btn';
+  await page.locator(selector + '[data-page="feedi"]').click();
+  await expect(page).toHaveURL(feed);
+});

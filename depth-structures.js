@@ -6,7 +6,7 @@
 
   const TRAFICOM_WFS = 'https://julkinen.traficom.fi/inspirepalvelu/avoin/wfs';
   const INLAND_MANIFEST = '/inland-depth/manifest.json';
-  const API_BASE = String(window.FASTFISH_API_BASE || 'https://api.fastfishin.com').replace(/\/+$/, '');
+  const API_BASE = String(window.FASTFISH_API_BASE || location.origin).replace(/\/+$/, '');
   const EMODNET_SOURCE = 'https://emodnet.ec.europa.eu/en/bathymetry';
   const TRAFICOM_SOURCE = 'https://www.traficom.fi/fi/merikartoitus/merikarttojen-aineistopalvelut/merenmittausaineistot';
   const MIN_ZOOM = 10;

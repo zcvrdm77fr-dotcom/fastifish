@@ -3840,6 +3840,10 @@ async function initGeoLocation(requestPermission = false){
 }
 
 function showPage(id){
+  if (id === 'feedi' && window.FASTFISH_FEED_URL) {
+    location.assign(window.FASTFISH_FEED_URL);
+    return;
+  }
   const tabId = id === "uistinDetail" ? "uistimet" : id;
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
   document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===tabId));
@@ -3919,7 +3923,7 @@ function feedAssetUrl(url){
   return /^https?:\/\//i.test(url) ? url : FEED_API_BASE + url;
 }
 
-// Istunto kulkee vain api.fastfishin.com-palvelimen HttpOnly-evästeessä. Vanha
+// Istunto kulkee feedin palvelimen HttpOnly-evästeessä. Vanha
 // localStorage-bearer poistetaan heti, jotta sivun JavaScript ei säilytä käyttökelpoista
 // 30 päivän kirjautumistunnusta.
 function clearLegacyFeedToken(){
@@ -3940,7 +3944,7 @@ function feedOfflineError(){
 
 async function feedApi(path, options){
   const opts = Object.assign({}, options);
-  opts.credentials = 'include'; // api.fastfishin.com käyttää HttpOnly SameSite=Lax -istuntoevästettä
+  opts.credentials = 'include';
 
   let res;
   try {

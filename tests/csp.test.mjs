@@ -32,7 +32,7 @@ test('page policy locks down the directives that do not depend on AdSense', () =
 test('connect-src is an allowlist and never a wildcard', () => {
   const connect = parse(PAGE_CSP).get('connect-src');
   assert.ok(connect.includes("'self'"));
-  assert.ok(connect.includes('https://api.fastfishin.com'));
+  assert.ok(connect.includes('https://saaliit-production.up.railway.app'));
   assert.ok(!connect.includes('*'), 'connect-src ei saa olla villikortti');
   assert.ok(!connect.includes('https:'), 'connect-src ei saa sallia kaikkia https-isäntiä');
   for (const source of connect) {
