@@ -106,3 +106,24 @@ test('ice fishing requests a guide ad only when the tips are opened', async ({ p
   await expect(area).toBeHidden();
   await expect(page.locator('#saaliit ins, #kartta ins')).toHaveCount(0);
 });
+
+test('forecast requests its ad on arrival and keeps nearby spots collapsed', async ({ page, baseURL }) => {
+  await simulate({ page, baseURL });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(site);
+  await expect(page.locator('#nearbySection')).toBeHidden();
+  await expect(page.locator('#kelimittari ins')).toHaveAttribute('data-ad-status', 'filled');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.locator('#toggleNearbyBtn').click();
+  await expect(page.locator('#nearbySection')).toBeVisible();
+  await page.locator('#toggleNearbyBtn').click();
+  await expect(page.locator('#nearbySection')).toBeHidden();
+});
+
+test('direct catch feed opens without requesting a hidden forecast ad', async ({ page, baseURL }) => {
+  await simulate({ page, baseURL });
+  await page.goto(site + '/#saaliit');
+  await expect(page.locator('#feedi')).toBeVisible();
+  await expect(page.locator('#kelimittari ins')).toHaveCount(0);
+  expect(await page.evaluate(() => window.requests)).toBe(0);
+});

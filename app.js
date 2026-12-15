@@ -3747,7 +3747,7 @@ function renderGeoLocationOptIn(){
     return;
   }
   const isKelimittariActive = document.getElementById("kelimittari")?.classList.contains("active");
-  section.hidden = !isKelimittariActive;
+  section.hidden = !isKelimittariActive || section.dataset.expanded !== 'true';
   if (!statusEl || renderNearbySpots.lastSpots) return;
   const label = currentLang === 'fi' ? 'Käytä sijaintiani' : 'Use my location';
   const copy = currentLang === 'fi'
@@ -3766,7 +3766,7 @@ async function initGeoLocation(requestPermission = false){
     }
 
     const isKelimittariActive = document.getElementById("kelimittari")?.classList.contains("active");
-    if (section) section.hidden = !isKelimittariActive;
+    if (section) section.hidden = !isKelimittariActive || section.dataset.expanded !== 'true';
 
     if (!requestPermission) {
       let permissionState = 'prompt';
@@ -5583,8 +5583,6 @@ setGauge(0);
 setLanguage(currentLang, false);
 if (location.pathname === '/saaliit') {
   showPage('feedi');
-} else if (!hasSharedTrip) {
-  initGeoLocation();
 }
 
 // Apply device views. Aiemmin tämä avasi koko sisällön peittävän valintaikkunan jokaisella

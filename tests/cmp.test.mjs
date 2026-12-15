@@ -82,5 +82,5 @@ test('only the forecast and editorial guides have one manual display unit each',
     assert.equal(html.match(/href="\/placements.css"/g)?.length || 0, expected, file);
     if (guide) assert.match(html, /<\/article>\s*<aside data-ff-placement="guide" hidden><\/aside>\s*<article/, file);
   }
-  assert.match(index, /class="ff-method-note">[^]*?<aside data-ff-placement="forecast" hidden><\/aside>\s*<\/section>/);
+  assert.match(index, /class="forecast-overview">\s*<section class="gauge-card">[^]*?<\/section>\s*<aside data-ff-placement="forecast" hidden><\/aside>\s*<\/div>/);
 });
