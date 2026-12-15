@@ -30,7 +30,8 @@
       unit.className = 'adsbygoogle FastFishing_Banner';
       unit.dataset.adClient = client;
       unit.dataset.adSlot = slot;
-      unit.dataset.fullWidthResponsive = 'false';
+      unit.dataset.adFormat = area.dataset.ffPlacement === 'forecast' ? 'horizontal' : 'auto';
+      unit.dataset.fullWidthResponsive = 'true';
       area.append(unit);
       try {
         window.adsbygoogle.push({});

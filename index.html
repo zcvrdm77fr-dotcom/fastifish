@@ -390,7 +390,7 @@ input[type="checkbox"] { width: 20px; min-height: 20px; accent-color: var(--lake
 .refresh:active { transform: translateY(4px); box-shadow: 0 1px 0 #0d211d; }
 
 main { padding-bottom: 70px; }
-.page { display: none; scroll-margin-top: 100px; animation: reveal .45s ease both; }
+.page { display: none; scroll-margin-top: 100px; }
 .page.active { display: block; }
 @keyframes reveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .section-head { display: grid; grid-template-columns: minmax(220px, .65fr) minmax(300px, 1fr); gap: 30px; align-items: end; margin-bottom: 26px; padding-top: 24px; }
@@ -1619,7 +1619,7 @@ body.device-phone .columns {
   gap: 12px !important;
 }
 </style>
-<link rel="stylesheet" href="/app-ui.css?v=3">
+<link rel="stylesheet" href="/app-ui.css?v=4">
 <!-- Saalisfeedin palvelimen osoite. Muokkaa feed-config.js:ää, älä tätä riviä. -->
 <script src="feed-config.js"></script>
 <link rel="stylesheet" href="/weather-share.css">
@@ -2234,7 +2234,7 @@ body.device-phone .columns {
   </div>
   <p id="ffShareStatus" role="status"></p>
 </dialog>
-<script defer src="/app.js?v=21"></script>
+<script defer src="/app.js?v=22"></script>
 
 </body>
 </html>

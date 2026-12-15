@@ -17,7 +17,9 @@ async function simulate({ page, baseURL }, result = 'filled') {
           window.requests = 0;
           window.adsbygoogle = { push() {
             window.requests++;
-            document.querySelector('ins.adsbygoogle').dataset.adStatus = '${result}';
+            const unit = document.querySelector('ins.adsbygoogle');
+            unit.dataset.adStatus = '${result}';
+            unit.style.height = '250px';
           }};
         `
       });
@@ -30,7 +32,7 @@ async function simulate({ page, baseURL }, result = 'filled') {
   });
 }
 
-test('guide banner loads once between chapters without moving the next chapter', async ({ page, baseURL }) => {
+test('guide banner accepts a responsive creative and loads once between chapters', async ({ page, baseURL }) => {
   await simulate({ page, baseURL });
   await page.goto(site + '/hauen-kalastus.html');
   const area = page.locator('[data-ff-placement="guide"]');
@@ -45,11 +47,14 @@ test('guide banner loads once between chapters without moving the next chapter',
   await expect(unit).toHaveAttribute('data-ad-status', 'filled');
   await expect(unit).toHaveAttribute('data-ad-slot', '1234567890');
   await expect(unit).toHaveAttribute('data-ad-client', 'ca-pub-7506133239289138');
-  expect((await area.boundingBox()).height).toBe(height);
+  await expect(unit).toHaveAttribute('data-ad-format', 'auto');
+  await expect(unit).toHaveAttribute('data-full-width-responsive', 'true');
+  expect(height).toBeGreaterThanOrEqual(90);
+  expect((await area.boundingBox()).height).toBeGreaterThanOrEqual(250);
   const box = await unit.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
-  expect(box.height).toBe(page.viewportSize().width < 800 ? 100 : 90);
+  expect(box.height).toBe(250);
   await page.locator('h1').scrollIntoViewIfNeeded();
   await area.scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => window.requests)).toBe(1);
@@ -62,6 +67,7 @@ test('forecast banner stays out of the map and survives language and tab changes
   const area = page.locator('#kelimittari [data-ff-placement="forecast"]');
   await area.scrollIntoViewIfNeeded();
   await expect(area.locator('ins')).toHaveAttribute('data-ad-status', 'filled');
+  await expect(area.locator('ins')).toHaveAttribute('data-ad-format', 'horizontal');
   await page.locator('.lang-btn[data-lang="en"]').click();
   await expect(area.getByText('Advertisement')).toBeVisible();
   await page.locator(nav + '[data-page="merikartta"]').click();

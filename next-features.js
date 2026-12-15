@@ -49,7 +49,7 @@ async function openProfile(username){
   } catch { body.innerHTML='<p>Profiilia ei voitu ladata.</p>'; }
 }
 
-function decorateProfiles(root=document){
+function decorateProfiles(root){
   root.querySelectorAll?.('.feed-post-user,.feed-comment-user').forEach(el=>{
     if (el.dataset.ffProfileReady) return;
     el.dataset.ffProfileReady='1'; el.classList.add('ff-next-profile-trigger'); el.tabIndex=0; el.setAttribute('role','button'); el.setAttribute('aria-label',`Avaa käyttäjän ${el.textContent.trim()} profiili`);
@@ -60,8 +60,10 @@ function decorateProfiles(root=document){
 function init(){
   document.querySelectorAll('[data-page="feedi"]').forEach(btn=>btn.addEventListener('click',loadWeeklyInsights,{once:true}));
   if (location.hash.includes('feedi')) loadWeeklyInsights();
-  decorateProfiles();
-  new MutationObserver(mutations=>mutations.forEach(m=>m.addedNodes.forEach(node=>{if(node.nodeType===1) decorateProfiles(node);}))).observe(document.body,{childList:true,subtree:true});
+  const feed = document.getElementById('feedi');
+  if (!feed) return;
+  decorateProfiles(feed);
+  new MutationObserver(mutations=>mutations.forEach(m=>m.addedNodes.forEach(node=>{if(node.nodeType===1) decorateProfiles(node);}))).observe(feed,{childList:true,subtree:true});
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once:true }); else init();
