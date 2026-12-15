@@ -51,10 +51,19 @@
         observer.disconnect();
         request();
       }
-    }, { rootMargin: '360px 0px' });
+    }, { rootMargin: area.dataset.ffPlacement === 'forecast' ? '640px 0px' : '360px 0px' });
     observer.observe(area);
   }
 
-  if (window.adsbygoogle) prepare();
-  else loader.addEventListener('load', prepare, { once: true });
+  if (location.hash === '#saaliit' && area.dataset.ffPlacement === 'forecast') {
+    // Tällä syvälinkillä sovellus avaa saalisfeedin ennen mainospaikan tarkistusta.
+    document.addEventListener('DOMContentLoaded', connect, { once: true });
+  } else {
+    connect();
+  }
+
+  function connect() {
+    if (window.adsbygoogle) prepare();
+    else loader.addEventListener('load', prepare, { once: true });
+  }
 })();

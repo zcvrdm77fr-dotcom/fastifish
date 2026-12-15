@@ -102,11 +102,34 @@ export function parseFmi(xml) {
   return { hourly, daily, timezone: "Europe/Helsinki", source: "FMI" };
 }
 const recent = new Map();
+const forecastLifetime = 30 * 60000;
+const sessionKey = "fastfish-named-forecast-v1";
+
+function readLastForecast(key, now) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(sessionKey));
+    if (saved?.key === key && Number.isFinite(saved.at) && saved.at <= now &&
+        now - saved.at < forecastLifetime && typeof saved.xml === "string") {
+      return { at: saved.at, promise: Promise.resolve(parseFmi(saved.xml)) };
+    }
+  } catch {
+    // Tallennustila voi olla estetty tai vanha ennuste lukukelvoton.
+  }
+  return null;
+}
+
 export async function fetchNamedForecast(place) {
   const key = place.lat + "," + place.lon,
     now = Date.now(),
     previous = recent.get(key);
-  if (previous && now - previous.at < 30 * 60000) return previous.promise;
+  if (previous && now - previous.at < forecastLifetime) return previous.promise;
+  if (!previous) {
+    const saved = readLastForecast(key, now);
+    if (saved) {
+      recent.set(key, saved);
+      return saved.promise;
+    }
+  }
   const start = Math.floor(now / 3600000) * 3600000;
   const params = new URLSearchParams({
     service: "WFS",
@@ -125,7 +148,14 @@ export async function fetchNamedForecast(place) {
       signal: AbortSignal.timeout(14000),
     });
     if (!r.ok) throw Error("FMI " + r.status);
-    return parseFmi(await r.text());
+    const xml = await r.text();
+    const forecast = parseFmi(xml);
+    try {
+      sessionStorage.setItem(sessionKey, JSON.stringify({ key, at: now, xml }));
+    } catch {
+      // Ennuste toimii myös ilman tallennustilaa.
+    }
+    return forecast;
   })();
   if (recent.size >= 12) recent.delete(recent.keys().next().value);
   recent.set(key, { at: now, promise });
