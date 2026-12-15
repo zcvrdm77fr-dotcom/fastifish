@@ -5,7 +5,7 @@ function assetUrl(path){ return /^\/uploads\/[a-f0-9]{32}\.jpg$/.test(path) ? AP
 function escapeHtml(value){ const d=document.createElement('div'); d.textContent=value == null ? '' : String(value); return d.innerHTML; }
 
 async function api(path){
-  const response = await fetch(apiUrl(path), { credentials: 'include', redirect: 'error', cache: 'no-store' });
+  const response = await fetch(apiUrl(path), { credentials: window.FASTFISH_ACCOUNT_URL ? 'omit' : 'include', redirect: 'error', cache: 'no-store' });
   if (!response.ok) throw new Error('Tietojen haku epäonnistui.');
   return response.json();
 }
@@ -59,7 +59,7 @@ function decorateProfiles(root){
 
 function init(){
   document.querySelectorAll('[data-page="feedi"]').forEach(btn=>btn.addEventListener('click',loadWeeklyInsights,{once:true}));
-  if (location.hash.includes('feedi')) loadWeeklyInsights();
+  if (document.getElementById('feedi')?.classList.contains('active')) loadWeeklyInsights();
   const feed = document.getElementById('feedi');
   if (!feed) return;
   decorateProfiles(feed);

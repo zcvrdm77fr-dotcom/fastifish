@@ -92,3 +92,17 @@ for (const result of ['blocked', 'unfilled']) {
     await expect(page.locator('#lajit')).toBeVisible();
   });
 }
+
+test('ice fishing requests a guide ad only when the tips are opened', async ({ page, baseURL }) => {
+  await simulate({ page, baseURL });
+  await page.goto(site + '/pilkki.html');
+  const area = page.locator('#vinkit [data-ff-placement]');
+  await expect(area).toBeHidden();
+  await expect(area.locator('ins')).toHaveCount(0);
+  await page.locator('a[data-ice-section="vinkit"]').click();
+  await area.scrollIntoViewIfNeeded();
+  await expect(area.locator('ins')).toHaveAttribute('data-ad-status', 'filled');
+  await page.locator('a[data-ice-section="saaliit"]').click();
+  await expect(area).toBeHidden();
+  await expect(page.locator('#saaliit ins, #kartta ins')).toHaveCount(0);
+});

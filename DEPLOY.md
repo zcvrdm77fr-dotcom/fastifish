@@ -1,8 +1,8 @@
 # FastFishingin tuotantodeploy
 
 FastFishingin frontend julkaistaan GitHub Pagesissa osoitteessa `https://fastfishin.com`.
-Saaliit-painike avaa [kalafeedin](https://saaliit-production.up.railway.app/saaliit).
-Railwayn `saaliit`-palvelu tarjoaa sekä feedin että API:n.
+Saaliit-painike avaa [julkisen kalafeedin](https://fastfishin.com/#saaliit).
+Railway tarjoaa julkisen API:n sekä [kirjautumisen ja julkaisun](https://saaliit-production.up.railway.app/saaliit).
 
 API käyttää SQLite-tietokantaa ja paikallisia kuvatiedostoja, joten tuotannon data pitää aina
 säilyttää pysyvällä levyllä. Railwayssa SQLite ja kuvat ovat levyllä `/data`. Vanhassa Oracle-asennuksessa hostin hakemisto
@@ -35,8 +35,8 @@ sen päättyessä Free-tilaan ja julkaise palvelu uudelleen.
 3. Avaa komennon antamasta HTTPS-osoitteesta ensin `/api/health` ja sitten
    `/saaliit`. Terve palvelin palauttaa `"ok":true`. Saaliit-sivu käyttää
    oman palvelimensa API:a, joten kirjautumiseväste toimii samalla osoitteella.
-4. Kun julkaiseminen ja kuvan näkyminen on tarkistettu, linkitä FastFishin
-   **Saaliit** uuden palvelun `/saaliit`-osoitteeseen. Railwayn pysyvä Free-tila
+4. Kun julkaiseminen ja kuvan näkyminen on tarkistettu, aseta uuden palvelun HTTPS-osoite
+   `feed-config.js`-tiedoston `feedOrigin`-arvoksi ja tarkista API:n CORS- ja sivun CSP-asetukset. Railwayn pysyvä Free-tila
    tarjoaa oman `up.railway.app`-osoitteen. Vanhan `api.fastfishin.com`-osoitteen
    käyttö Railwayn omana mukautettuna domainina vaatii eri tilauksen.
 

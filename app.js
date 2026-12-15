@@ -3820,9 +3820,14 @@ async function initGeoLocation(requestPermission = false){
 }
 
 function showPage(id){
-  if (id === 'feedi' && window.FASTFISH_FEED_URL) {
-    location.assign(window.FASTFISH_FEED_URL);
-    return;
+  if (window.FASTFISH_ACCOUNT_URL) {
+    if (id === 'feedi' && location.hash !== '#saaliit') {
+      const previousTab = document.querySelector('.page.active')?.id || 'kelimittari';
+      history.replaceState({ ...history.state, tab: previousTab }, '');
+      history.pushState({ tab: 'feedi' }, '', '#saaliit');
+    } else if (id !== 'feedi' && location.hash === '#saaliit') {
+      history.pushState({ tab: id }, '', location.pathname + location.search);
+    }
   }
   const tabId = id === "uistinDetail" ? "uistimet" : id;
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
@@ -3923,7 +3928,7 @@ function feedOfflineError(){
 
 async function feedApi(path, options){
   const opts = Object.assign({}, options);
-  opts.credentials = 'include';
+  opts.credentials = window.FASTFISH_ACCOUNT_URL ? 'omit' : 'include';
   opts.redirect = 'error';
   opts.cache = 'no-store';
 
@@ -3986,6 +3991,15 @@ function renderFeedAuth(){
       card.innerHTML = '<p>Yhdistetään...</p>';
       initFeedPage();
     });
+    return;
+  }
+
+  if (window.FASTFISH_ACCOUNT_URL) {
+    const link = document.createElement('a');
+    link.className = 'btn primary';
+    link.href = window.FASTFISH_ACCOUNT_URL;
+    link.textContent = currentLang === 'fi' ? 'Kirjaudu tai julkaise saalis' : 'Sign in or share a catch';
+    card.replaceChildren(link);
     return;
   }
 
@@ -4840,7 +4854,7 @@ document.getElementById('feedSearchInput')?.addEventListener('input', renderFeed
 document.getElementById('feedSpeciesFilter')?.addEventListener('change', renderFeedPosts);
 
 async function initFeedPage(){
-  await fetchFeedUser();
+  if (!window.FASTFISH_ACCOUNT_URL) await fetchFeedUser();
   renderFeedAuth();
   await loadFeed(true); // asettaa feedApiOffline:n jos palvelinta ei tavoiteta
 }
@@ -5581,6 +5595,14 @@ if (!storage.getItem('device_view')) {
   storage.setItem('device_view', window.innerWidth < 820 ? 'phone' : 'desktop');
 }
 applyDeviceView();
+
+if (window.FASTFISH_ACCOUNT_URL) {
+  if (location.hash === '#saaliit') showPage('feedi');
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#saaliit') showPage('feedi');
+    else if (document.getElementById('feedi').classList.contains('active')) showPage(history.state?.tab || 'kelimittari');
+  });
+}
 
 (function () {
   var root = document.documentElement;

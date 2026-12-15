@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v22';
+const CACHE_VERSION = 'v23';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 const STATIC_ASSETS = [
   '/index.html',
@@ -10,6 +10,8 @@ const STATIC_ASSETS = [
   '/app-ui.css',
   '/pilkki.html',
   '/ice.css',
+  '/placements.css',
+  '/placements.js',
   '/ice.js',
   '/ice-data.js',
   '/static-theme.js',
