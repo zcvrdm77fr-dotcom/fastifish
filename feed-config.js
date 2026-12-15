@@ -1,8 +1,8 @@
-// Feedi avataan palvelimen omassa osoitteessa, jotta kirjautumiseväste toimii.
+// Saalista voi selata FastFishingissä. Kirjautuminen käyttää palvelimen omaa evästettä.
 const feedOrigin = 'https://saaliit-production.up.railway.app';
 window.FASTFISH_API_BASE = location.pathname === '/saaliit' ? location.origin : feedOrigin;
 if (['fastfishin.com', 'www.fastfishin.com'].includes(location.hostname)) {
-  window.FASTFISH_FEED_URL = feedOrigin + '/saaliit';
+  window.FASTFISH_ACCOUNT_URL = feedOrigin + '/saaliit';
 }
 
 // Uudet ominaisuudet pidetään omissa tiedostoissaan, jotta suuri index.html ei kasva entisestään.
