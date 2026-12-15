@@ -58,6 +58,8 @@ const files = new Set([
   '/next-features.css',
   '/next-features.js',
   '/og-image.png',
+  '/placements.css',
+  '/placements.js',
   '/robots.txt',
   '/saved-places.js',
   '/score-calibration.js',

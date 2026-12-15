@@ -1195,16 +1195,6 @@ function renderGearPromo() {
   }).join("");
 }
 
-// AdSense-skripti ladataan nyt suoraan <head>:ssä heti sivun latautuessa (katso head-osio),
-// jotta Googlen tarkistusrobotti löytää mainoskoodin sivulta myös silloin kun evästeitä
-// ei ole vielä hyväksytty. Consent Mode v2 -signaalit (ks. head) huolehtivat siitä, että
-// mainokset pysyvät ei-personoituina kunnes käyttäjä hyväksyy mainosevästeet.
-let adsenseLoaded = true;
-function loadAdSense() {
-  // Ei-op: skripti on jo ladattu <head>:ssä sivun latautuessa. Funktio on säilytetty
-  // yhteensopivuuden vuoksi, jotta muu koodi voi turvallisesti kutsua sitä.
-}
-
 function clearLegacyConsentState() {
   try { storage.removeItem('cookie_consent'); } catch(e) {}
   try { document.cookie = 'cookie_consent=; Max-Age=0; path=/; SameSite=Lax'; } catch(e) {}
@@ -1231,6 +1221,7 @@ function openGooglePrivacyChoices() {
 
 function setLanguage(lang, saveToLocalStorage = true) {
   currentLang = lang;
+  document.documentElement.lang = lang;
   if (saveToLocalStorage) {
     storage.setItem('user_language', lang);
   }

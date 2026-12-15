@@ -1,0 +1,46 @@
+/* Sama korkeus varaukselle ja responsiiviselle yksikölle myös hitaalla yhteydellä. */
+[data-ff-placement] {
+  --banner-height: 100px;
+  width: min(100%, 970px);
+  margin: 32px auto;
+  min-height: calc(var(--banner-height) + 24px);
+}
+[data-ff-placement][hidden],
+[data-ff-placement]:has(> ins[data-ad-status="unfilled"]) {
+  display: none !important;
+}
+#ffPlacementLabel {
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 600 .6875rem/14px "Source Sans 3", sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+#ffPlacementLabel::before, #ffPlacementLabel::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+html[lang="en"] #ffPlacementLabel [lang="fi"],
+html:not([lang="en"]) #ffPlacementLabel [lang="en"] { display: none; }
+.FastFishing_Banner {
+  display: block;
+  width: 100%;
+  height: var(--banner-height);
+}
+@media (min-width: 800px) {
+  [data-ff-placement] { --banner-height: 90px; }
+}
+@media (max-width: 279px), print {
+  [data-ff-placement] { display: none; }
+}
+[data-ff-placement="forecast"] { margin-bottom: 0; }
+
+/* Puhelimessa oppaan teemavalitsin kulkee otsikon mukana eikä peitä mainosta. */
+@media (max-width: 1024px) {
+  .theme-toggle-fab { position: absolute; }
+}

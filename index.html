@@ -158,11 +158,6 @@ if ('serviceWorker' in navigator) {
   gtag('js', new Date());
   gtag('config', 'G-WENSSGS6RJ', { 'anonymize_ip': true });
 </script>
-<!-- Google AdSense: ladataan AINA suoraan <head>:ssä, EI evästesuostumuksen taakse.
-     Tämä on pakollista, jotta Google löytää ja hyväksyy mainoskoodin sivustotarkistuksessa.
-     Yllä olevat Consent Mode v2 -oletukset (ad_storage/ad_user_data/ad_personalization = denied)
-     varmistavat silti, että mainokset ovat ei-personoituja niin kauan kuin käyttäjä ei ole
-     antanut suostumusta Google-certified CMP:n kautta. -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7506133239289138" crossorigin="anonymous"></script>
 <script>
   // Ladataan GTM vasta kun pääsäie on vapaa tai käyttäjä alkaa olla vuorovaikutuksessa,
@@ -1628,6 +1623,8 @@ body.device-phone .columns {
 <!-- Saalisfeedin palvelimen osoite. Muokkaa feed-config.js:ää, älä tätä riviä. -->
 <script src="feed-config.js"></script>
 <link rel="stylesheet" href="/weather-share.css">
+<link rel="stylesheet" href="/placements.css">
+<script defer src="/placements.js"></script>
 </head>
 <body>
 
@@ -1780,6 +1777,7 @@ body.device-phone .columns {
       <span>Kalakelipiste on suuntaa-antava arvio, ei saalistakuu.</span>
       <a href="metodologia.html" class="mini-link">Miten piste lasketaan?</a>
     </div>
+    <aside data-ff-placement="forecast" hidden></aside>
   </section>
 
   <section id="uistimet" class="page">
@@ -2236,7 +2234,7 @@ body.device-phone .columns {
   </div>
   <p id="ffShareStatus" role="status"></p>
 </dialog>
-<script defer src="/app.js?v=20"></script>
+<script defer src="/app.js?v=21"></script>
 
 </body>
 </html>
