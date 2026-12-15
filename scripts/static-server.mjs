@@ -1,3 +1,4 @@
+import { isPublicAsset } from '../public-assets.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,14 +21,12 @@ const types = new Map([
 ]);
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url || '/', 'http://localhost');
-  const requested = url.pathname === '/' ? '/index.html' : url.pathname;
-  const safe = path.normalize(requested).replace(/^([.][.][/\\])+/, '');
-  const filePath = path.resolve(root, `.${safe}`);
-  if (!filePath.startsWith(root + path.sep)) {
-    res.writeHead(403).end('Forbidden');
-    return;
-  }
+  const pathname = (req.url || '/').split('?', 1)[0];
+  const requested = pathname === '/' ? '/index.html' : pathname;
+  const allowed = isPublicAsset(requested);
+  const filePath = path.join(root, allowed ? requested : '/404.html');
+  if (!allowed) res.statusCode = 404;
+  res.setHeader('X-Content-Type-Options', 'nosniff');
 
   fs.stat(filePath, (statError, stat) => {
     if (statError || !stat.isFile()) {

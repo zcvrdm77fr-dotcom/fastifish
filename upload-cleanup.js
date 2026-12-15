@@ -1,14 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { db } from './db.js';
-import { UPLOADS_DIR } from './paths.js';
+import { UPLOADS_DIR, safeImageName } from './paths.js';
 import { logError, logInfo, logWarn } from './logger.js';
-
-function safeImageName(value) {
-  const name = path.basename(String(value || ''));
-  if (!/^[a-f0-9]{32}\.jpg$/i.test(name)) return null;
-  return name;
-}
 
 export function queueUploadCleanup(imagePath, reason = '') {
   const name = safeImageName(imagePath);

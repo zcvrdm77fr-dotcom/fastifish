@@ -10,7 +10,7 @@ RUN apt-get update \
  && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*
 
-COPY --chown=node:node . .
+COPY . .
 RUN chmod 0755 /app/docker-entrypoint.sh
 
 ENV DATA_DIR=/var/data

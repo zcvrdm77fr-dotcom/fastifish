@@ -134,3 +134,8 @@ applyMigration(5, 'persist rate limit counters', () => {
       ON rate_limits(reset_at);
   `);
 });
+
+applyMigration(6, 'lookup published catch images', () => {
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_posts_public_image
+    ON posts(image_path) WHERE status = 'published'`);
+});

@@ -81,7 +81,7 @@ test('limiter reports RateLimit headers and Retry-After on rejection', () => {
   assert.ok(Number(blocked.res.headers.get('Retry-After')) > 0);
 });
 
-test('limiter falls open if the store throws instead of failing the request', () => {
+test('limiter uses memory when persistent storage fails', () => {
   useRateLimitStore({
     name: 'broken',
     hit() { throw new Error('store down'); },
@@ -91,6 +91,7 @@ test('limiter falls open if the store throws instead of failing the request', ()
   const attempt = callLimiter(limiter, { ip: '10.0.0.4' });
   assert.equal(attempt.passed, true, 'rikkinäinen varasto ei saa kaataa pyyntöä');
   assert.equal(attempt.res.statusCode, 200);
+  assert.equal(callLimiter(limiter, { ip: '10.0.0.4' }).res.statusCode, 429);
   _resetRateLimitersForTests();
 });
 
@@ -104,4 +105,12 @@ test('requests without an ip share the unknown bucket rather than bypassing limi
   const limiter = createRateLimiter({ windowMs: 60000, max: 1, keyPrefix: 'anon' });
   assert.equal(callLimiter(limiter, {}).passed, true);
   assert.equal(callLimiter(limiter, {}).res.statusCode, 429);
+});
+
+test('IPv6 privacy addresses from one network share a limit', () => {
+  _resetRateLimitersForTests();
+  const limit = createRateLimiter({ windowMs: 60000, max: 1 });
+  assert.equal(callLimiter(limit, { ip: '2001:db8::1' }).passed, true);
+  assert.equal(callLimiter(limit, { ip: '2001:db8:0:0:1:2:3:4' }).res.statusCode, 429);
+  assert.equal(callLimiter(limit, { ip: '2001:db8:1::1' }).passed, true);
 });

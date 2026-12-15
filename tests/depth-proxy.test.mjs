@@ -33,3 +33,9 @@ test('profileToSamples maps depth values to coordinates and drops missing or inv
   assert.equal(samples.at(-1).lon, 25);
   assert.equal(samples.every(item => item.lat === 60), true);
 });
+
+test('depth data stays bounded for dense profiles', () => {
+  const line = { id: 'h0', start: { lon: 24, lat: 60 }, end: { lon: 25, lat: 60 } };
+  const samples = profileToSamples(Array(10000).fill(10), line);
+  assert.ok(samples.length <= 1024);
+});

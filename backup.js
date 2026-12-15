@@ -65,6 +65,9 @@ async function putS3Object(config, key, body, contentType = 'application/octet-s
   const payload = Buffer.isBuffer(body) ? body : Buffer.from(body);
   const payloadHash = sha256(payload);
   const endpoint = new URL(config.endpoint);
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+    throw new Error('Invalid HTTPS backup endpoint');
+  }
   const uri = canonicalPath(endpoint.pathname, config.bucket, key);
   const url = new URL(endpoint.origin + uri);
   const canonicalHeaders = `host:${url.host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
@@ -80,6 +83,8 @@ async function putS3Object(config, key, body, contentType = 'application/octet-s
   const authorization = `AWS4-HMAC-SHA256 Credential=${config.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
 
   const response = await fetch(url, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(120_000),
     method: 'PUT',
     body: payload,
     headers: {
@@ -91,8 +96,8 @@ async function putS3Object(config, key, body, contentType = 'application/octet-s
   });
 
   if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    throw new Error(`Backup upload failed (${response.status}): ${text.slice(0, 300)}`);
+    await response.body?.cancel();
+    throw new Error(`Backup upload failed (${response.status})`);
   }
 }
 
@@ -113,9 +118,13 @@ async function createDatabaseSnapshot() {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const finalPath = path.join(BACKUP_DIR, `fastfishing-${stamp}.db`);
   const tempPath = `${finalPath}.tmp`;
-  await db.backup(tempPath);
-  fs.renameSync(tempPath, finalPath);
-  fs.chmodSync(finalPath, 0o600);
+  try {
+    await db.backup(tempPath);
+    fs.chmodSync(tempPath, 0o600);
+    fs.renameSync(tempPath, finalPath);
+  } finally {
+    fs.rmSync(tempPath, { force: true });
+  }
   return finalPath;
 }
 

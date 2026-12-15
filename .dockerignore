@@ -21,3 +21,9 @@ README.md
 CONTRIBUTING.md
 DEPLOY.md
 .railway
+.gcp-service-account.json
+*.pem
+*.key
+*.bak
+*.p12
+*.pfx

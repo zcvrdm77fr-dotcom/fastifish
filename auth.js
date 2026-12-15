@@ -13,7 +13,7 @@ const SESSION_TOKEN_RE = /^[a-f0-9]{64}$/i;
 
 const RESERVED_USERNAMES = new Set([
   'admin', 'administrator', 'ylläpito', 'yllapito', 'moderaattori', 'moderator',
-  'fastfishing', 'fastfish', 'root', 'system', 'tuki', 'support'
+  'fastfishing', 'fastfishin', 'fastfish', 'fasti', 'root', 'system', 'tuki', 'support'
 ]);
 
 const loginLimiter = createRateLimiter({
@@ -74,15 +74,17 @@ function readSessionToken(req){
   return typeof cookieToken === 'string' && SESSION_TOKEN_RE.test(cookieToken) ? cookieToken : null;
 }
 
-const ADMIN_USERNAMES = new Set(
-  (process.env.ADMIN_USERNAMES || '')
-    .split(',')
-    .map(u => u.trim().toLowerCase())
-    .filter(Boolean)
-);
-export function isAdminUsername(username){
-  return !!username && ADMIN_USERNAMES.has(username.toLowerCase());
+// Vain käynnistyshetkellä olemassa olevat tilit voivat saada ylläpito-oikeudet.
+// Nimivaraus koskee myös tulevia tunnuksia ja kaikkia kirjainkokoja.
+const adminNames = (process.env.ADMIN_USERNAMES || '').split(',').map(s => s.trim()).filter(Boolean);
+const adminIds = new Set();
+const lookup = db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE');
+for (const name of adminNames) {
+  RESERVED_USERNAMES.add(name.toLowerCase());
+  const account = lookup.get(name);
+  if (account) adminIds.add(account.id);
 }
+const dummyHash = bcrypt.hash(createSessionToken(), 10);
 
 export function attachUser(req, res, next){
   const token = readSessionToken(req);
@@ -94,7 +96,7 @@ export function attachUser(req, res, next){
     WHERE sessions.token = ?
   `).get(tokenDigest);
   if (row && new Date(row.expires_at) > new Date()) {
-    req.user = { id: row.id, username: row.username, isAdmin: isAdminUsername(row.username) };
+    req.user = { id: row.id, username: row.username, isAdmin: adminIds.has(row.id) };
   } else if (row) {
     db.prepare('DELETE FROM sessions WHERE token = ?').run(tokenDigest);
   }
@@ -116,8 +118,8 @@ router.post('/signup', signupLimiter, asyncHandler(async (req, res) => {
   if (RESERVED_USERNAMES.has(username.toLowerCase())) {
     return res.status(400).json({ error: 'Tämä käyttäjänimi on varattu.' });
   }
-  if (typeof password !== 'string' || password.length < 8 || password.length > 72) {
-    return res.status(400).json({ error: 'Salasanan tulee olla 8-72 merkkiä.' });
+  if (typeof password !== 'string' || password.length < 8 || bcrypt.truncates(password)) {
+    return res.status(400).json({ error: 'Salasanassa pitää olla vähintään 8 merkkiä ja enintään 72 tavua.' });
   }
   const existing = db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').get(username);
   if (existing) return res.status(409).json({ error: 'Käyttäjänimi on jo varattu.' });
@@ -133,7 +135,8 @@ router.post('/signup', signupLimiter, asyncHandler(async (req, res) => {
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const info = db.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)').run(username, passwordHash);
+  const info = db.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?) ON CONFLICT(username) DO NOTHING').run(username, passwordHash);
+  if (!info.changes) return res.status(409).json({ error: 'Käyttäjänimi on jo varattu.' });
   const { token, expiresAt } = createSession(info.lastInsertRowid);
   setSessionCookie(res, token, expiresAt);
   res.json({ username, expiresAt });
@@ -145,9 +148,8 @@ router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'Anna käyttäjänimi ja salasana.' });
   }
   const user = db.prepare('SELECT id, username, password_hash FROM users WHERE username = ? COLLATE NOCASE').get(username);
-  if (!user) return res.status(401).json({ error: 'Väärä käyttäjänimi tai salasana.' });
-  const ok = await bcrypt.compare(password, user.password_hash);
-  if (!ok) return res.status(401).json({ error: 'Väärä käyttäjänimi tai salasana.' });
+  const ok = await bcrypt.compare(password, user?.password_hash ?? await dummyHash);
+  if (!user || !ok) return res.status(401).json({ error: 'Väärä käyttäjänimi tai salasana.' });
   const { token, expiresAt } = createSession(user.id);
   setSessionCookie(res, token, expiresAt);
   res.json({ username: user.username, expiresAt });

@@ -110,7 +110,7 @@ palauteta selaimen JavaScriptille.
 | `DATA_DIR` | `/data` | SQLite, kuvat ja paikalliset backupit containerissa. |
 | `SERVE_FRONTEND` | `0` | Oracle API ei tarjoile repositorion frontend-lähteitä. |
 | `ALLOWED_ORIGINS` | `https://fastfishin.com,https://www.fastfishin.com` | Sallitut selain-origin-osoitteet. |
-| `ADMIN_USERNAMES` | käyttäjänimet pilkulla eroteltuna | FastFishing-adminit. |
+| `ADMIN_USERNAMES` | käyttäjänimet pilkulla eroteltuna | Vain ennalta luodut ja omistajaltaan tarkistetut tilit. Nimet varataan myös rekisteröinnissä. |
 | `BACKUP_INTERVAL_HOURS` | `24` | Paikallisen SQLite-snapshotin väli. |
 | `BACKUP_LOCAL_RETENTION` | `7` | Säilytettävien paikallisten backupien määrä. |
 
@@ -197,3 +197,17 @@ npm start
 Paikallisesti API voi käyttää oletushakemistoa `./data` ja frontend voidaan tarjoilla samasta
 Express-palvelimesta. Tuotannossa frontend tulee GitHub Pagesista ja Oracle-containerissa
 `SERVE_FRONTEND=0`.
+
+## Kalafeedin suojaus
+
+Railway tarjoaa kirjautumissivun ja API:n samasta HTTPS-osoitteesta. Muutospyynnössä
+pitää olla oma tai sallittu `Origin` tai sen puuttuessa vastaava `Referer`. Palvelin
+luottaa yhteen välityspalvelimeen vain Railway-ympäristössä.
+
+Kun muokkaat HTML-sivun sisäistä JavaScriptiä, päivitä tiivisteet komennolla
+`node scripts/sync-csp.mjs` ja aja `npm run check`. Lisää uudet julkiset tiedostot
+luetteloon `public-assets.js`. Railway ei suorita ulkoisia mainosskriptejä.
+
+Paikalliset kopiot ovat samalla levyllä kuin tuotannon tietokanta. Erillinen kopio
+vaatii yksityisen HTTPS-tallennuskohteen ja palautuksen testauksen eristetyssä
+ympäristössä. Säilytä avaimet vain palvelun salaisuuksissa.

@@ -7,7 +7,7 @@ import fs from 'fs';
 import { db } from './db.js';
 import { requireAuth } from './auth.js';
 import { moderatePost, ModerationUnavailableError } from './moderation.js';
-import { UPLOADS_DIR } from './paths.js';
+import { UPLOADS_DIR, safeImageName } from './paths.js';
 import { findBlockedTerm } from './wordlist.js';
 import { asyncHandler } from './async-handler.js';
 import { logError, logWarn } from './logger.js';
@@ -38,8 +38,29 @@ function optionalText(value, maxLength){
 }
 
 function optionalNumber(value){
+  if (value != null && typeof value !== 'string') return NaN;
   if (value === undefined || value === null || String(value).trim() === '') return null;
   return Number(String(value).trim().replace(',', '.'));
+}
+
+const formats = new Map([
+  ['image/jpeg', 'jpeg'], ['image/png', 'png'], ['image/webp', 'webp'],
+  ['image/heic', 'heif'], ['image/heif', 'heif']
+]);
+const pending = new Set();
+function reserveUpload(req, res, next) {
+  const recent = db.prepare('SELECT created_at FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT 1').get(req.user.id);
+  if (recent && Date.now() - new Date(recent.created_at + 'Z').getTime() < POST_COOLDOWN_MS) {
+    return res.status(429).json({ error: 'Odota hetki ennen seuraavaa julkaisua.' });
+  }
+
+  const id = req.user.id;
+  if (pending.has(id) || pending.size >= 3) {
+    return res.status(429).json({ error: 'Kuvien käsittely on varattu. Yritä hetken päästä uudelleen.' });
+  }
+  pending.add(id);
+  res.once('close', () => pending.delete(id));
+  next();
 }
 
 const upload = multer({
@@ -54,7 +75,7 @@ const upload = multer({
     fieldArrayIndexLimit: 0
   },
   fileFilter: (req, file, cb) => {
-    if (!['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'].includes(file.mimetype)) {
+    if (!formats.has(file.mimetype)) {
       const err = new Error('Vain JPEG-, PNG-, WebP-, HEIC- tai HEIF-kuvat ovat sallittuja.');
       err.status = 400;
       return cb(err);
@@ -107,7 +128,7 @@ router.get('/', (req, res) => {
   res.json({ posts: rows.map(r => serializePost(r, req.user && req.user.id, req.user && req.user.isAdmin)) });
 });
 
-router.post('/', requireAuth, uploadLimiter, upload.single('image'), asyncHandler(async (req, res) => {
+router.post('/', requireAuth, uploadLimiter, reserveUpload, upload.single('image'), asyncHandler(async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Liitä saaliskuva.' });
 
   // Express 5 ei enää aseta req.bodyä tyhjäksi objektiksi, jos mikään parseri ei osunut.
@@ -128,14 +149,14 @@ router.post('/', requireAuth, uploadLimiter, upload.single('image'), asyncHandle
     return res.status(400).json({ error: 'Pituuden tulee olla 0,1–500 cm.' });
   }
 
-  const recent = db.prepare('SELECT created_at FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT 1').get(req.user.id);
-  if (recent && Date.now() - new Date(recent.created_at + 'Z').getTime() < POST_COOLDOWN_MS) {
-    return res.status(429).json({ error: 'Odota hetki ennen seuraavaa julkaisua.' });
-  }
-
   let processedBuffer;
   try {
-    processedBuffer = await sharp(req.file.buffer, { limitInputPixels: 40_000_000 })
+    const image = sharp(req.file.buffer, { limitInputPixels: 40_000_000, failOn: 'warning' });
+    const { format, pages = 1 } = await image.metadata();
+    if (format !== formats.get(req.file.mimetype) || pages !== 1) {
+      return res.status(400).json({ error: 'Tarkista kuvan tiedostotyyppi ja lähetä yksi valokuva.' });
+    }
+    processedBuffer = await image
       .rotate()
       .resize({ width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 82 })
@@ -157,7 +178,13 @@ router.post('/', requireAuth, uploadLimiter, upload.single('image'), asyncHandle
 
   const filename = `${crypto.randomBytes(16).toString('hex')}.jpg`;
   const imagePath = path.join(UPLOADS_DIR, filename);
-  await fs.promises.writeFile(imagePath, processedBuffer);
+  if (res.destroyed) return;
+  // Jätetään tilaa tietokannalle, lokille ja varmuuskopioinnille myös pienellä levyllä.
+  const space = await fs.promises.statfs(UPLOADS_DIR);
+  if (space.bavail * space.bsize < 32 * 1024 * 1024 + processedBuffer.length) {
+    return res.status(503).json({ error: 'Uusille kuville ei ole juuri nyt tilaa.' });
+  }
+  await fs.promises.writeFile(imagePath, processedBuffer, { flag: 'wx', mode: 0o600 });
 
   const weightG = weightKg === null ? null : Math.round(weightKg * 1000);
   const roundedLengthCm = lengthCm === null ? null : Math.round(lengthCm * 10) / 10;
@@ -192,8 +219,13 @@ router.post('/', requireAuth, uploadLimiter, upload.single('image'), asyncHandle
   });
 }));
 
+function positiveId(raw) {
+  const id = Number(raw);
+  return /^[1-9]\d*$/.test(raw) && Number.isSafeInteger(id) ? id : null;
+}
+
 function findPostOr404(req, res){
-  const id = parseInt(req.params.id, 10);
+  const id = positiveId(req.params.id);
   const post = Number.isInteger(id) ? db.prepare('SELECT * FROM posts WHERE id = ?').get(id) : null;
   if (!post || post.status !== 'published') {
     res.status(404).json({ error: 'Julkaisua ei löytynyt.' });
@@ -260,7 +292,7 @@ router.post('/:id/comments', requireAuth, (req, res) => {
 function deleteCommentHandler(req, res){
   const post = findPostOr404(req, res);
   if (!post) return;
-  const commentId = parseInt(req.params.commentId, 10);
+  const commentId = positiveId(req.params.commentId);
   const comment = Number.isInteger(commentId)
     ? db.prepare('SELECT id, user_id FROM comments WHERE id = ? AND post_id = ?').get(commentId, post.id)
     : null;
@@ -274,6 +306,7 @@ router.post('/:id/comments/:commentId/delete', requireAuth, deleteCommentHandler
 router.delete('/:id/comments/:commentId', requireAuth, deleteCommentHandler);
 
 async function removePostImage(post) {
+  if (!safeImageName(post.image_path)) return;
   try {
     await fs.promises.unlink(path.join(UPLOADS_DIR, post.image_path));
   } catch (error) {

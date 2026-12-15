@@ -2,10 +2,7 @@
 // sivujen <meta http-equiv> pysyvät synkassa. Staattinen frontend on GitHub Pagesissa,
 // joka ei salli omia HTTP-otsakkeita, joten sivut kantavat politiikan meta-tagissa.
 //
-// Huom: 'unsafe-inline' ja 'unsafe-eval' ovat script-src:ssä, koska AdSense/CMP ja
-// sivujen omat inline-lohkot vaativat ne. Politiikan käytännön suoja tulee siis
-// muista direktiiveistä: base-uri, object-src, form-action, frame-ancestors ja
-// connect-src rajaavat sen, mihin sivu voi kytkeytyä ja mitä se voi upottaa.
+import { createHash } from 'node:crypto';
 
 const GOOGLE_ADS_SCRIPTS = [
   'https://pagead2.googlesyndication.com',
@@ -72,26 +69,43 @@ function directives(map) {
 
 // Selainsivujen politiikka. frame-ancestors jätetään pois, koska se ohitetaan
 // meta-tagissa; kehyksiin upottamisen estää X-Frame-Options / pageCsp-otsake.
-export const PAGE_CSP = directives({
-  'default-src': ["'self'"],
-  'base-uri': ["'self'"],
-  'object-src': ["'none'"],
-  'form-action': ["'self'"],
-  'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'", ...GOOGLE_ADS_SCRIPTS],
-  'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-  'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
-  // Karttalaatat ja mainosten kuvat tulevat lukuisista isännistä, joten kuvat
-  // sallitaan laajasti. Kuvalähde ei voi suorittaa koodia.
-  'img-src': ["'self'", 'data:', 'blob:', 'https:'],
-  'connect-src': ["'self'", ...OPEN_DATA_CONNECT, ...GOOGLE_ADS_CONNECT],
-  'frame-src': ["'self'", ...GOOGLE_ADS_FRAMES],
-  'worker-src': ["'self'"],
-  'manifest-src': ["'self'"],
-  'upgrade-insecure-requests': []
-});
+export function pagePolicy(html, hosted = false) {
+  const hashes = new Set();
+  for (const [, attrs, source] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/\bsrc\s*=|application\/ld\+json/i.test(attrs) || !source.trim()) continue;
+    const digest = createHash('sha256').update(source.replace(/\r\n?/g, '\n')).digest('base64');
+    hashes.add(`'sha256-${digest}'`);
+  }
+  return directives({
+    'default-src': ["'self'"],
+    'base-uri': ["'self'"],
+    'object-src': ["'none'"],
+    'form-action': ["'self'"],
+    'script-src': ["'self'", ...hashes, ...(hosted ? [] : GOOGLE_ADS_SCRIPTS)],
+    'script-src-attr': ["'none'"],
+    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+    'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+    // Karttalaatat ja mainosten kuvat tulevat lukuisista isännistä, joten kuvat
+    // sallitaan laajasti. Kuvalähde ei voi suorittaa koodia.
+    'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+    'connect-src': ["'self'", ...OPEN_DATA_CONNECT, ...(hosted ? [] : GOOGLE_ADS_CONNECT)],
+    'frame-src': hosted ? ["'none'"] : ["'self'", ...GOOGLE_ADS_FRAMES],
+    'worker-src': ["'self'"],
+    'manifest-src': ["'self'"],
+    'upgrade-insecure-requests': []
+  });
+}
 
-// Sama politiikka otsakkeena, kun API-palvelin tarjoaa frontendin paikallisesti.
-export const PAGE_CSP_HEADER = `${PAGE_CSP}; frame-ancestors 'none'`;
+export const PAGE_CSP = pagePolicy('');
+export const PAGE_CSP_HEADER = pageHeader('');
+
+export function pageHeader(html) {
+  return `${pagePolicy(html, true)}; frame-ancestors 'none'`;
+}
+
+export function policyMeta(html) {
+  return `<meta http-equiv="Content-Security-Policy" content="${pagePolicy(html)}">`;
+}
 
 // API vastaa JSONia ja tarjoaa uploads-kuvia. Mikään niistä ei tarvitse skriptejä.
 export const API_CSP = directives({

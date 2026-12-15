@@ -3919,8 +3919,7 @@ function feedApiUrl(path){ return FEED_API_BASE + path; }
 // Kuvapolut tulevat palvelimelta muodossa /uploads/xxx.jpg - eri osoitteessa ajettaessa niiden
 // eteen tarvitaan palvelimen osoite, muutta kuvat haettaisiin sivuston omasta osoitteesta.
 function feedAssetUrl(url){
-  if (!url) return '';
-  return /^https?:\/\//i.test(url) ? url : FEED_API_BASE + url;
+  return /^\/uploads\/[a-f0-9]{32}\.jpg$/.test(url) ? FEED_API_BASE + url : '';
 }
 
 // Istunto kulkee feedin palvelimen HttpOnly-evästeessä. Vanha
@@ -3945,6 +3944,8 @@ function feedOfflineError(){
 async function feedApi(path, options){
   const opts = Object.assign({}, options);
   opts.credentials = 'include';
+  opts.redirect = 'error';
+  opts.cache = 'no-store';
 
   let res;
   try {
@@ -4017,6 +4018,7 @@ function renderFeedAuth(){
         </div>
         <button class="btn" type="button" id="feedLogoutBtn">Kirjaudu ulos</button>
       </div>
+      <p class="feed-error" id="feedLogoutError" role="alert" hidden></p>
       <div class="feed-composer-prompt">
         <div class="feed-composer-copy">
           <strong>Jaa uusi saalis</strong>
@@ -4199,7 +4201,16 @@ async function handleFeedLogin(){
 }
 
 async function handleFeedLogout(){
-  try { await feedApi('/api/auth/logout', { method: 'POST' }); } catch(e) { /* ei väliä, tyhjennetään silti paikallinen tila */ }
+  try {
+    await feedApi('/api/auth/logout', { method: 'POST' });
+  } catch {
+    const error = document.getElementById('feedLogoutError');
+    if (error) {
+      error.textContent = 'Uloskirjautumista ei voitu vahvistaa. Tarkista yhteys ja yritä uudelleen.';
+      error.hidden = false;
+    }
+    return;
+  }
   setFeedToken('');
   feedUser = null;
   feedAuthMode = 'login';
@@ -5267,7 +5278,7 @@ function renderLureSpeciesButtons(){
   host.innerHTML=SPECIES.map(s=>{
     const f=FISH_INFO[s.id]||FISH_INFO.ahven;
     return `<button class="lure-pick-card" data-fish="${s.id}" type="button">
-      <div class="lure-pick-visual"><img src="${f.image}" alt="${f.title}" loading="lazy" onerror="this.parentElement.innerHTML=fishSvg('${f.color}')"></div>
+      <div class="lure-pick-visual"><img src="${f.image}" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}"></div>
       <div class="lure-pick-body">
         <span class="tag">${f.mood}</span>
         <h3>${s.name}</h3>
@@ -5288,9 +5299,17 @@ function renderDetailFishInfo(id=spSel.value){
   const f=FISH_INFO[id]||FISH_INFO.ahven;
   const trans=UI_TRANS[currentLang];
   document.getElementById("detailFishInfo").innerHTML=`<span class="tag">${f.mood}</span><h3 style="font-size:32px">${f.title}</h3><div class="columns"><div><p><strong>${trans.fish_where}</strong><br>${f.where}</p></div><div><p><strong>${trans.fish_when}</strong><br>${f.when}</p></div></div><div class="checklist"><div class="check"><div><b>${trans.fish_start}</b><br>${f.start}</div></div></div>`;
-  document.getElementById("detailFishVisual").innerHTML=`<img src="${f.image}" alt="${f.title}" loading="lazy" onerror="this.parentElement.innerHTML=fishSvg('${f.color}')">`;
+  document.getElementById("detailFishVisual").innerHTML=`<img src="${f.image}" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}">`;
 }
 document.getElementById("lureBackBtn")?.addEventListener("click",()=>showPage("uistimet"));
+document.addEventListener('error', event => {
+  const img = event.target;
+  const color = img?.dataset?.fishFallback;
+  if (color && img.tagName === 'IMG' && Object.values(FISH_INFO).some(f => f.color === color)) {
+    img.parentElement.innerHTML = fishSvg(color);
+  }
+}, true);
+
 function fishSvg(color){
   return `<svg viewBox="0 0 420 220" role="img" aria-label="Kala"><path d="M58 112C124 30 252 29 344 103c16-19 32-35 52-48v116c-20-13-36-29-52-48C250 194 126 194 58 112Z" fill="${color}"/><path d="M96 112c44-42 121-56 190-19" stroke="#ffffff" stroke-opacity=".45" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M176 73l44-45 12 61M178 148l54 46 6-70" fill="${color}" opacity=".78"/><circle cx="104" cy="104" r="8" fill="#1f2924"/><path d="M334 103c-11 8-11 13 0 20" stroke="#1f2924" stroke-opacity=".28" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
 }
@@ -5305,7 +5324,7 @@ function renderFishInfo(id=spSel.value){
     : 'Check local regulations, minimum sizes and closed seasons before fishing.';
 
   document.getElementById("fishInfo").innerHTML=`<span class="tag">${f.mood}</span><h3 style="font-size:32px">${f.title}</h3><div class="columns"><div><p><strong>${whereLabel}</strong><br>${f.where}</p></div><div><p><strong>${whenLabel}</strong><br>${f.when}</p></div></div><div class="checklist"><div class="check"><div><b>${startLabel}</b><br>${f.start}</div></div><div class="check"><div><b>${rememberLabel}</b><br>${rememberText}</div></div></div>`;
-  document.getElementById("fishVisual").innerHTML=`<img src="${f.image}" alt="${f.title}" loading="lazy" onerror="this.parentElement.innerHTML=fishSvg('${f.color}')">`;
+  document.getElementById("fishVisual").innerHTML=`<img src="${f.image}" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}">`;
   renderSpeciesButtons();
   renderLureSpeciesButtons();
   renderFishSeasons(id);

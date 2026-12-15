@@ -10,3 +10,13 @@ test-results/
 finland-strong-osm.json
 *.zip
 *.map
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.bak
+*.sqlite*
+*.db
+*.log
