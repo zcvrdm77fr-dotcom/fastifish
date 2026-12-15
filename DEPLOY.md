@@ -211,3 +211,18 @@ luetteloon `public-assets.js`. Railway ei suorita ulkoisia mainosskriptejä.
 Paikalliset kopiot ovat samalla levyllä kuin tuotannon tietokanta. Erillinen kopio
 vaatii yksityisen HTTPS-tallennuskohteen ja palautuksen testauksen eristetyssä
 ympäristössä. Säilytä avaimet vain palvelun salaisuuksissa.
+
+## Mainokset FastFishinissä
+
+Kelimittarin tulosten alapuolella ja 11 oppaassa lukujen välissä on paikka yhdelle
+responsiiviselle Display-mainokselle. Sivukohtainen mainos ladataan vasta käyttäjän
+lähestyessä paikkaa. Saaliit toimii edelleen omassa osoitteessaan ilman mainoksia.
+
+- `placements.js` sisältää paikkojen `forecast` ja `guide` asetukset. Kumpikin ottaa
+  AdSensen responsiivisen Display-yksikön `data-ad-slot`-numeron merkkijonona.
+  Tyhjä arvo poistaa kyseisen paikan käytöstä. Julkaisijatunnus tulee sivun metatiedoista.
+- Pidä fastfishin.comin automaattiset mainokset pois päältä, jos haluat vain nämä
+  paikat. AdSensen automaattiset sijoittelut toimivat erillään sivuston koodista.
+- Tarkista AdSensessa, että Euroopan suostumusviesti on julkaistu fastfishin.comille.
+  Tarkista valintojen muuttaminen myös tietosuojasivulta.
+- `npm run test:e2e -- placements` simuloi mainosvastaukset paikallisesti.

@@ -54,3 +54,33 @@ test('shared content page JavaScript does not implement a second consent system'
   assert.doesNotMatch(contentPagesJs, /cookie_consent|cookieConsentBanner|cookieAcceptBtn|cookieDeclineBtn/);
   assert.doesNotMatch(contentPagesJs, /gtag\(['"]consent['"],\s*['"]update['"]/);
 });
+
+test('each public page sets consent defaults before loading AdSense exactly once', () => {
+  for (const file of indexableHtmlFiles) {
+    const html = fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    const tags = [...html.matchAll(/<script\b[^>]*src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-7506133239289138"[^>]*>/g)];
+    assert.equal(tags.length, 1, file);
+    const before = html.slice(0, tags[0].index);
+    const defaults = before.match(/gtag\('consent',\s*'default',\s*\{([^}]+)\}/)?.[1];
+    assert.ok(defaults, file);
+    for (const key of ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage']) {
+      assert.ok(defaults.replace(/\s/g, '').includes("'" + key + "':'denied'"), file + ' ' + key);
+    }
+  }
+});
+
+test('only the forecast and editorial guides have one manual display unit each', () => {
+  const guides = new Set(['ahvenen-kalastus', 'ahvenen-vetouistelu', 'hauen-kalastus',
+    'hauen-vetouistelu', 'kuhan-kalastus', 'kuhan-vetouistelu', 'taimenen-vetouistelu',
+    'jigikalastus', 'vieheen-valinta', 'kalareissun-suunnittelu', 'kalastusoppaat']);
+  for (const file of htmlFiles) {
+    const html = fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    const guide = guides.has(file.replace(/\.html$/, ''));
+    const expected = guide || file === 'index.html' ? 1 : 0;
+    assert.equal(html.match(/data-ff-placement=/g)?.length || 0, expected, file);
+    assert.equal(html.match(/src="\/placements.js"/g)?.length || 0, expected, file);
+    assert.equal(html.match(/href="\/placements.css"/g)?.length || 0, expected, file);
+    if (guide) assert.match(html, /<\/article>\s*<aside data-ff-placement="guide" hidden><\/aside>\s*<article/, file);
+  }
+  assert.match(index, /class="ff-method-note">[^]*?<aside data-ff-placement="forecast" hidden><\/aside>\s*<\/section>/);
+});

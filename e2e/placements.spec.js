@@ -1,0 +1,88 @@
+import { test, expect } from '@playwright/test';
+
+test.use({ serviceWorkers: 'block' });
+
+const site = 'https://fastfishin.com';
+
+// Serve the real site files locally. No impressions or clicks go to Google.
+async function simulate({ page, baseURL }, result = 'filled') {
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === 'pagead2.googlesyndication.com') {
+      if (result === 'blocked') return route.abort();
+      return route.fulfill({
+        contentType: 'text/javascript',
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body: `
+          window.requests = 0;
+          window.adsbygoogle = { push() {
+            window.requests++;
+            document.querySelector('ins.adsbygoogle').dataset.adStatus = '${result}';
+          }};
+        `
+      });
+    }
+    if (url.origin !== site) return route.abort();
+    const response = await route.fetch({ url: new URL(url.pathname + url.search, baseURL).href });
+    if (url.pathname !== '/placements.js') return route.fulfill({ response });
+    const body = (await response.text()).replace(/(forecast|guide): '\d*'/g, "$1: '1234567890'");
+    return route.fulfill({ response, body });
+  });
+}
+
+test('guide banner loads once between chapters without moving the next chapter', async ({ page, baseURL }) => {
+  await simulate({ page, baseURL });
+  await page.goto(site + '/hauen-kalastus.html');
+  const area = page.locator('[data-ff-placement="guide"]');
+  await expect(area).toBeVisible();
+  expect(await page.evaluate(() => window.requests)).toBe(0);
+  const height = (await area.boundingBox()).height;
+  if (page.viewportSize().width < 1024) {
+    await expect(page.locator('#themeToggleFab')).toHaveCSS('position', 'absolute');
+  }
+  await area.scrollIntoViewIfNeeded();
+  const unit = area.locator('ins.adsbygoogle');
+  await expect(unit).toHaveAttribute('data-ad-status', 'filled');
+  await expect(unit).toHaveAttribute('data-ad-slot', '1234567890');
+  await expect(unit).toHaveAttribute('data-ad-client', 'ca-pub-7506133239289138');
+  expect((await area.boundingBox()).height).toBe(height);
+  const box = await unit.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+  expect(box.height).toBe(page.viewportSize().width < 800 ? 100 : 90);
+  await page.locator('h1').scrollIntoViewIfNeeded();
+  await area.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.requests)).toBe(1);
+});
+
+test('forecast banner stays out of the map and survives language and tab changes', async ({ page, baseURL }, testInfo) => {
+  await simulate({ page, baseURL });
+  await page.goto(site);
+  const nav = testInfo.project.name.includes('mobile') ? '.mobile-nav-item' : '#navTabs .tab-btn';
+  const area = page.locator('#kelimittari [data-ff-placement="forecast"]');
+  await area.scrollIntoViewIfNeeded();
+  await expect(area.locator('ins')).toHaveAttribute('data-ad-status', 'filled');
+  await page.locator('.lang-btn[data-lang="en"]').click();
+  await expect(area.getByText('Advertisement')).toBeVisible();
+  await page.locator(nav + '[data-page="merikartta"]').click();
+  await expect(area).toBeHidden();
+  await expect(page.locator('#merikartta ins, #feedi ins')).toHaveCount(0);
+  await page.locator(nav + '[data-page="kelimittari"]').click();
+  await area.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.requests)).toBe(1);
+});
+
+for (const result of ['blocked', 'unfilled']) {
+  test(result + ' ads leave no label or empty space in a guide', async ({ page, baseURL }) => {
+    await simulate({ page, baseURL }, result);
+    await page.goto(site + '/kalastusoppaat.html');
+    const area = page.locator('[data-ff-placement]');
+    await expect(area).toHaveCount(1);
+    if (result === 'unfilled') {
+      await page.locator('#lajit').scrollIntoViewIfNeeded();
+      await expect(area.locator('ins')).toHaveAttribute('data-ad-status', 'unfilled');
+    }
+    await expect(area).toBeHidden();
+    await expect(page.locator('#lajit')).toBeVisible();
+  });
+}
