@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRateLimiter, securityHeaders, _resetRateLimitersForTests } from '../security.js';
+import { browserRequests, createRateLimiter, securityHeaders, _resetRateLimitersForTests } from '../security.js';
 
 function mockRes(){
   return {
@@ -31,4 +31,22 @@ test('rate limiter pysäyttää rajan ylittävän pyynnön', () => {
   assert.equal(passed,2);
   assert.equal(third.statusCode,429);
   assert.match(third.body.error,/Liikaa pyyntöjä/);
+});
+
+test('production accepts its HTTPS feed and checks the origin before any changes', () => {
+  const guard = browserRequests({
+    allowedOrigins: ['https://site.example'], serveFrontend: true, production: true
+  });
+  function check(headers) {
+    const res = mockRes();
+    res.vary = () => {};
+    guard({ method: 'POST', headers: { host: 'feed.example', ...headers } }, res, () => {});
+    return res.statusCode;
+  }
+  assert.equal(check({ origin: 'https://feed.example' }), 200);
+  assert.equal(check({ origin: 'https://site.example' }), 200);
+  assert.equal(check({ referer: 'https://feed.example/saaliit' }), 200);
+  assert.equal(check({ origin: 'http://feed.example' }), 403);
+  assert.equal(check({ origin: 'null', referer: 'https://feed.example/saaliit' }), 403);
+  assert.equal(check({}), 403);
 });

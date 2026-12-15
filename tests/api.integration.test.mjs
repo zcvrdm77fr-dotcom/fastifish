@@ -53,8 +53,9 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
       DATA_DIR: dataDir,
       ALLOWED_ORIGINS: frontendOrigin,
       CROSS_SITE_COOKIES: '0',
-      SERVE_FRONTEND: '0',
-      ADMIN_USERNAMES: ''
+      SERVE_FRONTEND: '1',
+      UPLOADS_DIR: path.join(dataDir, 'uploads'),
+      ADMIN_USERNAMES: 'TestKeeper'
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -66,7 +67,32 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     const health = await waitForHealth(baseUrl, child);
     assert.equal(health.ok, true);
     assert.equal(health.postMetadata, true);
-    assert.ok(health.schemaVersion >= 4);
+    assert.ok(health.schemaVersion >= 6);
+
+    assert.deepEqual(Object.keys(health.backup).sort(), ['failed', 'lastSuccessAt', 'running']);
+    const page = await fetch(baseUrl + '/saaliit');
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('cache-control'), /no-store/);
+    assert.doesNotMatch(page.headers.get('content-security-policy'), /googlesyndication|unsafe-eval/);
+    assert.equal((await fetch(baseUrl + '/backup.js')).status, 404);
+    assert.equal((await fetch(baseUrl + '/app.js')).status, 200);
+
+    function postJson(route, body, origin = baseUrl) {
+      return fetch(baseUrl + route, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) },
+        body: JSON.stringify(body)
+      });
+    }
+    const signupPath = '/api/auth/signup';
+    const account = { username: 'feedtest', password: 'correct-horse-battery' };
+    for (const origin of [null, 'null', 'https://other.invalid']) {
+      const denied = await postJson(signupPath, account, origin);
+      assert.equal(denied.status, 403);
+      assert.equal(denied.headers.get('access-control-allow-origin'), null);
+    }
+    assert.equal((await postJson(signupPath, { ...account, username: 'testKEEPER' })).status, 400);
+    assert.equal((await postJson(signupPath, { ...account, password: 'ö'.repeat(37) })).status, 400);
 
     const signupResponse = await fetch(`${baseUrl}/api/auth/signup`, {
       method: 'POST',
@@ -78,7 +104,17 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     });
     assert.equal(signupResponse.status, 200);
     assert.equal(signupResponse.headers.get('access-control-allow-origin'), frontendOrigin);
+    assert.match(signupResponse.headers.get('set-cookie'), /HttpOnly/i);
+    assert.match(signupResponse.headers.get('set-cookie'), /SameSite=Lax/i);
+    assert.match(signupResponse.headers.get('cache-control'), /no-store/);
     const cookie = sessionCookie(signupResponse);
+    const auth = { Cookie: cookie, Origin: baseUrl };
+    const deniedLogout = await fetch(baseUrl + '/api/auth/logout', {
+      method: 'POST', headers: { ...auth, Origin: 'https://other.invalid' }
+    });
+    assert.equal(deniedLogout.status, 403);
+    const me = await fetch(baseUrl + '/api/auth/me', { headers: auth });
+    assert.equal((await me.json()).user.isAdmin, false);
     const signup = await signupResponse.json();
     assert.equal(signup.username, 'feedtest');
     assert.equal(Object.hasOwn(signup, 'token'), false, 'bearer token must not be exposed to JavaScript');
@@ -91,6 +127,11 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
         background: { r: 20, g: 90, b: 120 }
       }
     }).png().toBuffer();
+    const mismatch = new FormData();
+    mismatch.append('image', new Blob([png], { type: 'image/jpeg' }), 'catch.jpg');
+    assert.equal((await fetch(baseUrl + '/api/posts', {
+      method: 'POST', headers: auth, body: mismatch
+    })).status, 400);
     const form = new FormData();
     form.append('image', new Blob([png], { type: 'image/png' }), 'catch.png');
     form.append('caption', 'Integraatiotestin saalis');
@@ -137,6 +178,26 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
         lure: '10 cm vihreä jigi'
       }
     );
+    const photo = await fetch(baseUrl + created.imageUrl);
+    assert.equal(photo.headers.get('content-type'), 'image/jpeg');
+    assert.match(photo.headers.get('cache-control'), /no-store/);
+    assert.equal(photo.status, 200);
+    const photoBytes = Buffer.from(await photo.arrayBuffer());
+    const other = await postJson(signupPath, { ...account, username: 'feedreader' });
+    assert.equal(other.status, 200);
+    const removeUrl = baseUrl + '/api/posts/' + created.id;
+    assert.equal((await fetch(removeUrl, {
+      method: 'DELETE', headers: { ...auth, Cookie: sessionCookie(other) }
+    })).status, 403);
+    assert.equal((await fetch(removeUrl, { method: 'DELETE', headers: auth })).status, 200);
+    // Levylle jäänyt kopio ei kuulu julkiseen syötteeseen.
+    fs.writeFileSync(path.join(dataDir, created.imageUrl), photoBytes);
+    assert.equal((await fetch(baseUrl + created.imageUrl)).status, 404);
+
+    const logout = await fetch(baseUrl + '/api/auth/logout', { method: 'POST', headers: auth });
+    assert.equal(logout.status, 200);
+    assert.equal((await (await fetch(baseUrl + '/api/auth/me', { headers: auth })).json()).user, null);
+    assert.equal((await postJson('/api/auth/login', account)).status, 200);
   } finally {
     child.kill('SIGTERM');
     await new Promise(resolve => child.once('exit', resolve));

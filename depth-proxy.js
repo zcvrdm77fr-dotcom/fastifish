@@ -2,7 +2,8 @@ import express from 'express';
 
 const EMODNET_REST = 'https://rest.emodnet-bathymetry.eu';
 const CACHE_TTL_MS = 15 * 60 * 1000;
-const CACHE_MAX = 120;
+const CACHE_MAX = 64;
+let activeBatches = 0;
 const cache = new Map();
 
 export const depthRouter = express.Router();
@@ -46,7 +47,8 @@ export function profileToSamples(values, line) {
   if (!Array.isArray(values) || values.length < 2) return [];
   const denominator = values.length - 1;
   const out = [];
-  for (let i = 0; i < values.length; i++) {
+  const step = Math.ceil(values.length / 1024);
+  for (let i = 0; i < values.length; i += step) {
     const depth = finite(values[i]);
     if (depth == null || depth < 0 || depth > 500) continue;
     const t = i / denominator;
@@ -68,11 +70,19 @@ async function fetchProfile(line) {
   const timer = setTimeout(() => controller.abort(), 12_000);
   try {
     const response = await fetch(url, {
+      redirect: 'error',
       signal: controller.signal,
       headers: { Accept: 'application/json', 'User-Agent': 'FastFishing/1.0 depth-fallback' }
     });
     if (!response.ok) throw new Error(`EMODnet HTTP ${response.status}`);
-    const values = await response.json();
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > 1024 * 1024) throw new Error('Depth response too large');
+      chunks.push(chunk);
+    }
+    const values = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     return profileToSamples(values, line);
   } finally {
     clearTimeout(timer);
@@ -114,12 +124,18 @@ depthRouter.get('/emodnet', async (req, res, next) => {
     const key = cacheKey(bounds, rows);
     const cached = getCached(key);
     if (cached) {
-      res.setHeader('Cache-Control', 'public, max-age=300');
       return res.json({ ...cached, cached: true });
     }
 
     const profiles = buildDepthProfiles(bounds, rows);
-    const settled = await Promise.allSettled(profiles.map(fetchProfile));
+    if (activeBatches >= 4) return res.status(429).json({ error: 'Syvyyspalvelu on varattu.' });
+    let settled;
+    activeBatches++;
+    try {
+      settled = await Promise.allSettled(profiles.map(fetchProfile));
+    } finally {
+      activeBatches--;
+    }
     const samples = settled.flatMap(result => result.status === 'fulfilled' ? result.value : []);
     const failures = settled.filter(result => result.status === 'rejected').length;
     if (samples.length < 2) {
@@ -139,7 +155,6 @@ depthRouter.get('/emodnet', async (req, res, next) => {
       samples
     };
     setCached(key, payload);
-    res.setHeader('Cache-Control', 'public, max-age=300');
     return res.json({ ...payload, cached: false });
   } catch (error) {
     next(error);

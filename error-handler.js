@@ -29,7 +29,7 @@ export function errorHandler(err, req, res, next) {
   }
 
   res.status(status).json({
-    error: status >= 500 ? 'Palvelinvirhe.' : (err?.message || 'Pyyntö epäonnistui.'),
+    error: status >= 500 ? 'Palvelinvirhe.' : (isUploadError ? 'Tarkista tiedosto ja sen koko.' : 'Pyyntö epäonnistui.'),
     code: isUploadError ? 'UPLOAD_ERROR' : (status >= 500 ? 'INTERNAL_ERROR' : 'REQUEST_ERROR'),
     requestId: req.requestId || null
   });

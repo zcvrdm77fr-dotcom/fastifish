@@ -18,3 +18,7 @@ export const UPLOADS_DIR = process.env.UPLOADS_DIR
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
+export function safeImageName(value) {
+  return typeof value === 'string' && /^[a-f0-9]{32}\.jpg$/.test(value) ? value : null;
+}

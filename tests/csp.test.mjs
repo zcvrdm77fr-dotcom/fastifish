@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PAGE_CSP, PAGE_CSP_HEADER, API_CSP } from '../csp.js';
+import { readFileSync } from 'node:fs';
+import { publicPages } from '../public-assets.js';
+import { policyMeta, pageHeader, PAGE_CSP, PAGE_CSP_HEADER, API_CSP } from '../csp.js';
 import { securityHeaders, apiCsp, pageCsp } from '../security.js';
 
 function parse(policy) {
@@ -65,4 +67,19 @@ test('middlewares set the policies they advertise', () => {
   assert.equal(base['X-Content-Type-Options'], 'nosniff');
   assert.equal(base['X-Frame-Options'], 'DENY');
   assert.ok(!('Content-Security-Policy' in base), 'securityHeaders ei saa asettaa CSP:tä itse');
+});
+
+test('all pages pin inline scripts and the feed only runs first-party scripts', () => {
+  for (const file of publicPages) {
+    const html = readFileSync(new URL('..' + file, import.meta.url), 'utf8');
+    const meta = policyMeta(html);
+    assert.ok(html.includes(meta), file + ' needs node scripts/sync-csp.mjs');
+    assert.ok(!/<script\b/i.test(html.slice(0, html.indexOf(meta))), file);
+    assert.doesNotMatch(html, /\son(?:click|load|error)\s*=\s*["']/i, file);
+    for (const policy of [pageHeader(html), meta]) {
+      assert.doesNotMatch(policy, /script-src[^;]*'unsafe-/, file);
+    }
+    const scripts = parse(pageHeader(html)).get('script-src');
+    assert.ok(scripts.every(script => script === "'self'" || script.startsWith("'sha256-")), file);
+  }
 });
