@@ -1393,15 +1393,8 @@ function setLanguage(lang, saveToLocalStorage = true) {
     }
   }
 
-  // Update mobile bottom nav labels if they exist
-  document.querySelectorAll(".mobile-nav-item").forEach(btn => {
-    const pageId = btn.dataset.page;
-    const labelSpan = btn.querySelector(".m-nav-label");
-    if (labelSpan && tabMap[pageId]) {
-      labelSpan.textContent = tabMap[pageId];
-    }
-  });
-  
+  updateMobileNavLabels();
+
   // Update dynamic location labels if they are "Oma sijaintisi" or "Your Location"
   Object.keys(DYNAMIC_LOCATIONS).forEach(key => {
     const l = DYNAMIC_LOCATIONS[key];
@@ -3679,12 +3672,8 @@ async function loadNearbySpots(userLat,userLon){
     // Check if we should automatically switch language based on coordinates
     const manualLang = storage.getItem('user_language');
     if (!manualLang) {
-      const inFinland = isCoordsInFinland(userLat, userLon);
-      if (inFinland) {
-        setLanguage('fi', false); // Keep or set to FI automatically, don't write to local storage as manual override
-      } else {
-        setLanguage('en', false); // Switch to EN automatically
-      }
+      const language = isCoordsInFinland(userLat, userLon) ? 'fi' : 'en';
+      if (currentLang !== language) setLanguage(language, false);
     }
 
     // Tunnistetaan käyttäjän maa taustalla ja suodatetaan kalalajivalikko sen mukaan,
@@ -5438,6 +5427,15 @@ document.getElementById("mCalcBtn").addEventListener("click",()=>{
   const manualTitle = currentLang === 'fi' ? 'Käsin syötetty keli' : 'Manually entered weather';
   document.getElementById("updatedText").textContent=`${manualTitle} · ${new Date().toLocaleTimeString(currentLang === 'fi' ? "fi-FI" : "en-US",{hour:"2-digit",minute:"2-digit"})}`;
 });
+function updateMobileNavLabels() {
+  const translations = UI_TRANS[currentLang];
+  document.querySelectorAll('.mobile-nav-item').forEach(button => {
+    const label = button.querySelector('.m-nav-label');
+    const text = translations['tab_' + button.dataset.page];
+    if (label && text) label.textContent = text;
+  });
+}
+
 function applyDeviceView() {
   const choice = storage.getItem('device_view');
   if (choice === 'phone') {
@@ -5483,6 +5481,7 @@ function applyDeviceView() {
         </button>
       `;
       document.body.appendChild(bottomNav);
+      updateMobileNavLabels();
       
       // Bind mobile nav click actions
       bottomNav.querySelectorAll(".mobile-nav-item").forEach(item => {
@@ -5491,9 +5490,7 @@ function applyDeviceView() {
         });
       });
     }
-    
-    // Trigger setLanguage to properly translate the newly added labels
-    setLanguage(currentLang, false);
+
   } else {
     document.body.classList.remove('device-phone');
     const bottomNav = document.getElementById("mobileBottomNav");
@@ -5570,18 +5567,11 @@ function renderDeviceSelector() {
 
 setGauge(0);
 setLanguage(currentLang, false);
-renderConsentBanner();
 if (location.pathname === '/saaliit') {
   showPage('feedi');
 } else if (!hasSharedTrip) {
   initGeoLocation();
 }
-
-// Lämmitä pieni, sivuston mukana toimitettava paikkatiedosto selaimen ollessa vapaana.
-// Kartta avautuu tämän ansiosta useimmiten heti, mutta alkusivun kriittinen lataus ei odota dataa.
-const warmPotentialSpotDataset=()=>loadPotentialSpotDataset().catch(()=>{});
-if ('requestIdleCallback' in window) requestIdleCallback(warmPotentialSpotDataset,{timeout:3000});
-else setTimeout(warmPotentialSpotDataset,1800);
 
 // Apply device views. Aiemmin tämä avasi koko sisällön peittävän valintaikkunan jokaisella
 // ensikäynnillä (myös hakukoneiden/AdSensen tarkistusroboteilla) - sisältö ei ollut lainkaan

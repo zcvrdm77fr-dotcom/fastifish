@@ -1,4 +1,4 @@
-/* Sama korkeus varaukselle ja responsiiviselle yksikölle myös hitaalla yhteydellä. */
+/* Varaa tilaa ennen latausta. Google valitsee mainoksen lopullisen korkeuden. */
 [data-ff-placement] {
   --banner-height: 100px;
   width: min(100%, 970px);
@@ -30,7 +30,6 @@ html:not([lang="en"]) #ffPlacementLabel [lang="en"] { display: none; }
 .FastFishing_Banner {
   display: block;
   width: 100%;
-  height: var(--banner-height);
 }
 @media (min-width: 800px) {
   [data-ff-placement] { --banner-height: 90px; }
