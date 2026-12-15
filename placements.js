@@ -1,8 +1,8 @@
 // Display-mainosyksiköiden tunnukset AdSensesta. Tyhjä arvo poistaa kyseisen paikan käytöstä.
 (() => {
   const slots = {
-    forecast: '',
-    guide: ''
+    forecast: '4308155796',
+    guide: '2995074124'
   };
   if (!['fastfishin.com', 'www.fastfishin.com'].includes(location.hostname) ||
       location.pathname.startsWith('/saaliit') || window.self !== window.top) return;
