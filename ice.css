@@ -136,6 +136,7 @@ html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: 
 .ice-muted { color: var(--ice-dim); font-size: .89rem; }
 .ice-banner { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--ice-line); border-radius: 13px; background: var(--ice-sub); font-size: .9rem; }
 .ice-plan-grid { display: grid; grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr); gap: 16px; }
+.ice-plan-grid [data-ff-placement] { grid-column: 1 / -1; margin-block: 0; order: 1; }
 .ice-card { padding: clamp(17px, 3.1vw, 25px); border: 1px solid var(--ice-line); border-radius: 19px; background: var(--ice-card); }
 .ice-card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
 .ice-card-split { justify-content: space-between; }
@@ -279,7 +280,8 @@ html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: 
 @media (max-width: 750px) {
   .ice-shell { width: min(100% - 28px, 600px); }
   .ice-top-row { min-height: 59px; }
-  .ice-plan-grid { grid-template-columns: 1fr; }
+  .ice-plan-grid { grid-template-columns: minmax(0, 1fr); }
+  .ice-plan-grid [data-ff-placement] { order: 0; }
   .ice-map-controls { align-items: stretch; flex-direction: column; }
 }
 @media (max-width: 350px) {

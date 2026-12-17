@@ -69,7 +69,7 @@ test('each public page sets consent defaults before loading AdSense exactly once
   }
 });
 
-test('only the forecast and editorial guides have one manual display unit each', () => {
+test('forecast and guide views share one placement loader per page', () => {
   const guides = new Set(['ahvenen-kalastus', 'ahvenen-vetouistelu', 'hauen-kalastus',
     'hauen-vetouistelu', 'kuhan-kalastus', 'kuhan-vetouistelu', 'taimenen-vetouistelu',
     'jigikalastus', 'vieheen-valinta', 'kalareissun-suunnittelu', 'kalastusoppaat']);
@@ -77,7 +77,8 @@ test('only the forecast and editorial guides have one manual display unit each',
     const html = fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8');
     const guide = guides.has(file.replace(/\.html$/, ''));
     const expected = guide || ['index.html', 'pilkki.html'].includes(file) ? 1 : 0;
-    assert.equal(html.match(/data-ff-placement=/g)?.length || 0, expected, file);
+    const placements = file === 'pilkki.html' ? 2 : expected;
+    assert.equal(html.match(/data-ff-placement=/g)?.length || 0, placements, file);
     assert.equal(html.match(/src="\/placements.js"/g)?.length || 0, expected, file);
     assert.equal(html.match(/href="\/placements.css"/g)?.length || 0, expected, file);
     if (guide) assert.match(html, /<\/article>\s*<aside data-ff-placement="guide" hidden><\/aside>\s*<article/, file);

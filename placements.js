@@ -7,19 +7,18 @@
   if (!['fastfishin.com', 'www.fastfishin.com'].includes(location.hostname) ||
       location.pathname.startsWith('/saaliit') || window.self !== window.top) return;
 
-  const area = document.querySelector('main [data-ff-placement]');
-  const slot = slots[area?.dataset.ffPlacement];
+  const areas = document.querySelectorAll('main [data-ff-placement]');
   const client = document.querySelector('meta[name="google-adsense-account"]')?.content;
   const loader = document.querySelector('script[src^="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?"]');
-  if (!area || !area.hidden || !/^\d+$/.test(slot) || !client ||
-      !loader || new URL(loader.src).searchParams.get('client') !== client) return;
+  if (!areas.length || !client || !loader || new URL(loader.src).searchParams.get('client') !== client) return;
 
-  function prepare() {
-    // Google hoitaa suostumuksen. Estetty lataus ei jätä aukkoa artikkeliin.
-    if (typeof window.adsbygoogle?.push !== 'function' || !area.hidden) return;
+  function prepare(area, index) {
+    const slot = slots[area.dataset.ffPlacement];
+    if (!area.hidden || !/^\d+$/.test(slot)) return;
     area.hidden = false;
     const label = document.createElement('span');
-    label.id = 'ffPlacementLabel';
+    label.id = 'ffPlacementLabel-' + index;
+    label.className = 'ff-placement-label';
     label.innerHTML = '<span lang="fi">Mainos</span><span lang="en">Advertisement</span>';
     area.setAttribute('aria-labelledby', label.id);
     area.append(label);
@@ -55,15 +54,18 @@
     observer.observe(area);
   }
 
-  if (location.hash === '#saaliit' && area.dataset.ffPlacement === 'forecast') {
-    // Tällä syvälinkillä sovellus avaa saalisfeedin ennen mainospaikan tarkistusta.
+  // Anna sovelluksen piilottaa muut välilehdet myös suoran linkin kautta saavuttaessa.
+  if (areas.length > 1 || location.hash === '#saaliit') {
     document.addEventListener('DOMContentLoaded', connect, { once: true });
   } else {
     connect();
   }
 
   function connect() {
-    if (window.adsbygoogle) prepare();
-    else loader.addEventListener('load', prepare, { once: true });
+    function prepareAll() {
+      if (typeof window.adsbygoogle?.push === 'function') areas.forEach(prepare);
+    }
+    if (window.adsbygoogle) prepareAll();
+    else loader.addEventListener('load', prepareAll, { once: true });
   }
 })();
