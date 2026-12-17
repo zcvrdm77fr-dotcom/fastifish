@@ -17,7 +17,7 @@ async function simulate({ page, baseURL }, result = 'filled') {
           window.requests = 0;
           window.adsbygoogle = { push() {
             window.requests++;
-            const unit = document.querySelector('ins.adsbygoogle');
+            const unit = document.querySelector('ins.adsbygoogle:not([data-ad-status])');
             unit.dataset.adStatus = '${result}';
             unit.style.height = '250px';
           }};
@@ -93,10 +93,22 @@ for (const result of ['blocked', 'unfilled']) {
   });
 }
 
-test('ice fishing requests a guide ad only when the tips are opened', async ({ page, baseURL }) => {
+test('ice fishing shows one banner below the weather and loads tips separately', async ({ page, baseURL }) => {
   await simulate({ page, baseURL });
   await page.goto(site + '/pilkki.html');
-  const area = page.locator('#vinkit [data-ff-placement]');
+  const weather = page.locator('#suunnittele .ice-weather');
+  const forecast = page.locator('#suunnittele .ice-weather + [data-ff-placement="forecast"]');
+  await forecast.scrollIntoViewIfNeeded();
+  await expect(forecast.locator('ins')).toHaveAttribute('data-ad-status', 'filled');
+  await expect(forecast.locator('ins')).toHaveAttribute('data-ad-format', 'horizontal');
+  const card = await weather.boundingBox();
+  const banner = await forecast.boundingBox();
+  expect(banner.y).toBeGreaterThanOrEqual(card.y + card.height);
+  expect(banner.x + banner.width).toBeLessThanOrEqual(page.viewportSize().width);
+  if (page.viewportSize().width <= 750) {
+    expect((await page.locator('.ice-safety').boundingBox()).y).toBeGreaterThanOrEqual(banner.y + banner.height);
+  }
+  const area = page.locator('#vinkit [data-ff-placement="guide"]');
   await expect(area).toBeHidden();
   await expect(area.locator('ins')).toHaveCount(0);
   await page.locator('a[data-ice-section="vinkit"]').click();
@@ -105,6 +117,26 @@ test('ice fishing requests a guide ad only when the tips are opened', async ({ p
   await page.locator('a[data-ice-section="saaliit"]').click();
   await expect(area).toBeHidden();
   await expect(page.locator('#saaliit ins, #kartta ins')).toHaveCount(0);
+  await page.locator('a[data-ice-section="suunnittele"]').click();
+  await expect(forecast).toBeVisible();
+  expect(await page.evaluate(() => window.requests)).toBe(2);
+});
+
+test('direct access to the ice journal skips both hidden placements', async ({ page, baseURL }) => {
+  await simulate({ page, baseURL });
+  await page.goto(site + '/pilkki.html#saaliit');
+  await expect(page.locator('#saaliit')).toBeVisible();
+  await expect(page.locator('ins.adsbygoogle')).toHaveCount(0);
+  expect(await page.evaluate(() => window.requests)).toBe(0);
+});
+
+test('an unfilled ice forecast ad collapses below the weather', async ({ page, baseURL }) => {
+  await simulate({ page, baseURL }, 'unfilled');
+  await page.goto(site + '/pilkki.html');
+  const area = page.locator('#suunnittele [data-ff-placement]');
+  await expect(area.locator('ins')).toHaveAttribute('data-ad-status', 'unfilled');
+  await expect(area).toBeHidden();
+  await expect(page.locator('.ice-safety')).toBeVisible();
 });
 
 test('forecast requests its ad on arrival and keeps nearby spots collapsed', async ({ page, baseURL }) => {

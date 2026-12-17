@@ -9,7 +9,7 @@
 [data-ff-placement]:has(> ins[data-ad-status="unfilled"]) {
   display: none !important;
 }
-#ffPlacementLabel {
+.ff-placement-label {
   color: var(--ink-soft);
   display: flex;
   align-items: center;
@@ -19,14 +19,14 @@
   text-transform: uppercase;
   margin-bottom: 10px;
 }
-#ffPlacementLabel::before, #ffPlacementLabel::after {
+.ff-placement-label::before, .ff-placement-label::after {
   content: "";
   height: 1px;
   flex: 1;
   background: var(--line);
 }
-html[lang="en"] #ffPlacementLabel [lang="fi"],
-html:not([lang="en"]) #ffPlacementLabel [lang="en"] { display: none; }
+html[lang="en"] .ff-placement-label [lang="fi"],
+html:not([lang="en"]) .ff-placement-label [lang="en"] { display: none; }
 .FastFishing_Banner {
   display: block;
   width: 100%;
