@@ -36,7 +36,7 @@ FastFishing on tarkoituksella melko kevyt kokonaisuus:
 - backend: Node.js + Express
 - tietokanta: SQLite / `better-sqlite3`
 - kuvat: palvelimen uploads-hakemisto, kuvien käsittely `sharp`illa
-- moderointi: paikallinen TensorFlow.js / NSFWJS -pohjainen kuvantarkistus
+- moderointi: paikallinen kalantunnistus (TinyCLIP) ja sopimattomien kuvien suodatus (NSFWJS)
 - sää: Open-Meteo
 - merialueiden syvyysrakenteet: Traficomin avoin WFS-data
 - staattinen frontend: GitHub Pages
@@ -63,7 +63,10 @@ Lukitun dependency-version mukaan:
 
 ```bash
 npm ci
+npm run model:prepare
 ```
+
+Jälkimmäinen komento hakee kalantunnistusmallin ennen ensimmäistä kuvalähetystä. Aja se uudestaan, jos asennat riippuvuudet puhtaasti. Docker tekee tämän automaattisesti.
 
 Jos olet muuttamassa riippuvuuksia, käytä normaalisti:
 

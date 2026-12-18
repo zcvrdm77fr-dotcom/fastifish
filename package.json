@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
+    "model:prepare": "node scripts/prepare-fish-model.mjs",
     "syntax": "node scripts/check-js.mjs",
     "build": "node scripts/check-js.mjs && node scripts/validate-site.mjs",
     "lint": "npm run lint:syntax && npm run lint:eslint",
@@ -21,6 +22,7 @@
   },
   "dependencies": {
     "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "4.22.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.0.3",
     "cookie-parser": "^1.4.7",
@@ -28,6 +30,7 @@
     "express": "^5.2.1",
     "multer": "2.5.0",
     "nsfwjs": "^4.3.0",
+    "onnxruntime-web": "1.24.3",
     "sharp": "^0.35.5"
   },
   "overrides": {

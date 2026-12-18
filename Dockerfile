@@ -10,6 +10,9 @@ RUN apt-get update \
  && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*
 
+COPY scripts/prepare-fish-model.mjs ./scripts/
+RUN npm run model:prepare
+
 COPY . .
 RUN chmod 0755 /app/docker-entrypoint.sh
 

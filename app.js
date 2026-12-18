@@ -4015,7 +4015,7 @@ function renderFeedAuth(){
       <div class="feed-composer-prompt">
         <div class="feed-composer-copy">
           <strong>Jaa uusi saalis</strong>
-          <span>Lisää kuva ja halutessasi saalistiedot.</span>
+          <span>Valitse saaliskuva, jossa kala näkyy selvästi. Saalistiedot ovat vapaaehtoisia.</span>
         </div>
         <button class="btn primary feed-composer-toggle" type="button" id="feedComposerToggle" aria-expanded="false">＋ Lisää julkaisu</button>
       </div>

@@ -167,7 +167,7 @@ router.post('/', requireAuth, uploadLimiter, reserveUpload, upload.single('image
 
   try {
     const moderationText = [caption, species, catchLocation, lure].filter(Boolean).join('\n');
-    const modResult = await moderatePost(processedBuffer, 'image/jpeg', moderationText);
+    const modResult = await moderatePost(processedBuffer, moderationText);
     if (!modResult.allowed) return res.status(400).json({ error: modResult.reason || 'Kuva ei läpäissyt sisällöntarkistusta.' });
   } catch (e) {
     if (e instanceof ModerationUnavailableError) {

@@ -191,6 +191,7 @@ git stash show -p stash@{0}
 
 ```bash
 npm install
+npm run model:prepare
 npm start
 ```
 
@@ -199,6 +200,10 @@ Express-palvelimesta. Tuotannossa frontend tulee GitHub Pagesista ja Oracle-cont
 `SERVE_FRONTEND=0`.
 
 ## Kalafeedin suojaus
+
+Palvelin hyväksyy vain riittävän selvän kalakuvan. TinyCLIP vertaa kuvan sisältöä kiinteisiin kuvauksiin kaloista, vieheistä, ihmisistä, maisemista ja muista aiheista. Vertailu ei varmista lajia, kuvan alkuperää tai aitoutta. Epäselvä kuva palauttaa HTTP 400. Jos kalantunnistus tai NSFWJS ei toimi, palvelin palauttaa HTTP 503 eikä tallenna kuvaa. Vanhoja julkaisuja ei käsitellä uudelleen.
+
+Dockerin rakennusvaiheessa `npm run model:prepare` hakee [TinyCLIP-mallin ja sanaston](https://huggingface.co/onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M-ONNX/tree/9463a9c508a344c837ffefe9d724f3827bf2dc79) lukitusta versiosta, varmistaa SHA-256-tiivisteet ja muodostaa tekstivektorit. Välimuisti on hakemistossa `node_modules/.cache/fastfishing/`. Kuvaa tai tekstiä ei lähetetä ulkopuoliselle palvelulle. Mallit ajetaan yksi kerrallaan erillisissä prosesseissa. Kalantunnistuksen rajat ovat tiedostossa `backend/fish-check.js`. Luvut ovat kosinisamankaltaisuuksia, eivät todennäköisyyksiä.
 
 Railway tarjoaa kirjautumissivun ja API:n samasta HTTPS-osoitteesta. Muutospyynnössä
 pitää olla oma tai sallittu `Origin` tai sen puuttuessa vastaava `Referer`. Palvelin

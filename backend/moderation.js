@@ -1,78 +1,77 @@
-// Automaattinen sisällöntarkistus ennen julkaisua (käyttäjän pyynnöstä, ei manuaalista jonoa).
-// TÄRKEÄ PERIAATE: jos tarkistus epäonnistuu odottamattomasti (esim. kuvamalli ei lataudu) EI
-// julkaista sisältöä tarkistamattomana - virhe tulkitaan aina hylkäykseksi ("fail closed").
-//
-// Tämä käyttää täysin paikallista, ilmaista tarkistusta - ei ulkoista tiliä, API-avainta eikä
-// laskutusta. Kokeiltiin ensin Gemini/Vertex AI:ta, mutta käyttäjän Google Cloud -tili vaati
-// laskutettavan service accountin, jota käyttäjä ei halunnut ottaa käyttöön. Tämä on siis
-// tarkoituksella karkeampi kuin tekoälypohjainen tarkistus olisi ollut:
-//  - Kuvat: nsfwjs (avoin, paikallinen mallipohjainen luokitin) tunnistaa alastomuuden/
-//    pornografisen sisällön kuvasta. Se EI ymmärrä esim. väkivaltaa, vihasymboleita tai
-//    kontekstia - vain alastomuuden/seksuaalisuuden asteen.
-//  - Tekstit (käyttäjänimet, kuvatekstit): sanalista (wordlist.js) tunnetuille vihapuhe-/
-//    seksuaalisisältötermeille suomeksi ja englanniksi.
-import * as tf from '@tensorflow/tfjs';
-import * as nsfwjs from 'nsfwjs';
+import { fork } from 'node:child_process';
 import sharp from 'sharp';
 import { findBlockedTerm } from './wordlist.js';
+import { isFishPhoto } from './fish-check.js';
+import { logError } from './logger.js';
 
-class ModerationUnavailableError extends Error {}
+export class ModerationUnavailableError extends Error {}
 
-// Kynnysarvot: yhdistetty Porn+Hentai-todennäköisyys tai hyvin korkea Sexy-todennäköisyys
-// hylkää kuvan. Tavalliset kalastuskuvat (myös esim. uimapukukuvat rannalla) jäävät selvästi
-// näiden alle - kynnykset on asetettu varovaisen sallivasti väärien hylkäysten välttämiseksi,
-// koska tavoite on estää selvästi sopimaton sisältö, ei moralisoida rajatapauksia.
-const PORN_HENTAI_THRESHOLD = 0.5;
-const SEXY_ONLY_THRESHOLD = 0.9;
-
-let modelPromise = null;
-function getModel(){
-  if (!modelPromise) modelPromise = nsfwjs.load();
-  return modelPromise;
+function classify(kind, rgb) {
+  return new Promise((resolve, reject) => {
+    const child = fork(new URL('./image-worker.js', import.meta.url), [kind], {
+      execArgv: [], serialization: 'advanced', timeout: 20_000, killSignal: 'SIGKILL',
+      stdio: ['ignore', 'ignore', 'inherit', 'ipc']
+    });
+    let scores;
+    child.once('message', result => { scores = result; });
+    child.once('error', reject);
+    child.once('close', code => {
+      if (code === 0 && scores) resolve(scores);
+      else reject(new Error('Image classifier unavailable'));
+    });
+    child.send(rgb, error => { if (error) reject(error); });
+  });
 }
 
-async function classifyImage(imageBuffer){
-  const model = await getModel();
-  const { data, info } = await sharp(imageBuffer)
-    .resize(224, 224)
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const tensor = tf.tensor3d(new Uint8Array(data), [info.height, info.width, info.channels], 'int32');
-  let predictions;
-  try {
-    predictions = await model.classify(tensor);
-  } finally {
-    tensor.dispose();
+export const imageChecks = {
+  classifyFish: rgb => classify('fish', rgb),
+  classifySafety: rgb => classify('safety', rgb)
+};
+
+async function checkImage(imageBuffer) {
+  const photo = sharp(imageBuffer);
+  const { width, height } = await photo.metadata();
+  if (Math.min(width, height) < 128) {
+    return { allowed: false, reason: 'Kuva on liian pieni. Valitse tarkempi saaliskuva.' };
   }
-  const byClass = {};
-  predictions.forEach(p => { byClass[p.className] = p.probability; });
-  return byClass;
-}
-
-export async function moderateUsername(username){
-  const term = findBlockedTerm(username);
-  if (term) return { allowed: false, reason: 'Käyttäjänimi sisältää asiattomaksi tulkittavaa sisältöä.' };
-  return { allowed: true, reason: '' };
-}
-
-export async function moderatePost(imageBuffer, mimeType, caption){
-  const capTerm = findBlockedTerm(caption);
-  if (capTerm) return { allowed: false, reason: 'Kuvateksti sisältää asiattomaksi tulkittavaa sisältöä.' };
-  if (process.env.NODE_ENV === 'test') return { allowed: true, reason: '' };
-
-  let scores;
-  try {
-    scores = await classifyImage(imageBuffer);
-  } catch(e) {
-    throw new ModerationUnavailableError('Kuvantarkistusmalli ei ole käytettävissä: ' + e.message);
+  const rgb = await photo.resize(224, 224, { fit: 'fill' }).toColourspace('srgb').removeAlpha().raw().toBuffer();
+  if (!isFishPhoto(await imageChecks.classifyFish(rgb))) {
+    return { allowed: false, reason: 'Kuvasta ei erottunut kalaa riittävän selvästi. Valitse saaliskuva, jossa kala näkyy läheltä ja kokonaan.' };
   }
 
-  const pornHentai = (scores.Porn || 0) + (scores.Hentai || 0);
-  if (pornHentai > PORN_HENTAI_THRESHOLD || (scores.Sexy || 0) > SEXY_ONLY_THRESHOLD) {
+  // Preserve the original center crop for the separate NSFW check.
+  const crop = await sharp(imageBuffer).resize(224, 224).toColourspace('srgb').removeAlpha().raw().toBuffer();
+  const { Porn, Hentai, Sexy } = await imageChecks.classifySafety(crop);
+  if (![Porn, Hentai, Sexy].every(p => Number.isFinite(p) && p >= 0 && p <= 1)) {
+    throw new Error('Invalid safety classification');
+  }
+  if (Porn + Hentai > 0.5 || Sexy > 0.9) {
     return { allowed: false, reason: 'Kuva ei läpäissyt automaattista sisällöntarkistusta (mahdollisesti sopimaton kuvasisältö).' };
   }
   return { allowed: true, reason: '' };
 }
 
-export { ModerationUnavailableError };
+export async function moderateUsername(username) {
+  if (findBlockedTerm(username)) return { allowed: false, reason: 'Käyttäjänimi sisältää asiattomaksi tulkittavaa sisältöä.' };
+  return { allowed: true, reason: '' };
+}
+
+// Only one model invocation at a time on the small API instance. Bound the queue
+// independently of HTTP connections, which can close before classification ends.
+let queue = Promise.resolve();
+let pending = 0;
+export async function moderatePost(imageBuffer, caption) {
+  if (findBlockedTerm(caption)) return { allowed: false, reason: 'Kuvateksti sisältää asiattomaksi tulkittavaa sisältöä.' };
+  if (pending >= 3) throw new ModerationUnavailableError('Image moderation busy');
+  pending++;
+  const task = queue.then(() => checkImage(imageBuffer));
+  queue = task.catch(() => {});
+  try {
+    return await task;
+  } catch (error) {
+    logError('image_moderation_unavailable', { code: error.code || error.name });
+    throw new ModerationUnavailableError('Kuvantarkistus ei onnistunut.', { cause: error });
+  } finally {
+    pending--;
+  }
+}

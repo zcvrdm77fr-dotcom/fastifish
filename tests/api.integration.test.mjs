@@ -44,7 +44,7 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const frontendOrigin = 'http://127.0.0.1:4173';
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['--import', './tests/fixtures/image-checks.mjs', 'server.js'], {
     cwd: process.cwd(),
     env: {
       ...process.env,
@@ -122,8 +122,8 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
 
     const png = await sharp({
       create: {
-        width: 2,
-        height: 2,
+        width: 240,
+        height: 180,
         channels: 3,
         background: { r: 20, g: 90, b: 120 }
       }
@@ -133,6 +133,20 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     assert.equal((await fetch(baseUrl + '/api/posts', {
       method: 'POST', headers: auth, body: mismatch
     })).status, 400);
+    // A plausible species/caption must not bypass either failure. Neither
+    // rejection may consume the successful-post cooldown or leave an upload.
+    for (const [background, status] of [['lime', 400], ['red', 503]]) {
+      const bytes = await sharp({ create: { width: 240, height: 180, channels: 3, background } }).png().toBuffer();
+      const rejected = new FormData();
+      rejected.append('image', new Blob([bytes], { type: 'image/png' }), 'ahven.png');
+      rejected.append('species', 'Ahven');
+      rejected.append('caption', 'Ahven 1 kg');
+      const response = await fetch(baseUrl + '/api/posts', { method: 'POST', headers: auth, body: rejected });
+      assert.equal(response.status, status);
+      if (status === 400) assert.match((await response.json()).error, /kalaa/);
+      assert.deepEqual(fs.readdirSync(path.join(dataDir, 'uploads')), []);
+      assert.deepEqual((await (await fetch(baseUrl + '/api/posts')).json()).posts, []);
+    }
     const form = new FormData();
     form.append('image', new Blob([png], { type: 'image/png' }), 'catch.png');
     form.append('caption', 'Integraatiotestin saalis');
