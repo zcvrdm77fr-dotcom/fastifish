@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { publicPages } from '../public-assets.js';
-import { policyMeta, pageHeader, PAGE_CSP, PAGE_CSP_HEADER, API_CSP } from '../csp.js';
-import { securityHeaders, apiCsp, pageCsp } from '../security.js';
+import { publicPages } from '../backend/public-assets.js';
+import { policyMeta, pageHeader, PAGE_CSP, PAGE_CSP_HEADER, API_CSP } from '../backend/csp.js';
+import { securityHeaders, apiCsp, pageCsp } from '../backend/security.js';
 
 function parse(policy) {
   return new Map(policy.split(';').map(part => {

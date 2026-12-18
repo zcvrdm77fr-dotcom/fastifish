@@ -75,6 +75,7 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     assert.match(page.headers.get('cache-control'), /no-store/);
     assert.doesNotMatch(page.headers.get('content-security-policy'), /googlesyndication|unsafe-eval/);
     assert.equal((await fetch(baseUrl + '/backup.js')).status, 404);
+    assert.equal((await fetch(baseUrl + '/backend/backup.js')).status, 404);
     assert.equal((await fetch(baseUrl + '/app.js')).status, 200);
 
     function postJson(route, body, origin = baseUrl) {

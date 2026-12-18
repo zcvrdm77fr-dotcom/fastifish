@@ -4,7 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import Database from 'better-sqlite3';
-import { hashSessionToken } from '../session-token.js';
+import { hashSessionToken } from '../backend/session-token.js';
 
 test('legacy plaintext session is migrated to a digest', async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fastfishing-db-'));
@@ -32,7 +32,7 @@ test('legacy plaintext session is migrated to a digest', async () => {
   legacy.close();
 
   process.env.DATA_DIR = dataDir;
-  const { db } = await import(`../db.js?migration-test=${Date.now()}`);
+  const { db } = await import(`../backend/db.js?migration-test=${Date.now()}`);
 
   const stored = db.prepare('SELECT token FROM sessions WHERE user_id = 1').get();
   assert.equal(stored.token, hashSessionToken(rawToken));

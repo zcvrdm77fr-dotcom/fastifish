@@ -27,6 +27,25 @@ test('primary navigation and fishing score copy stay consistent', async ({ page 
   await expect(page.locator('#oppaat')).toHaveClass(/active/);
 });
 
+test('clearing a place search restores the original options once', async ({ page }) => {
+  await page.goto('/');
+  const search = page.locator('#locationSearch');
+  const options = page.locator('#locationSelect option');
+  const original = await options.count();
+  expect(original).toBeGreaterThan(1);
+  await search.fill('Naantali');
+  expect(await options.count()).toBeLessThan(original);
+  await search.clear();
+  await expect(options).toHaveCount(original);
+  expect(await options.evaluateAll(items => new Set(items.map(item => item.value)).size)).toBe(original);
+});
+
+test('feed HTML escapes quotes and markup', async ({ page }) => {
+  await page.goto('/');
+  const escaped = await page.evaluate(() => window.escapeHtml(`<&"'>`));
+  expect(escaped).toBe('&lt;&amp;&quot;&#39;&gt;');
+});
+
 test('first-party assets and interactions have no console-level runtime failures', async ({ page }, testInfo) => {
   const failures = [];
   const baseOrigin = 'http://127.0.0.1:4173';

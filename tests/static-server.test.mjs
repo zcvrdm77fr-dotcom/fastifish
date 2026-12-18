@@ -58,7 +58,7 @@ test('static delivery serves the application, llms.txt and custom 404 without so
     assert.equal(missing.status, 404);
     assert.match(await missing.text(), /<title>Sivua ei löytynyt \| FastFishing<\/title>/);
 
-    for (const file of ['package-lock.json', 'server.js', 'backup.js', 'tests/config.test.mjs']) {
+    for (const file of ['package-lock.json', 'server.js', 'backup.js', 'backend/backup.js', 'backend/security.js', 'tests/config.test.mjs']) {
       assert.equal((await fetch(baseUrl + '/' + file)).status, 404);
     }
     const sourceMap = await fetch(`${baseUrl}/app.js.map`);

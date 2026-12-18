@@ -94,7 +94,7 @@ export function browserRequests({ allowedOrigins, serveFrontend, production }) {
 
 // Kirjautumisen kanssa samalla palvelimella ei suoriteta ulkopuolisia skriptejä.
 const policies = new Map(publicPages.map(file => [
-  file, pageHeader(readFileSync(new URL('.' + file, import.meta.url), 'utf8'))
+  file, pageHeader(readFileSync(new URL('..' + file, import.meta.url), 'utf8'))
 ]));
 export function pageCsp(req, res, next) {
   const file = ['/', '/saaliit', '/saaliit/'].includes(req.path) ? '/index.html' :
