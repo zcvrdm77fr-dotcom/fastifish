@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAllowedOrigins, readRuntimeConfig } from '../config.js';
+import { parseAllowedOrigins, readRuntimeConfig } from '../backend/config.js';
 
 test('allowed origins are normalized and deduplicated', () => {
   assert.deepEqual(

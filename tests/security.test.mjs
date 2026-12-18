@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { browserRequests, createRateLimiter, securityHeaders, _resetRateLimitersForTests } from '../security.js';
+import { browserRequests, createRateLimiter, securityHeaders, _resetRateLimitersForTests } from '../backend/security.js';
 
 function mockRes(){
   return {

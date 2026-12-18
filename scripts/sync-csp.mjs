@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { publicPages } from '../public-assets.js';
-import { policyMeta } from '../csp.js';
+import { publicPages } from '../backend/public-assets.js';
+import { policyMeta } from '../backend/csp.js';
 
 for (const file of publicPages) {
   const url = new URL('..' + file, import.meta.url);

@@ -1546,7 +1546,6 @@ searchInput.addEventListener("input", (e) => {
   if (worldSearchController) worldSearchController.abort();
 
   if (term === "") {
-    LOCATIONS.forEach((l, i) => locSel.add(new Option(l.name, i)));
     locCountEl.textContent = "";
     return;
   }
@@ -4358,10 +4357,16 @@ function formatFeedTime(value) {
   }
 }
 
-function escapeHtml(str){
-  const div = document.createElement('div');
-  div.textContent = str == null ? '' : String(str);
-  return div.innerHTML;
+const htmlEscapes = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+};
+
+function escapeHtml(value){
+  return String(value ?? '').replace(/[&<>"']/g, character => htmlEscapes[character]);
 }
 
 function feedHeartIcon(){

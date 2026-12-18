@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDepthBounds, buildDepthProfiles, profileToSamples } from '../depth-proxy.js';
+import { parseDepthBounds, buildDepthProfiles, profileToSamples } from '../backend/depth-proxy.js';
 
 test('parseDepthBounds accepts a compact Finnish marine bbox', () => {
   assert.deepEqual(parseDepthBounds({ west: '24.7', south: '59.9', east: '25.2', north: '60.3' }), {

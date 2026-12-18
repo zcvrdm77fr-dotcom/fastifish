@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
-import { createSqliteRateLimitStore } from '../rate-limit-store.js';
+import { createSqliteRateLimitStore } from '../backend/rate-limit-store.js';
 
 function freshStore() {
   const database = new Database(':memory:');

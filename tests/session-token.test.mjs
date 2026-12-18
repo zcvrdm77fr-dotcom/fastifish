@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSessionToken, hashSessionToken } from '../session-token.js';
+import { createSessionToken, hashSessionToken } from '../backend/session-token.js';
 
 test('session token is random 256-bit hex', () => {
   const first = createSessionToken();

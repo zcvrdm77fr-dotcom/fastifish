@@ -206,7 +206,7 @@ luottaa yhteen välityspalvelimeen vain Railway-ympäristössä.
 
 Kun muokkaat HTML-sivun sisäistä JavaScriptiä, päivitä tiivisteet komennolla
 `node scripts/sync-csp.mjs` ja aja `npm run check`. Lisää uudet julkiset tiedostot
-luetteloon `public-assets.js`. Railway ei suorita ulkoisia mainosskriptejä.
+luetteloon `backend/public-assets.js`. Railway ei suorita ulkoisia mainosskriptejä.
 
 Paikalliset kopiot ovat samalla levyllä kuin tuotannon tietokanta. Erillinen kopio
 vaatii yksityisen HTTPS-tallennuskohteen ja palautuksen testauksen eristetyssä

@@ -6,7 +6,7 @@ import {
   useRateLimitStore,
   activeRateLimitStoreName,
   _resetRateLimitersForTests
-} from '../security.js';
+} from '../backend/security.js';
 
 function mockRes() {
   return {
