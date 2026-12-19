@@ -80,6 +80,8 @@ export function browserRequests({ allowedOrigins, serveFrontend, production }) {
     if (!permitted && !['GET', 'HEAD'].includes(req.method)) {
       return res.status(403).json({ error: 'Pyynnön alkuperää ei hyväksytty.' });
     }
+    // Vain luotettu HTTPS-sivusto saa käyttää erillistä, sivustokohtaista evästettä.
+    req.partitionedSession = Boolean(origin && !local && trusted.has(origin) && origin.startsWith('https://'));
     if (origin && permitted) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
