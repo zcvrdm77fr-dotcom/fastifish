@@ -51,26 +51,31 @@ function createSession(userId){
   return { token, expiresAt };
 }
 
+function sessionCookie(req) {
+  if (req.partitionedSession) {
+    return {
+      name: '__Host-ff_feed',
+      options: { path: '/', httpOnly: true, secure: true, sameSite: 'none', partitioned: true }
+    };
+  }
+  return {
+    name: SESSION_COOKIE,
+    options: { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' }
+  };
+}
+
 function setSessionCookie(res, token, expiresAt){
-  res.cookie(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    expires: new Date(expiresAt),
-    path: '/'
-  });
+  const { name, options } = sessionCookie(res.req);
+  res.cookie(name, token, { ...options, expires: new Date(expiresAt) });
 }
 
 function clearSessionCookie(res){
-  res.clearCookie(SESSION_COOKIE, {
-    path: '/',
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production'
-  });
+  const { name, options } = sessionCookie(res.req);
+  res.clearCookie(name, options);
 }
 
 function readSessionToken(req){
-  const cookieToken = req.cookies && req.cookies[SESSION_COOKIE];
+  const cookieToken = req.cookies?.[sessionCookie(req).name];
   return typeof cookieToken === 'string' && SESSION_TOKEN_RE.test(cookieToken) ? cookieToken : null;
 }
 

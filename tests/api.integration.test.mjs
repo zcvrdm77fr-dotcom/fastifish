@@ -51,7 +51,7 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
       NODE_ENV: 'test',
       PORT: String(port),
       DATA_DIR: dataDir,
-      ALLOWED_ORIGINS: frontendOrigin,
+      ALLOWED_ORIGINS: frontendOrigin + ',https://fastfishin.com',
       CROSS_SITE_COOKIES: '0',
       SERVE_FRONTEND: '1',
       UPLOADS_DIR: path.join(dataDir, 'uploads'),
@@ -213,6 +213,27 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     assert.equal(logout.status, 200);
     assert.equal((await (await fetch(baseUrl + '/api/auth/me', { headers: auth })).json()).user, null);
     assert.equal((await postJson('/api/auth/login', account)).status, 200);
+
+    const site = 'https://fastfishin.com';
+    const login = await postJson('/api/auth/login', account, site);
+    assert.equal(login.status, 200);
+    assert.equal(login.headers.get('access-control-allow-credentials'), 'true');
+    const siteAuth = { Origin: site, Cookie: sessionCookie(login) };
+    assert.match(siteAuth.Cookie, /^__Host-ff_feed=/);
+    const currentUser = async headers => (await (await fetch(baseUrl + '/api/auth/me', { headers })).json()).user;
+    assert.equal((await currentUser(siteAuth)).username, account.username);
+    assert.equal(await currentUser({ ...siteAuth, Origin: baseUrl }), null);
+    assert.equal(await currentUser({ ...siteAuth, Origin: 'https://other.invalid' }), null);
+    const signOut = await fetch(baseUrl + '/api/auth/logout', { method: 'POST', headers: siteAuth });
+    assert.equal(signOut.status, 200);
+    for (const response of [login, signOut]) {
+      const header = response.headers.get('set-cookie');
+      assert.match(header, /^__Host-ff_feed=/);
+      for (const attr of ['HttpOnly', 'Secure', 'Path=/', 'Partitioned', 'SameSite=None']) {
+        assert.ok(header.split('; ').includes(attr), attr);
+      }
+    }
+    assert.equal(await currentUser(siteAuth), null);
   } finally {
     child.kill('SIGTERM');
     await new Promise(resolve => child.once('exit', resolve));

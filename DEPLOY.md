@@ -2,7 +2,7 @@
 
 FastFishingin frontend julkaistaan GitHub Pagesissa osoitteessa `https://fastfishin.com`.
 Saaliit-painike avaa [julkisen kalafeedin](https://fastfishin.com/#saaliit).
-Railway tarjoaa julkisen API:n sekä [kirjautumisen ja julkaisun](https://saaliit-production.up.railway.app/saaliit).
+[Kirjautumissivu](https://fastfishin.com/saaliit/) toimii ilman mainosskriptejä ja palaa saalisvirtaan vasta istunnon tarkistuksen jälkeen. Railway tarjoaa API:n ja kuvat.
 
 API käyttää SQLite-tietokantaa ja paikallisia kuvatiedostoja, joten tuotannon data pitää aina
 säilyttää pysyvällä levyllä. Railwayssa SQLite ja kuvat ovat levyllä `/data`. Vanhassa Oracle-asennuksessa hostin hakemisto
@@ -36,7 +36,7 @@ sen päättyessä Free-tilaan ja julkaise palvelu uudelleen.
    `/saaliit`. Terve palvelin palauttaa `"ok":true`. Saaliit-sivu käyttää
    oman palvelimensa API:a, joten kirjautumiseväste toimii samalla osoitteella.
 4. Kun julkaiseminen ja kuvan näkyminen on tarkistettu, aseta uuden palvelun HTTPS-osoite
-   `feed-config.js`-tiedoston `feedOrigin`-arvoksi ja tarkista API:n CORS- ja sivun CSP-asetukset. Railwayn pysyvä Free-tila
+   `feed-config.js`-tiedoston `feedOrigin`-arvoksi ja tarkista API:n CORS sekä etusivun ja `saaliit/index.html`-sivun CSP. Railwayn pysyvä Free-tila
    tarjoaa oman `up.railway.app`-osoitteen. Vanhan `api.fastfishin.com`-osoitteen
    käyttö Railwayn omana mukautettuna domainina vaatii eri tilauksen.
 
@@ -98,8 +98,9 @@ sudo docker run -d \
 saaliskuvat ja paikalliset backupit.
 
 `CROSS_SITE_COOKIES`-asetusta ei käytetä enää. FastFishingin istunto käyttää
-`api.fastfishin.com`-hostin HttpOnly-, Secure- ja SameSite=Lax-cookiea, eikä bearer-tokenia
-palauteta selaimen JavaScriptille.
+HttpOnly- ja Secure-evästettä. Sallittu ulkoinen HTTPS-alkuperä saa erillisen
+`__Host-ff_feed`-evästeen (SameSite=None, Partitioned). Palvelimen oman sivun
+`ff_session` säilyttää SameSite=Lax-asetuksen. Istuntotunnusta ei palauteta JavaScriptille.
 
 ## Tuotannon ympäristömuuttujat
 
@@ -205,7 +206,7 @@ Palvelin hyväksyy vain riittävän selvän kalakuvan. TinyCLIP vertaa kuvan sis
 
 Dockerin rakennusvaiheessa `npm run model:prepare` hakee [TinyCLIP-mallin ja sanaston](https://huggingface.co/onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M-ONNX/tree/9463a9c508a344c837ffefe9d724f3827bf2dc79) lukitusta versiosta, varmistaa SHA-256-tiivisteet ja muodostaa tekstivektorit. Välimuisti on hakemistossa `node_modules/.cache/fastfishing/`. Kuvaa tai tekstiä ei lähetetä ulkopuoliselle palvelulle. Mallit ajetaan yksi kerrallaan erillisissä prosesseissa. Kalantunnistuksen rajat ovat tiedostossa `backend/fish-check.js`. Luvut ovat kosinisamankaltaisuuksia, eivät todennäköisyyksiä.
 
-Railway tarjoaa kirjautumissivun ja API:n samasta HTTPS-osoitteesta. Muutospyynnössä
+FastFishing kutsuu Railwayn API:a selaimesta. Muutospyynnössä
 pitää olla oma tai sallittu `Origin` tai sen puuttuessa vastaava `Referer`. Palvelin
 luottaa yhteen välityspalvelimeen vain Railway-ympäristössä.
 

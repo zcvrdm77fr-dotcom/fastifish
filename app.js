@@ -3927,7 +3927,7 @@ function feedOfflineError(){
 
 async function feedApi(path, options){
   const opts = Object.assign({}, options);
-  opts.credentials = window.FASTFISH_ACCOUNT_URL ? 'omit' : 'include';
+  opts.credentials = 'include';
   opts.redirect = 'error';
   opts.cache = 'no-store';
 
@@ -3993,7 +3993,7 @@ function renderFeedAuth(){
     return;
   }
 
-  if (window.FASTFISH_ACCOUNT_URL) {
+  if (!feedUser && window.FASTFISH_ACCOUNT_URL) {
     const link = document.createElement('a');
     link.className = 'btn primary';
     link.href = window.FASTFISH_ACCOUNT_URL;
@@ -4859,7 +4859,7 @@ document.getElementById('feedSearchInput')?.addEventListener('input', renderFeed
 document.getElementById('feedSpeciesFilter')?.addEventListener('change', renderFeedPosts);
 
 async function initFeedPage(){
-  if (!window.FASTFISH_ACCOUNT_URL) await fetchFeedUser();
+  await fetchFeedUser();
   renderFeedAuth();
   await loadFeed(true); // asettaa feedApiOffline:n jos palvelinta ei tavoiteta
 }

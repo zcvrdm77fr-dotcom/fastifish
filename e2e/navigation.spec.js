@@ -68,13 +68,15 @@ test('unknown routes render the custom 404 with a real 404 status', async ({ pag
   await expect(page.getByRole('link', { name: 'Avaa kalakelimittari' })).toHaveAttribute('href', '/');
 });
 
-test('public catches stay on FastFishing until the visitor chooses to sign in', async ({ page, baseURL }, testInfo) => {
+test('public catches and the sign-in link stay on FastFishing', async ({ page, baseURL }, testInfo) => {
   const site = 'https://fastfishin.com';
   const backend = 'https://saaliit-production.up.railway.app';
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (url.origin === backend && url.pathname === '/api/posts') {
-      return route.fulfill({ json: { posts: [] }, headers: { 'Access-Control-Allow-Origin': site } });
+    if (url.origin === backend) {
+      const headers = { 'Access-Control-Allow-Origin': site, 'Access-Control-Allow-Credentials': 'true' };
+      if (url.pathname === '/api/auth/me') return route.fulfill({ json: { user: null }, headers });
+      if (url.pathname === '/api/posts') return route.fulfill({ json: { posts: [] }, headers });
     }
     if (url.origin !== site) return route.abort();
     const response = await route.fetch({ url: new URL(url.pathname + url.search, baseURL).href });
@@ -89,7 +91,7 @@ test('public catches stay on FastFishing until the visitor chooses to sign in', 
   expect((await posts).ok()).toBe(true);
   await expect(page).toHaveURL(site + '/#saaliit');
   await expect(page.locator('#feedi')).toBeVisible();
-  await expect(page.locator('#feedAuthCard a')).toHaveAttribute('href', backend + '/saaliit');
+  await expect(page.locator('#feedAuthCard a')).toHaveAttribute('href', '/saaliit/');
   await expect(page.locator('#feedPassword')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('#feedi')).toBeVisible();
