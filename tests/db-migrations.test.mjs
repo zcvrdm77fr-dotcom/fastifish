@@ -39,7 +39,7 @@ test('legacy plaintext session is migrated to a digest', async () => {
   assert.notEqual(stored.token, rawToken);
   assert.deepEqual(
     db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(row => row.version),
-    [1, 2, 3, 4, 5, 6, 7]
+    [1, 2, 3, 4, 5, 6, 7, 8]
   );
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_posts_public_image'").get());
   // Migraatio 5 luo pysyvän rate limit -taulun, jotta laskurit eivät nollaudu deployssa.
@@ -51,8 +51,8 @@ test('legacy plaintext session is migrated to a digest', async () => {
     db.prepare('PRAGMA table_info(rate_limits)').all().map(column => column.name).sort(),
     ['count', 'key', 'reset_at']
   );
-  // Migraatio 7 lisää tyhjät kisataulut myös vanhaan Saaliit-tietokantaan.
-  for (const table of ['competitions', 'competition_members', 'competition_catches']) {
+  // Migraatiot 7 ja 8 lisäävät tyhjät kisataulut myös vanhaan Saaliit-tietokantaan.
+  for (const table of ['competitions', 'competition_members', 'competition_catches', 'competition_photos']) {
     assert.equal(db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n, 0);
   }
   assert.deepEqual(db.pragma('foreign_key_check'), []);

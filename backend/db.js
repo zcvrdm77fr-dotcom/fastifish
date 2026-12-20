@@ -176,3 +176,13 @@ applyMigration(7, 'invite-only fishing competitions', () => {
     CREATE INDEX catches_by_post ON competition_catches(post);
   `);
 });
+
+applyMigration(8, 'private catch photos', () => {
+  // One bounded, metadata-free JPEG per manual entry. Removal follows the catch.
+  db.exec(`
+    CREATE TABLE competition_photos (
+      catch_id INTEGER PRIMARY KEY REFERENCES competition_catches(id) ON DELETE CASCADE,
+      jpeg BLOB NOT NULL CHECK(length(jpeg) BETWEEN 1 AND 204800)
+    )
+  `);
+});

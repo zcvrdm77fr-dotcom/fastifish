@@ -193,3 +193,29 @@ input:read-only{color:var(--sea)}
   .fields{gap:10px}
   .panel{padding-inline:12px}
 }
+
+/* Julkinen kisaopas ja yksityiset saaliskuvat */
+.guide{margin:48px 0}
+.guide>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:24px}
+.guide article{border-top:1px solid var(--line);padding-top:20px}
+.guide [data-icon]{color:var(--sea)}
+.guide h3{margin:7px 0}
+.guide p{color:var(--muted);font-size:.96rem;line-height:1.6}
+[data-ff-placement]{--ink-soft:var(--muted)}
+.picker{position:relative;margin-top:16px}
+#image{position:absolute;width:1px;height:1px;min-height:0;padding:0;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
+.choose{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;cursor:pointer;background:#102e2f;color:var(--sea);border:1px dashed #508578;border-radius:12px;padding:13px;margin:0}
+.choose:hover{background:#173e40}
+#image:focus-visible+.choose{outline:2px solid var(--hot);outline-offset:3px}
+#image:disabled+.choose{opacity:.6;cursor:progress}
+#preview-image{width:100%;height:auto;max-height:200px;object-fit:contain;display:block;margin:10px 0;border-radius:10px;background:#071719}
+#preview .top{margin:4px 0}
+#preview button{flex:none;color:#ffc1ab;font-size:.86rem}
+#upload-status{color:var(--sea)}
+.view-photo,.view-photo:hover{background:transparent;cursor:zoom-in;display:block;min-height:0;flex:none;padding:0}
+.view-photo img{display:block}
+.record .view-photo{width:100%}
+dialog.viewer{width:min(980px,94%)}
+.zoom{display:block;width:100%;max-height:68dvh;object-fit:contain;background:#061519;border-radius:12px}
+@media(max-width:775px){.guide>div{grid-template-columns:1fr;gap:20px}}
+@media(max-width:375px){.copy .actions .button{padding:10px 8px;gap:5px}.copy .actions .button .glyph{display:none}}

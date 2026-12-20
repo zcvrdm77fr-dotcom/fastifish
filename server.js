@@ -51,7 +51,7 @@ app.get('/api/health', (req, res) => {
     database = false;
   }
   const backup = getBackupStatus();
-  const ok = database && postMetadata && schemaVersion >= 7;
+  const ok = database && postMetadata && schemaVersion >= 8;
   res.status(ok ? 200 : 503).json({
     ok,
     database,
@@ -61,6 +61,7 @@ app.get('/api/health', (req, res) => {
     rateLimitStore: activeRateLimitStoreName(),
     backup: { running: backup.running, lastSuccessAt: backup.lastSuccessAt, failed: !!backup.lastError },
     competitions: schemaVersion >= 7,
+    competitionPhotos: schemaVersion >= 8,
     feed: true,
     profiles: true,
     insights: true,

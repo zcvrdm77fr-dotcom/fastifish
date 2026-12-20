@@ -83,7 +83,8 @@ export function competitionStore(db, clock = Date.now) {
     const people = all(`SELECT u.id,u.username FROM competition_members m JOIN users u
       ON m.user=u.id WHERE m.competition=? ORDER BY u.username COLLATE NOCASE`,id);
     const score = scoreOrder(c.metric);
-    const catches = all(`SELECT k.id,k.user,k.species,k.mm,k.grams,k.created,p.image_path AS image
+    const catches = all(`SELECT k.id,k.user,k.species,k.mm,k.grams,k.created,p.image_path AS image,
+      EXISTS(SELECT 1 FROM competition_photos f WHERE f.catch_id=k.id) AS hasPhoto
       FROM competition_catches k LEFT JOIN posts p ON p.id=k.post
       WHERE k.competition=? AND (k.post IS NULL OR p.status='published')
       ORDER BY k.${score} DESC, k.id ASC`,id);
@@ -110,7 +111,16 @@ export function competitionStore(db, clock = Date.now) {
       AND (? IS NULL OR id=?) ORDER BY id DESC LIMIT 50`,
       uid,c.created,c.ends,c.species,c.species,id,postId ?? null,postId ?? null);
   }
-  function record(uid,id,body) {
+  function getPhoto(uid,id,entry) {
+    member(uid,id);
+    check(validId(entry),'Kuvaa ei löytynyt.',404);
+    const item = one(`SELECT f.jpeg FROM competition_photos f
+      JOIN competition_catches k ON f.catch_id=k.id
+      WHERE k.competition=? AND k.id=?`,id,entry);
+    check(item,'Kuvaa ei löytynyt.',404);
+    return item.jpeg;
+  }
+  function validateEntry(uid,id,body) {
     const c = member(uid,id);
     const now = clock();
     check(now < c.ends, closed,409);
@@ -126,8 +136,14 @@ export function competitionStore(db, clock = Date.now) {
     check(ALLOWED_SPECIES.has(species) && (!c.species || species === c.species),'Valitse kisaan sopiva laji.');
     const mm = measurement(cm,10), grams = measurement(kg,1000);
     check(c.metric === 'length' ? mm : grams, c.metric === 'length' ? 'Lisää pituus.' : 'Lisää paino.');
+    return {species,mm,grams,post,now};
+  }
+  function record(uid,id,body,jpeg=null) {
+    const {species,mm,grams,post,now} = validateEntry(uid,id,body);
+    check(!jpeg || !post,'Saalisvirrasta tuodun kuvan tilalle ei voi vaihtaa toista kuvaa.');
     const result = run(`INSERT INTO competition_catches (competition,user,species,mm,grams,post,created)
       VALUES (?,?,?,?,?,?,?)`,id,uid,species,mm,grams,post,now);
+    if (jpeg) run('INSERT INTO competition_photos (catch_id,jpeg) VALUES (?,?)',result.lastInsertRowid,jpeg);
     return { id:result.lastInsertRowid };
   }
   function remove(uid,id,entry) {
@@ -148,5 +164,5 @@ export function competitionStore(db, clock = Date.now) {
     member(uid,id,true);
     run('DELETE FROM competitions WHERE id=?',id);
   }
-  return { list, create, preview, join, board, eligible, record, remove, leave, rotate, destroy };
+  return { list, create, preview, join, board, eligible, validateEntry, record, getPhoto, remove, leave, rotate, destroy };
 }
