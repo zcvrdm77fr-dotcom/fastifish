@@ -43,3 +43,11 @@ html:not([lang="en"]) .ff-placement-label [lang="en"] { display: none; }
 @media (max-width: 1024px) {
   .theme-toggle-fab { position: absolute; }
 }
+
+[data-ff-placement].ff-suppressed { min-height: 0; margin: 0; }
+.ff-suppressed > .ff-placement-label { display: none; }
+main [data-ff-placement]:not([hidden], .ff-suppressed) {
+  margin-block: 48px;
+  min-width: 0;
+}
+.forecast-overview { min-width: 0; }

@@ -1208,11 +1208,25 @@ function renderConsentBanner() {
 }
 
 function openGooglePrivacyChoices() {
+  const button = document.getElementById('changeConsentBtn');
+  let status = document.getElementById('consentStatus');
+  if (!status) {
+    status = document.createElement('span');
+    status.id = 'consentStatus';
+    status.setAttribute('role','status');
+    button.after(status);
+  }
+  status.textContent = ' Avataan asetuksia…';
+  const unavailable = setTimeout(() => {
+    status.textContent = ' Googlen asetuksia ei saatu avattua. Tarkista selaimen sisältöestot ja yritä uudelleen.';
+  }, 4000);
   window.googlefc = window.googlefc || {};
   window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
   const showChoices = () => {
     if (typeof window.googlefc.showRevocationMessage !== 'function') return false;
     window.googlefc.showRevocationMessage();
+    clearTimeout(unavailable);
+    status.textContent = '';
     return true;
   };
   if (showChoices()) return;
@@ -3861,6 +3875,7 @@ function showPage(id){
     initFeedPage();
   }
 
+  document.dispatchEvent(new Event('ff-view'));
   const page = document.getElementById(id);
   if(page) page.scrollIntoView({block:"start"});
 }

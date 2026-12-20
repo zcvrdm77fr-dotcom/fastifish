@@ -23,8 +23,12 @@
     area.setAttribute('aria-labelledby', label.id);
     area.append(label);
 
+    let near = !('IntersectionObserver' in window);
+    let viewport, size;
     function request() {
-      if (area.clientWidth < 250 || area.querySelector('ins')) return;
+      if (!near || area.clientWidth < 250 || area.querySelector('ins')) return;
+      viewport?.disconnect();
+      size?.disconnect();
       const unit = document.createElement('ins');
       unit.className = 'adsbygoogle FastFishing_Banner';
       unit.dataset.adClient = client;
@@ -32,40 +36,49 @@
       unit.dataset.adFormat = area.dataset.ffPlacement === 'forecast' ? 'horizontal' : 'auto';
       unit.dataset.fullWidthResponsive = 'true';
       area.append(unit);
+      // Selaimen sisältösuodatin voi piilottaa täytetynkin yksikön.
+      // Poista tällöin pelkkä tilavaraus. Älä yritä ohittaa suodatinta.
+      const checkDisplay = () => {
+        area.classList.toggle('ff-suppressed', getComputedStyle(unit).display === 'none');
+      };
+      checkDisplay();
+      if ('ResizeObserver' in window) new ResizeObserver(checkDisplay).observe(unit);
       try {
-        window.adsbygoogle.push({});
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
       } catch {
         area.hidden = true;
       }
     }
 
-    // Kelimittari on piilossa karttaa käytettäessä. Älä pyydä mainosta
-    // nollalevyiseen näkymään tai uudelleen välilehden vaihtuessa.
-    if (!('IntersectionObserver' in window)) {
-      request();
-      return;
+    // Reitti voi avautua ennen kuin sen sarake on ehtinyt leventyä.
+    if ('ResizeObserver' in window) {
+      size = new ResizeObserver(request);
+      size.observe(area);
     }
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting) && area.clientWidth >= 250) {
-        observer.disconnect();
+    if ('IntersectionObserver' in window) {
+      viewport = new IntersectionObserver(entries => {
+        near = entries.some(entry => entry.isIntersecting);
         request();
-      }
-    }, { rootMargin: area.dataset.ffPlacement === 'forecast' ? '640px 0px' : '360px 0px' });
-    observer.observe(area);
-  }
-
-  // Anna sovelluksen piilottaa muut välilehdet myös suoran linkin kautta saavuttaessa.
-  if (areas.length > 1 || location.hash === '#saaliit') {
-    document.addEventListener('DOMContentLoaded', connect, { once: true });
-  } else {
-    connect();
+      }, { rootMargin: area.dataset.ffPlacement === 'forecast' ? '640px 0px' : '360px 0px' });
+      viewport.observe(area);
+    } else {
+      request();
+      window.addEventListener('resize', request);
+      window.addEventListener('hashchange', request);
+      document.addEventListener('ff-view', request);
+    }
   }
 
   function connect() {
-    function prepareAll() {
-      if (typeof window.adsbygoogle?.push === 'function') areas.forEach(prepare);
-    }
-    if (window.adsbygoogle) prepareAll();
-    else loader.addEventListener('load', prepareAll, { once: true });
+    // Julkisella sivulla on korkeintaan kaksi käsin määriteltyä mainospaikkaa.
+    Array.from(areas).slice(0, 2).forEach(prepare);
   }
+
+  // Odota ensimmäistä näkymää sekä lataajaa. Estetty lataus ei jätä varausta.
+  function ready() {
+    if (typeof window.adsbygoogle?.push === 'function') connect();
+    else loader.addEventListener('load', connect, { once: true });
+  }
+  if (document.readyState === 'complete') ready();
+  else document.addEventListener('DOMContentLoaded', ready, { once: true });
 })();

@@ -159,3 +159,19 @@ test('direct catch feed opens without requesting a hidden forecast ad', async ({
   await expect(page.locator('#kelimittari ins')).toHaveCount(0);
   expect(await page.evaluate(() => window.requests)).toBe(0);
 });
+
+test('a late layout requests the slot once and respects display filtering', async ({page, baseURL}) => {
+  await simulate({page, baseURL});
+  await page.goto(site + '/#saaliit');
+  const area = page.locator('[data-ff-placement]');
+  await area.evaluate(el => { el.style.width = '200px'; });
+  await page.locator('#kelimittari').evaluate(() => window.showPage('kelimittari'));
+  await area.scrollIntoViewIfNeeded();
+  await expect(area.locator('ins')).toHaveCount(0);
+  await area.evaluate(el => { el.style.width = '100%'; });
+  const unit = area.locator('ins');
+  await expect(unit).toHaveAttribute('data-ad-status', 'filled');
+  await unit.evaluate(el => { el.style.display = 'none'; });
+  await expect(area).toBeHidden();
+  expect(await page.evaluate(() => window.requests)).toBe(1);
+});
