@@ -67,7 +67,11 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     const health = await waitForHealth(baseUrl, child);
     assert.equal(health.ok, true);
     assert.equal(health.postMetadata, true);
-    assert.ok(health.schemaVersion >= 6);
+    assert.ok(health.schemaVersion >= 7);
+    assert.equal(health.competitions, true);
+    assert.match(await (await fetch(baseUrl + '/kisa/')).text(), /Kuka nostaa/);
+    assert.equal((await fetch(baseUrl + '/kisa/kisa.js')).status, 200);
+    assert.equal((await fetch(baseUrl + '/backend/competition-store.js')).status, 404);
 
     assert.deepEqual(Object.keys(health.backup).sort(), ['failed', 'lastSuccessAt', 'running']);
     const page = await fetch(baseUrl + '/saaliit');
@@ -119,6 +123,37 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     const signup = await signupResponse.json();
     assert.equal(signup.username, 'feedtest');
     assert.equal(Object.hasOwn(signup, 'token'), false, 'bearer token must not be exposed to JavaScript');
+
+
+    // The invite preview never grants access. A different account must explicitly join.
+    const competition = (route, session, data, method = data ? 'POST' : 'GET') =>
+      fetch(baseUrl + '/api/competitions' + route, {
+        method, headers: { Origin: frontendOrigin, ...(session && { Cookie:session }), 'Content-Type':'application/json' },
+        body: data && JSON.stringify(data)
+      });
+    assert.equal((await competition('',null)).status,401);
+    const createdContest = await competition('',cookie,{name:'Haukikisa',species:'Hauki',metric:'length',hours:6});
+    assert.equal(createdContest.status,201);
+    const pathToBoard = '/' + (await createdContest.json()).id;
+    const board = await (await competition(pathToBoard,cookie)).json();
+    assert.equal(board.players.length,1);
+    const second = await postJson(signupPath,{...account,username:'angler2'});
+    assert.equal(second.status,200);
+    const anglerCookie=sessionCookie(second);
+    const invite={invite:board.invite};
+    const peek=await competition('/preview',anglerCookie,invite);
+    assert.equal(peek.status,200);
+    assert.equal((await peek.json()).players,undefined);
+    assert.equal((await competition(pathToBoard,anglerCookie)).status,404);
+    assert.equal((await competition('/join',anglerCookie,invite)).status,200);
+    const entry=await competition(pathToBoard+'/catches',anglerCookie,{species:'Hauki',cm:97.2});
+    assert.equal(entry.status,201);
+    const updated=await (await competition(pathToBoard,cookie)).json();
+    assert.equal(updated.players[0].username,'angler2');
+    assert.equal(updated.players[0].best.mm,972);
+    assert.equal((await competition(pathToBoard,anglerCookie,null,'DELETE')).status,403);
+    assert.equal((await competition(pathToBoard,cookie,null,'DELETE')).status,200);
+    assert.equal((await competition(pathToBoard,anglerCookie)).status,404);
 
     const png = await sharp({
       create: {

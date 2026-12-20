@@ -1,3 +1,4 @@
+import { ALLOWED_SPECIES } from './species.js';
 import express from 'express';
 import multer from 'multer';
 import sharp from 'sharp';
@@ -24,13 +25,6 @@ const uploadLimiter = createRateLimiter({
   keyPrefix: 'upload',
   message: 'Liikaa kuvanlähetyksiä. Yritä myöhemmin uudelleen.'
 });
-const ALLOWED_SPECIES = new Set([
-  'Ahven', 'Hauki', 'Kuha', 'Toutain',
-  'Lohi', 'Taimen', 'Kirjolohi', 'Siika', 'Muikku', 'Harjus',
-  'Made', 'Särki', 'Lahna', 'Säyne', 'Sorva', 'Suutari',
-  'Karppi', 'Kiiski', 'Salakka', 'Muu kala'
-]);
-
 function optionalText(value, maxLength){
   if (typeof value !== 'string') return null;
   const text = value.trim().slice(0, maxLength);

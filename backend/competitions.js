@@ -1,0 +1,37 @@
+import express from 'express';
+import { requireAuth } from './auth.js';
+import { db } from './db.js';
+import { createRateLimiter } from './security.js';
+import { competitionStore, ContestError } from './competition-store.js';
+import { ALLOWED_SPECIES } from './species.js';
+
+const router = express.Router();
+const store = competitionStore(db);
+const writeLimit = createRateLimiter({ keyPrefix:'competition-write', windowMs:60000, max:60 });
+router.use(requireAuth);
+function route(operation, status = 200) {
+  const write = db.transaction(operation);
+  return (req,res,next) => {
+    try {
+      const args = [req.user.id, Number(req.params.id), req.body || {}, Number(req.params.entry)];
+      const result = ['GET','HEAD'].includes(req.method) ? operation(...args) : write.immediate(...args);
+      res.status(status).json(result ?? { ok:true });
+    } catch (error) {
+      if (error instanceof ContestError) return res.status(error.status).json({ error:error.message });
+      next(error);
+    }
+  };
+}
+router.get('/', route(uid => ({ items:store.list(uid), species:[...ALLOWED_SPECIES] })));
+router.post('/', writeLimit, route((uid,_,body) => store.create(uid,body),201));
+// Kutsulinkissä avain on fragmentissa, ja palvelimelle se saapuu vain pyynnön rungossa.
+router.post('/preview', writeLimit, route((uid,_,b) => store.preview(uid,b.invite)));
+router.post('/join', writeLimit, route((uid,_,b) => store.join(uid,b.invite)));
+router.get('/:id', route((uid,id) => store.board(uid,id)));
+router.get('/:id/posts', route((uid,id) => store.eligible(uid,id)));
+router.post('/:id/catches', writeLimit, route((uid,id,b) => store.record(uid,id,b),201));
+router.delete('/:id/catches/:entry', writeLimit, route((uid,id,_,entry) => store.remove(uid,id,entry)));
+router.post('/:id/rotate', writeLimit, route((uid,id) => store.rotate(uid,id)));
+router.delete('/:id/membership', writeLimit, route((uid,id) => store.leave(uid,id)));
+router.delete('/:id', writeLimit, route((uid,id) => store.destroy(uid,id)));
+export default router;

@@ -21,6 +21,11 @@ Palvelussa on tällä hetkellä mm.:
 
 > Kalakelipiste on heuristinen vertailuarvo, ei saalistodennäköisyys tai saalistakuu. Mallin laskenta ja rajoitukset on kuvattu [metodologiasivulla](https://fastfishin.com/metodologia.html).
 
+## Kalakisa
+Avaa [Kalakisa](https://fastfishin.com/kisa/) Saaliit-tunnuksella. Luo kisa, valitse laji, mittari ja kesto ja jaa kutsu omalle porukalle. Vain jäsenet näkevät tulokset. Kisa alkaa luonnista. Enintään 40 osallistujaa ja 50 kirjausta osallistujaa kohden. Oma paras ratkaisee, tasatuloksilla sijoitus jaetaan.
+
+Käsin kirjatut mitat ovat ilmoittajan vastuulla. Saalisvirrasta voi tuoda vain oman, kisan aikana julkaistun, mitatun saaliin. Kutsu on linkin fragmentissa. Vaihtamalla linkin järjestäjä voi estää vanhalla kutsulla liittymisen. Tietokannan migraatio 7 lisää kolme taulua, eikä muuta vanhoja saaliita. Käyttöönotossa päivitä API ennen kisalinkin jakamista.
+
 ## Demo
 
 Tuotantoversio: **https://fastfishin.com**

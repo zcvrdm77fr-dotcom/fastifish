@@ -139,3 +139,40 @@ applyMigration(6, 'lookup published catch images', () => {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_posts_public_image
     ON posts(image_path) WHERE status = 'published'`);
 });
+
+applyMigration(7, 'invite-only fishing competitions', () => {
+  db.exec(`
+    CREATE TABLE competitions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      invite TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      species TEXT NOT NULL,
+      metric TEXT NOT NULL CHECK(metric IN ('length','weight')),
+      created INTEGER NOT NULL,
+      ends INTEGER NOT NULL CHECK(ends > created)
+    );
+    CREATE INDEX competitions_owner ON competitions(owner, ends);
+    CREATE TABLE competition_members (
+      competition INTEGER NOT NULL REFERENCES competitions(id) ON DELETE CASCADE,
+      user INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      PRIMARY KEY (competition, user)
+    );
+    CREATE INDEX competitions_by_user ON competition_members(user, competition);
+    CREATE TABLE competition_catches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      competition INTEGER NOT NULL,
+      user INTEGER NOT NULL,
+      species TEXT NOT NULL,
+      mm INTEGER CHECK(mm BETWEEN 1 AND 5000),
+      grams INTEGER CHECK(grams BETWEEN 1 AND 500000),
+      post INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+      created INTEGER NOT NULL,
+      FOREIGN KEY (competition,user) REFERENCES competition_members(competition,user) ON DELETE CASCADE,
+      CHECK(mm IS NOT NULL OR grams IS NOT NULL),
+      UNIQUE (competition, post)
+    );
+    CREATE INDEX catches_by_user ON competition_catches(competition,user);
+    CREATE INDEX catches_by_post ON competition_catches(post);
+  `);
+});

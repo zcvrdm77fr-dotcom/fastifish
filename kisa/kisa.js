@@ -1,0 +1,387 @@
+'use strict';
+const byId = id => document.getElementById(id);
+const view = byId('view'), hero = byId('hero'), modal = byId('modal'), content = byId('contents');
+const localTest = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const root = localTest ? '' : String(window.FASTFISH_API_BASE || '').replace(/\/+$/,'');
+const paths = {
+  cup:'M6 4h12v5a6 6 0 0 1-12 0V4ZM6 6H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-4 1h8',
+  plus:'M5 12h14M12 5v14', x:'M6 6l12 12M6 18 18 6',
+  link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+  chart:'M3 9h6v12H3zM9 3h6v18H9zM15 13h6v8h-6z',
+  fish:'M3 12Q10 2 17 10l5-4v12l-5-4Q10 22 3 12ZM8 12h.2M12 7l3-4 1 5',
+  clock:'M12 3a9 9 0 1 0 .1 0M12 7v5l3 2',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  gear:'M3 7h6m4 0h8M3 17h12m4 0h2M9 7a2 2 0 1 1 4 0 2 2 0 0 1-4 0ZM15 17a2 2 0 1 1 4 0 2 2 0 0 1-4 0Z',
+  copy:'M9 9h12v12H9zM5 15H3V3h12v2', share:'M8 11l8-5M8 13l8 5M3 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M16 5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M16 19a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+  bin:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+  refresh:'M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4',
+  user:'M7 8a5 5 0 1 0 10 0A5 5 0 1 0 7 8ZM3 21a9 7 0 0 1 18 0',
+  camera:'M3 7h4l2-3h6l2 3h4v13H3zM8 13a4 4 0 1 0 8 0 4 4 0 0 0-8 0Z'
+};
+const ico = name => `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = ico(node.dataset.icon); });
+const esc = value => String(value).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+const metric = c => c.metric==='weight' ? 'Painavin kala' : 'Pisin kala';
+const species = c => c.species || 'Kaikki lajit';
+const time = t => new Date(t).toLocaleString('fi-FI',{day:'numeric', month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Helsinki'});
+const num = (v,places=1) => v.toLocaleString('fi-FI',{maximumFractionDigits:places});
+const weight = k => num(k.grams/1000,3)+' kg';
+const lengthOf = k => num(k.mm/10)+' cm';
+const best = (c,k) => !k ? '–' : c.metric==='length' ? lengthOf(k) : weight(k);
+const details = k => [k.mm && lengthOf(k),k.grams && weight(k)].filter(Boolean).join(' · ');
+const photo = k => /^[a-f0-9]{32}\.jpg$/.test(k.image) ? root+'/uploads/'+k.image : '';
+const avatar = p => `<span class="avatar a${p.id%5}" aria-hidden="true">${esc(p.username[0].toUpperCase())}</span>`;
+const tag = (text,done=false) => `<span class="pill${done?' end':''}">${ico('clock')}${text}</span>`;
+const action = (id,label,icon='',cls='',value='') => `<button type="button" class="${cls}" data-do="${id}" data-val="${esc(value)}">${icon?ico(icon):''}${label}</button>`;
+const tool = (id,label,icon,value='') => `<button type="button" class="icon" data-do="${id}" data-val="${value}" aria-label="${label}" title="${label}">${ico(icon)}</button>`;
+const isInvite = key => /^[a-f0-9]{32}$/.test(key);
+const route = () => location.hash.slice(1);
+const validRoute = key => isInvite(key) || /^(?:[1-9]\d{0,14}|uusi|liity)$/.test(key);
+const login = key => `<a class="button" href="/saaliit/#kisa${validRoute(key)?'='+key:''}">Kirjaudu tai luo tili</a>`;
+let user=null, fish=[], contest=null, tab='board', epoch=0, offset=0, toastId, busy=false;
+const now = () => Date.now()+offset;
+const active = c => c.ends > now();
+function remaining(c) {
+  const minutes = Math.ceil((c.ends-now())/60000);
+  if (minutes<=0) return 'Päättynyt';
+  const hours = Math.floor(minutes/60);
+  return (hours>=24 ? Math.floor(hours/24)+' pv '+hours%24+' h' : (hours ? hours+' h ' : '') + minutes%60+' min')+' jäljellä';
+}
+const rules = c => `${esc(species(c))} · ${metric(c)}`;
+const codeLink = c => location.origin+'/kisa/#'+c.invite;
+function toast(message){
+  clearTimeout(toastId);
+  byId('toast').textContent=message;
+  byId('toast').hidden=false;
+  toastId=setTimeout(()=>{byId('toast').hidden=true;},3200);
+}
+function warn(msg=''){
+  const output = byId('error');
+  output.hidden=!msg;
+  output.textContent=msg;
+}
+function openBox(title,body){
+  content.innerHTML=`<div class="top"><h2 id="modalHeading">${esc(title)}</h2>${tool('close','Sulje','x')}</div>${body}<p class="err" role="alert"></p>`;
+  modal.dataset.route=route();
+  if (!modal.open) modal.showModal();
+  modal.scrollTop=0;
+  content.querySelector('[autofocus]')?.focus();
+}
+function handleError(e) {
+  if(e.status===401){
+    user=null; contest=null; fish=[]; view.innerHTML='';
+    renderAccount();
+    hero.hidden=false;
+    needAccount(route());
+  } else if (modal.open) content.querySelector('.err').textContent=e.message;
+  else warn(e.message);
+}
+function needAccount(next){
+  openBox(isInvite(next)?'Kutsu kalakisaan':'Kirjaudu kalakisaan',
+    `<p>Käytä Saaliit-tunnustasi tai luo uusi tili. ${isInvite(next)?'Näet kisan säännöt ennen liittymistä.':'Palaat kirjautumisen jälkeen suoraan tänne.'}</p><div class="stack">${login(next)}</div>`);
+}
+async function request(path='',data,method,auth=false){
+  let r, result;
+  try {
+    r=await fetch(root+'/api/'+(auth?'auth/me':'competitions'+path),{
+      method:method || (data?'POST':'GET'),credentials:'include',cache:'no-store',redirect:'error',
+      signal:AbortSignal.timeout(22000),
+      ...(data && {headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+    });
+    result=await r.json();
+  } catch {
+    throw new Error('Yhteys katkesi. Päivitä tulokset ennen uutta yritystä.');
+  }
+  if(!r.ok) throw Object.assign(new Error(result.error||'Pyyntö epäonnistui.'),{status:r.status});
+  return result;
+}
+function renderAccount(){
+  byId('account').innerHTML = user ? `<a class="account" href="/#saaliit">${avatar(user)}<b>${esc(user.username)}</b></a>` : `<a class="account" href="/saaliit/#kisa${validRoute(route())?'='+route():''}">${ico('user')}Kirjaudu</a>`;
+}
+const demo = {
+  metric:'length',me:0,players:[
+    {id:1,rank:1,username:'Saaristo',count:3,best:{species:'Hauki',mm:1085,grams:9650}},
+    {id:2,rank:2,username:'Viehevelho',count:4,best:{species:'Hauki',mm:946,grams:6980}},
+    {id:3,rank:3,username:'Kaislikko',count:1,best:{species:'Hauki',mm:891,grams:5310}}
+  ]
+};
+function ranking(c){
+  const first=c.players[0], k=first?.best, ties=c.players.filter(p=>p.rank===1).length;
+  return `<div class="grid"><section class="panel">
+    <div class="top"><h3>${ico('chart')}Tulostaulu</h3><span class="small">${metric(c)}</span></div>
+    <div class="heads"><span>Sija</span><span>Kalastaja</span><span>Kaloja</span><span>Paras</span></div>
+    ${c.players.map(p=>`<div class="row${p.rank===1?' win':''}${p.id===c.me?' me':''}">
+      <span class="rank">${p.rank?p.rank+'.':'–'}</span>
+      <div class="player">${avatar(p)}<div><strong class="truncate">${esc(p.username)}${p.id===c.me?' (sinä)':''}</strong>
+      <small>${p.best?esc(p.best.species):'Ei saalista'}</small></div></div><span class="muted">${p.count}</span><span class="value">${best(c,p.best)}</span>
+    </div>`).join('')}</section>
+    <section class="record"><h3>${ico('cup')}${ties>1?'Jaettu kärkisija':'Kisan isoin'}</h3>
+      ${k&&photo(k)?`<img class="photo" src="${photo(k)}" alt="${esc(k.species)}">`:
+        k&&k.species!=='Hauki'?`<div class="art"><svg viewBox="0 0 24 24" width="130" height="130" stroke="#92ceb8" stroke-width="0.7" fill="none" aria-hidden="true"><path d="${paths.fish}"/></svg></div>`:
+        '<div class="art"><img src="./hauki.svg" alt=""></div>'}
+      ${k?`<div class="top"><strong class="big">${best(c,k)}</strong><span>${esc(k.species)}${k.mm&&k.grams?' · '+(c.metric==='length'?weight(k):lengthOf(k)):''}</span></div>
+      <div class="who">${avatar(first)}<span class="truncate">${esc(first.username)}${ties>1?' + '+(ties-1):''}</span><small>${ties>1?'Tasatulos':c.id&&!active(c)?'Voittaja':'Kärjessä'}</small></div>`:
+      `<h3>${active(c)?'Kärkipaikka on auki':'Ei saaliita'}</h3><p class="sub">${active(c)?'Kirjaa ensimmäinen kala ja ota johto.':'Kukaan ei kirjannut kalaa tähän kisaan.'}</p>`}
+    </section></div>`;
+}
+function home(items=[]){
+  hero.hidden=false;
+  if(!items.length){
+    view.innerHTML=`<div class="top"><div><h2>Saaristomeren haukikisa</h2><p class="sub">3 kalastajaa · 8 saalista</p></div><span class="pill end">Esimerkkikisa</span></div>${ranking(demo)}`;
+    return;
+  }
+  view.innerHTML=`<div class="top"><h2>Omat kisat</h2>${tool('refresh','Päivitä kisat','refresh')}</div>`+items.map(c=>`<button type="button" class="event" data-do="open" data-val="${c.id}">
+    <span><strong>${esc(c.name)}</strong><span class="sub">${rules(c)} · ${c.members} mukana</span></span>${tag(remaining(c),!active(c))}
+  </button>`).join('');
+}
+function catchList(c){
+  const entries=[...c.catches].sort((a,b)=>b.id-a.id);
+  return `<section class="panel"><div class="top"><h3>${ico('fish')}Kaikki saaliit (${entries.length})</h3><span class="small">Uusin ensin</span></div>
+  ${entries.map(k=>{
+    const p=c.players.find(person=>person.id===k.user);
+    return `<div class="catch">${photo(k)?`<img loading="lazy" src="${photo(k)}" alt="">`:avatar(p)}
+      <div><strong>${esc(p.username)} · ${esc(k.species)}</strong><small>${time(k.created)} · ${k.image?'Saalisvirrasta':'Oma ilmoitus'}</small></div>
+      <span class="value">${details(k)}</span>${(c.me===c.owner||c.me===k.user)?tool('remove','Poista kisasta','bin',k.id):''}
+    </div>`;
+  }).join('') || '<p class="empty">Kisaan ei ole vielä kirjattu saaliita.</p>'}</section>`;
+}
+function renderBoard(){
+  const c=contest;
+  hero.hidden=true;
+  const old=document.activeElement?.dataset.do;
+  view.innerHTML=`<div class="breadcrumb">${action('home','Omat kisat','','plain')}</div>
+    <section class="hero mini"><div class="copy">
+      <div class="eyebrow">${ico('cup')}${remaining(c)}</div><h1>${esc(c.name)}</h1>
+      <p>${rules(c)} · ${c.players.length} mukana</p>
+      <p class="sub">${active(c)?'Päättyy':'Päättyi'} ${time(c.ends)} Suomen aikaa</p>
+      <div class="actions">${active(c)?action('add','Lisää saalis','plus')+action('invite','Kutsu','link','ghost'):''}${action('settings','Asetukset','gear','ghost')}</div>
+    </div></section>
+    <div class="tabs">${action('board','Tulokset','','tab'+(tab==='board'?' active':''))}${action('catches',`Saaliit (${c.catches.length})`,'','tab'+(tab==='catches'?' active':''))}${tool('refresh','Päivitä tulokset','refresh')}</div>
+    ${tab==='board'?ranking(c):catchList(c)}
+    <p class="note">${ico('lock')}Vain osallistujille. ${active(c)?'Tulokset päivittyvät 20 sekunnin välein.':'Kisa on päättynyt.'}</p>`;
+  if(['board','catches','refresh','settings','invite','add'].includes(old))view.querySelector('[data-do="'+old+'"]')?.focus({preventScroll:true});
+}
+async function openContest(id,quiet=false){
+  const turn=++epoch;
+  try{
+    const c=await request('/'+id);
+    if(turn!==epoch || (quiet&&modal.open))return;
+    if(c.me!==user?.id){location.reload();return;}
+    offset=c.now-Date.now();
+    contest=c;
+    warn();
+    renderBoard();
+  }catch(e){
+    if(turn!==epoch)return;
+    if(e.status===404||e.status===401){
+      contest=null;view.innerHTML='';hero.hidden=false;history.replaceState(null,'',location.pathname);
+    }
+    if(!quiet || e.status===401 || e.status===404)handleError(e);
+    else warn('Päivitys epäonnistui. Näytetään viimeksi ladatut tulokset.');
+  }
+}
+function goTo(key=''){
+  history.pushState(null,'',location.pathname+(key?'#'+key:''));
+  window.scrollTo(0,0);
+  return load();
+}
+async function load(){
+  const turn=++epoch, key=route();
+  if(modal.open)modal.close();
+  contest=null; fish=[]; tab='board'; warn();
+  hero.hidden=/^[1-9]\d{0,14}$/.test(key);
+  view.innerHTML='<div class="loading" role="status">Haetaan kisoja…</div>';
+  try{
+    const session=await request('',null,'GET',true);
+    if(turn!==epoch)return;
+    user=session.user;
+    renderAccount();
+    if(key && !validRoute(key))throw new Error('Virheellinen kutsulinkki. Pyydä järjestäjältä uusi linkki.');
+    if(!user){ home(); if(key)needAccount(key); return; }
+    const result=await request();
+    if(turn!==epoch)return;
+    fish=result.species;
+    if(key && !isInvite(key) && /^\d+$/.test(key))return openContest(Number(key));
+    home(result.items);
+    if(isInvite(key)){
+      const c=await request('/preview',{invite:key});
+      if(turn!==epoch)return;
+      if(c.joined)return enter(c.id);
+      openBox(c.name,`<p>Järjestäjä <strong>${esc(c.host)}</strong> · ${c.members} mukana</p><p class="sub">${rules(c)}<br>Päättyy ${time(c.ends)} Suomen aikaa.</p>
+        <p class="note">${ico('lock')}Käyttäjänimesi ja kisasaaliisi näkyvät muille osallistujille.</p>
+        <div class="stack">${action('accept','Liity kisaan','cup','',key)}</div>`);
+    }else if(key==='uusi')createBox();
+    else if(key==='liity')joinBox();
+  }catch(e){
+    if(turn!==epoch)return;
+    hero.hidden=false;
+    view.innerHTML=action('refresh','Yritä uudelleen','refresh','ghost')+' '+action('home','Omat kisat','','plain');
+    handleError(e);
+  }
+}
+async function enter(id){
+  if(modal.open)modal.close();
+  history.replaceState(null,'',location.pathname+'#'+id);
+  window.scrollTo(0,0);
+  await openContest(id);
+}
+function options(c){
+  return (c?.species?[c.species]:fish).map(f=>`<option>${esc(f)}</option>`).join('');
+}
+function createBox(){
+  if(!user)return needAccount('uusi');
+  if(!fish.length)return warn('Kalalajeja ei ole vielä ladattu. Yritä hetken päästä uudelleen.');
+  openBox('Luo kalakisa',`<form id="create">
+    <label for="name">Kisan nimi (3–48 merkkiä)</label><input id="name" name="name" minlength="3" maxlength="48" required autofocus>
+    <div class="fields"><div><label for="sp">Kalalaji</label><select id="sp" name="species"><option value="">Kaikki lajit</option>${options()}</select></div>
+    <div><label for="metric">Voittaja</label><select id="metric" name="metric"><option value="length">Pisin kala</option><option value="weight">Painavin kala</option></select></div></div>
+    <label for="hours">Kesto</label><select id="hours" name="hours"><option value="6">6 tuntia</option><option value="24">Vuorokausi</option><option value="72">3 päivää</option><option value="168" selected>Viikko</option><option value="720">30 päivää</option></select>
+    <p class="note">${ico('lock')}Kisa alkaa heti. Vain kutsulinkin saaneet voivat liittyä. Jokaiselta lasketaan paras kala.</p>
+    <div class="stack"><button>Luo kisa ja hae kutsulinkki</button></div>
+  </form>`);
+}
+function joinBox(){
+  openBox('Liity kisaan',`<form id="join"><label for="key">Liitä kutsulinkki tai kutsutunnus</label><input autofocus required id="key" name="key" autocomplete="off" spellcheck="false">
+    <p class="sub">Näet lajin ja säännöt ennen liittymistä.</p><div class="stack"><button>Tarkista kutsu</button></div></form>`);
+}
+function inviteBox(c){
+  openBox('Kutsu kaverit',`<p>${esc(c.name)} · ${rules(c)}</p><label for="share">Kutsulinkki</label><input id="share" readonly value="${esc(codeLink(c))}">
+    <p class="note">${ico('lock')}Jaa vain omalle porukalle. Linkillä voi liittyä kisaan sen päättymiseen asti.</p>
+    <div class="stack">${action('copy','Kopioi kutsulinkki','copy')}${navigator.share?action('share','Jaa kutsu','share','ghost'):''}</div><p id="copied" role="status" class="sub"></p>`);
+}
+function addBox(c){
+  const length=c.metric==='length';
+  openBox('Lisää saalis',`<p class="muted">${rules(c)}</p>
+    <form id="add"><label for="sp">Kalalaji</label><select id="sp" name="species" required>${!c.species?'<option value="">Valitse laji</option>':''}${options(c)}</select>
+    <div class="fields"><div><label for="cm">Pituus (cm)${length?' *':''}</label><input id="cm" name="cm" inputmode="decimal" maxlength="6" ${length?'required':''}></div>
+    <div><label for="kg">Paino (kg)${length?'':' *'}</label><input id="kg" name="kg" inputmode="decimal" maxlength="7" ${length?'':'required'}></div></div>
+    <p class="note">${ico('lock')}Ilmoita mitat esimerkiksi 87,5 cm ja 4,25 kg. Kirjaa vain kisan aikana saatu kala. Tämä kirjaus näkyy vain kisassa.</p>
+    <div class="stack"><button>Kirjaa saalis</button>${action('posts','Valitse Saalisvirrasta','camera','ghost')}</div></form>`);
+}
+function settings(c){
+  const owner=c.owner===c.me;
+  openBox('Kisan asetukset',`<h3>${esc(c.name)}</h3><p class="sub">Järjestäjä on ${esc(c.players.find(p=>p.id===c.owner).username)}. ${rules(c)}.</p>
+    <p class="sub">${time(c.created)} – ${time(c.ends)}<br>Suomen aikaa</p>
+    <div class="stack">${owner&&active(c)?action('rotate','Vaihda kutsulinkki','refresh','ghost'):''}
+      ${owner?action('destroy','Poista kisa','bin','danger'):action('leave','Poistu kisasta','','danger')}</div>`);
+}
+function confirmBox(id,value){
+  const [title,description]={
+    remove:['Poista saalis','Tulos poistuu kisasta ja sijoitukset lasketaan uudelleen. Mahdollinen julkaisu jää Saalisvirtaan.'],
+    rotate:['Vaihda kutsulinkki','Vanha kutsu lakkaa toimimasta. Jo liittyneet pysyvät mukana.'],
+    leave:['Poistu kisasta','Kaikki omat tuloksesi poistuvat tästä kisasta.'],
+    destroy:['Poista kisa','Kisan tulokset ja jäsenyydet poistuvat kaikilta pysyvästi. Julkiset saalisjulkaisut säilyvät.']
+  }[id];
+  openBox(title+'?',`<p>${description}</p><div class="stack">${action('confirm',title,'',id==='rotate'?'':'danger',id+':'+value)}${action('close','Peruuta','','ghost')}</div>`);
+}
+async function mutate(fn){
+  if(busy)return;
+  busy=true;
+  const form=content.querySelector('form');
+  content.querySelectorAll('button').forEach(b=>b.disabled=true);
+  if(content.querySelector('.err'))content.querySelector('.err').textContent='';
+  try{await fn();}
+  catch(e){handleError(e);}
+  finally{
+    busy=false;
+    if(form?.isConnected || !form)content.querySelectorAll('button').forEach(b=>b.disabled=false);
+  }
+}
+async function saveEntry(c,body){
+  await request('/'+c.id+'/catches',body);
+  modal.close(); tab='board';
+  await openContest(c.id); toast('Saalis kirjattu');
+}
+content.addEventListener('submit',e=>{
+  e.preventDefault();
+  const data=Object.fromEntries(new FormData(e.target));
+  mutate(async()=>{
+    if(e.target.id==='create'){
+      const {id}=await request('',{...data,hours:Number(data.hours)});
+      await enter(id);
+      if(contest?.id===id)inviteBox(contest);
+    }else if(e.target.id==='join'){
+      let key=data.key.trim();
+      if(!isInvite(key)){
+        try {
+          const u=new URL(key);
+          if(u.origin!==location.origin||!/^\/kisa\/?$/.test(u.pathname))throw new Error();
+          key=u.hash.slice(1);
+        }catch{throw new Error('Liitä kokonainen FastFishingin kisakutsu.');}
+      }
+      if(!isInvite(key))throw new Error('Tarkista kutsulinkki.');
+      await goTo(key);
+    }else if(e.target.id==='add'){
+      function parse(text,places){
+        const val=text.trim().replace(',','.');
+        if(!val)return null;
+        if(!/^\d+(\.\d+)?$/.test(val) || (val.split('.')[1]?.length||0)>places || +val<=0 || +val>500)
+          throw new Error('Anna mitta väliltä 0–500. Pituuteen voi merkitä yhden desimaalin ja painoon kolme.');
+        return Number(val);
+      }
+      await saveEntry(contest,{species:data.species,cm:parse(data.cm,1),kg:parse(data.kg,3)});
+    }
+  });
+});
+async function click(id,value){
+  const c=contest;
+  switch(id){
+    case 'help':return openBox('Pelisäännöt',`<div class="rules"><h3>1. Luo kisa</h3><p>Valitse kesto, kalalaji sekä pituus tai paino. Kisa alkaa heti ja mukaan mahtuu 40 kalastajaa.</p>
+      <h3>2. Jaa kutsu</h3><p>Lähetä linkki kavereille. Kaikki käyttävät omia FastFishing-tunnuksiaan. Järjestäjä voi vaihtaa linkin.</p>
+      <h3>3. Kirjaa omat kalat</h3><p>Ilmoita mitat itse tai valitse oma kisan aikana julkaistu saalis. Mukaan lasketaan vain ennen määräaikaa kirjatut kalat, enintään 50 kalaa per osallistuja.</p>
+      <h3>4. Paras saalis ratkaisee</h3><p>Tasatuloksella sija jaetaan. Voit poistaa oman virheellisen tuloksesi Saaliit-välilehdeltä. Järjestäjä voi poistaa muidenkin virheellisiä kirjauksia. Kun alkuperäinen julkaisu poistetaan, siitä tuotu tulos poistuu kisastakin.</p></div>`);
+    case 'close':return modal.close();
+    case 'home':return goTo();
+    case 'open':return goTo(value);
+    case 'refresh':return c?openContest(c.id):load();
+    case 'create':return createBox();
+    case 'join':return joinBox();
+    case 'accept':return mutate(async()=>{const {id}=await request('/join',{invite:value});await enter(id);});
+    case 'invite':return inviteBox(c);
+    case 'settings':return settings(c);
+    case 'copy':
+      try{await navigator.clipboard.writeText(codeLink(c));byId('copied').textContent='Kutsulinkki kopioitu.';}
+      catch{byId('share').select();byId('copied').textContent='Kopioi valittu linkki.';}
+      return;
+    case 'share':
+      try{await navigator.share({title:c.name,text:'Tuu mukaan kalakisaan – '+c.name,url:codeLink(c)});}
+      catch(e){if(e.name!=='AbortError')byId('copied').textContent='Kopioi kutsulinkki ja jaa se viestillä.';}
+      return;
+    case 'add':return addBox(c);
+    case 'catches':case 'board':tab=id;return renderBoard();
+    case 'posts':return mutate(async()=>{
+      const rows=await request('/'+c.id+'/posts');
+      openBox('Valitse oma saalis',`<p class="muted">${rows.length?'Valitse kuva kirjataksesi saaliin kisaan.':'Ei sopivia julkaisuja.'} Valittavissa ovat kisan aikana julkaistut omat saaliit, joissa laji ja vaadittu mitta täsmäävät.</p>
+        <div class="stack">${rows.map(k=>action('post',`${photo(k)?`<img src="${photo(k)}" alt="">`:''}<span>${esc(k.species)}<small>${[k.cm&&num(k.cm)+' cm',k.kg&&num(k.kg,3)+' kg'].filter(Boolean).join(' · ')}</small></span>`,'','ghost post',k.id)).join('')}${action('add','Kirjaa käsin','plus','ghost')}</div>`);
+    });
+    case 'post':return mutate(()=>saveEntry(c,{post:Number(value)}));
+    case 'remove':case 'rotate':case 'leave':case 'destroy':return confirmBox(id,value);
+    case 'confirm':return mutate(async()=>{
+      const [type,entry]=value.split(':');
+      const path={remove:'/catches/'+entry,rotate:'/rotate',leave:'/membership',destroy:''}[type];
+      await request('/'+c.id+path,undefined,type==='rotate'?'POST':'DELETE');
+      modal.close();
+      if(type==='destroy'||type==='leave')return goTo();
+      await openContest(c.id);
+      if(type==='rotate'&&contest?.invite!==c.invite&&contest)inviteBox(contest);
+    });
+  }
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button[data-do]');
+  if(button && !busy)click(button.dataset.do,button.dataset.val).catch(handleError);
+});
+modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+modal.addEventListener('close',()=>{
+  if(!modal.open && !contest && modal.dataset.route===route() && (isInvite(route())||['uusi','liity'].includes(route()))){
+    history.replaceState(null,'',location.pathname); renderAccount();
+  }
+});
+function update(){
+  if(!document.hidden && !modal.open && !busy && contest)openContest(contest.id,true);
+}
+window.addEventListener('hashchange',load);
+window.addEventListener('pageshow',e=>{if(e.persisted)load();});
+document.addEventListener('visibilitychange',update);
+setInterval(update,20000);
+load();

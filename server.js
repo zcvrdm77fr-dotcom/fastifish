@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import authRouter, { attachUser } from './backend/auth.js';
 import postsRouter from './backend/posts.js';
+import competitionsRouter from './backend/competitions.js';
 import profilesRouter from './backend/profiles.js';
 import insightsRouter from './backend/insights.js';
 import { depthRouter } from './backend/depth-proxy.js';
@@ -50,7 +51,7 @@ app.get('/api/health', (req, res) => {
     database = false;
   }
   const backup = getBackupStatus();
-  const ok = database && postMetadata && schemaVersion >= 6;
+  const ok = database && postMetadata && schemaVersion >= 7;
   res.status(ok ? 200 : 503).json({
     ok,
     database,
@@ -59,6 +60,7 @@ app.get('/api/health', (req, res) => {
     cookieOnlySessions: true,
     rateLimitStore: activeRateLimitStoreName(),
     backup: { running: backup.running, lastSuccessAt: backup.lastSuccessAt, failed: !!backup.lastError },
+    competitions: schemaVersion >= 7,
     feed: true,
     profiles: true,
     insights: true,
@@ -77,6 +79,7 @@ app.use('/api', apiLimiter, cookieParser(), express.json({ limit: '64kb', inflat
 
 app.use('/api/auth', authRouter);
 app.use('/api/posts', postsRouter);
+app.use('/api/competitions', competitionsRouter);
 app.use('/api/profiles', profilesRouter);
 app.use('/api/insights', insightsRouter);
 app.use('/api/depth', depthRouter);
@@ -97,6 +100,10 @@ if (config.serveFrontend) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Robots-Tag', 'noindex');
     return res.sendFile(path.join(__dirname, 'index.html'));
+  });
+  app.get('/kisa', (req, res) => {
+    if (!req.path.endsWith('/')) return res.redirect(308, '/kisa/');
+    return res.sendFile(path.join(__dirname, 'kisa/index.html'));
   });
   app.get('/tietosuoja', (req, res) => res.sendFile(path.join(__dirname, 'tietosuoja.html')));
   app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
