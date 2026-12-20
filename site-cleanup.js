@@ -1,7 +1,7 @@
 const PRIMARY_PAGES = ['kelimittari', 'merikartta', 'feedi', 'oppaat'];
 const SECONDARY_GROUPS = [
   { titleFi: 'Vieheet & kalat', titleEn: 'Lures & fish', pages: ['uistimet', 'kalalajit'], link: '/viehelabra.html' },
-  { titleFi: 'Muu tietopankki', titleEn: 'More resources', pages: ['varusteet', 'linkit'] }
+  { titleFi: 'Muu tietopankki', titleEn: 'More resources', pages: ['varusteet', 'linkit'], link: '/kisa/' }
 ];
 const PAGE_LABELS = {
   fi: { kelimittari:'Kelimittari', merikartta:'Kartta', feedi:'Saaliit', oppaat:'Oppaat', uistimet:'Uistimet', kalalajit:'Kalalajit', varusteet:'Varusteet', linkit:'Linkit', more:'Lisää' },
