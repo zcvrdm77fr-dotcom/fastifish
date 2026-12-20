@@ -12,7 +12,7 @@ test('contest lobby opens private photo entry, preview and results', async ({pag
   await page.route('**/api/**',r=>{
     const req=r.request(),path=new URL(req.url()).pathname;
     if(path==='/api/auth/me')return r.fulfill({json:{user:me}});
-    if(path==='/api/competitions')return r.fulfill({json:{items:[{...board,members:1}],species:['Hauki']}});
+    if(path==='/api/competitions')return r.fulfill({json:{items:[{...board,members:1}],species:['Hauki'],maxKg:{Hauki:22}}});
     if(path==='/api/competitions/1/catches/5/photo/pin'){
       board.catches[0].photoPinned=Number(req.postDataJSON().pinned);
       return r.fulfill({json:{ok:true}});
@@ -39,6 +39,11 @@ test('contest lobby opens private photo entry, preview and results', async ({pag
   await page.getByRole('button',{name:/Viluluodon/}).click();
   await page.getByRole('button',{name:'Lisää saalis'}).click();
   await page.locator('#cm').fill('103,4');
+  await expect(page.locator('#kg-limit')).toContainText('22 kg');
+  await page.locator('#kg').fill('22,001');
+  await page.getByRole('button',{name:'Kirjaa saalis'}).click();
+  await expect(page.locator('#contents .err')).toContainText('22 kg');
+  await page.locator('#kg').fill('');
   const file={name:'saalis.png',mimeType:'image/png',buffer:img};
   await page.locator('#image').setInputFiles(file);
   await expect(page.locator('#preview-image')).toHaveJSProperty('naturalWidth',240);

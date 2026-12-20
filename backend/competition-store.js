@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { ALLOWED_SPECIES } from './species.js';
+import { ALLOWED_SPECIES, weightError } from './species.js';
 import { findBlockedTerm } from './wordlist.js';
 
 export class ContestError extends Error {
@@ -118,7 +118,7 @@ export function competitionStore(db, clock = Date.now) {
       AND (?='' OR species=?) AND ${c.metric === 'length' ? 'length_cm' : 'weight_g'} > 0
       AND NOT EXISTS (SELECT 1 FROM competition_catches WHERE competition=? AND post=posts.id)
       AND (? IS NULL OR id=?) ORDER BY id DESC LIMIT 50`,
-      uid,clock(),c.created,c.ends,c.species,c.species,id,postId ?? null,postId ?? null);
+      uid,clock(),c.created,c.ends,c.species,c.species,id,postId ?? null,postId ?? null).filter(k=>!weightError(k.species,k.kg));
   }
   function getPhoto(uid,id,entry) {
     member(uid,id);
@@ -167,6 +167,8 @@ export function competitionStore(db, clock = Date.now) {
     }
     const { species, cm, kg } = body;
     check(ALLOWED_SPECIES.has(species) && (!c.species || species === c.species),'Valitse kisaan sopiva laji.');
+    const invalidWeight = weightError(species,kg);
+    check(!invalidWeight,invalidWeight);
     const mm = measurement(cm,10), grams = measurement(kg,1000);
     check(c.metric === 'length' ? mm : grams, c.metric === 'length' ? 'Lisää pituus.' : 'Lisää paino.');
     return {species,mm,grams,post,now};

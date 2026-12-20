@@ -219,6 +219,15 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
         background: { r: 20, g: 90, b: 120 }
       }
     }).png().toBuffer();
+    for(const [species,kg] of [['Ahven','3,501'],['Salakka','0.251'],['','1'],['Hauki','0.0001']]){
+      const bad=new FormData();
+      bad.set('image',new Blob([png],{type:'image/png'}),'catch.png');
+      bad.set('species',species);
+      bad.set('weightKg',kg);
+      const response=await fetch(baseUrl+'/api/posts',{method:'POST',headers:auth,body:bad});
+      assert.equal(response.status,400);
+      assert.match((await response.json()).error,/paino/);
+    }
     const mismatch = new FormData();
     mismatch.append('image', new Blob([png], { type: 'image/jpeg' }), 'catch.jpg');
     assert.equal((await fetch(baseUrl + '/api/posts', {
