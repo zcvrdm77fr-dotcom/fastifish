@@ -2739,9 +2739,9 @@ function dedupePotentialSpots(spots){
 
 function potentialSpotColor(score){
   if (score>=86) return '#2f6f73';
-  if (score>=72) return '#d5752c';
-  if (score>=60) return '#8a6b2f';
-  return '#6e7772';
+  if (score>=72) return '#22634e';
+  if (score>=60) return '#386375';
+  return '#4b6269';
 }
 
 function potentialRankScore(spot){
@@ -3183,8 +3183,8 @@ function updatePotentialSpotLanguage(){
   }
   const legend=document.getElementById('potentialMiniLegend');
   if (legend) legend.innerHTML=fi
-    ? '<span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ erittäin lupaava</span><span><i class="potential-legend-dot" style="background:#d5752c"></i> 70–84 hyvä</span><span><i class="potential-legend-dot" style="background:#6e7772"></i> tutkittava</span><span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> valkoinen kehä = keli mukana</span>'
-    : '<span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ very promising</span><span><i class="potential-legend-dot" style="background:#d5752c"></i> 70–84 good</span><span><i class="potential-legend-dot" style="background:#6e7772"></i> investigate</span><span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> white ring = live conditions</span>';
+    ? '<span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ erittäin lupaava</span><span><i class="potential-legend-dot" style="background:#22634e"></i> 70–84 hyvä</span><span><i class="potential-legend-dot" style="background:#4b6269"></i> tutkittava</span><span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> valkoinen kehä = keli mukana</span>'
+    : '<span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ very promising</span><span><i class="potential-legend-dot" style="background:#22634e"></i> 70–84 good</span><span><i class="potential-legend-dot" style="background:#4b6269"></i> investigate</span><span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> white ring = live conditions</span>';
   const resultsTitle=document.getElementById('potentialResultsTitle');
   const resultsClose=document.getElementById('potentialResultsClose');
   if (resultsTitle) resultsTitle.textContent=fi?'Parhaat paikat':'Top spots';
@@ -4962,9 +4962,9 @@ function calibrateCoreScore(rawScore){
 function scoreLabel(score){
   const english=currentLang!=='fi';
   if(score>=86) return {text:english?'Exceptional':'Poikkeuksellisen hyvä', color:'#426f33'};
-  if(score>=72) return {text:english?'Very good':'Erittäin hyvä', color:'#4f7d42'};
+  if(score>=72) return {text:english?'Very good':'Erittäin hyvä', color:'#356641'};
   if(score>=56) return {text:english?'Good':'Hyvä', color:'#2e656b'};
-  if(score>=40) return {text:english?'Fair':'Kohtalainen', color:'#d97725'};
+  if(score>=40) return {text:english?'Fair':'Kohtalainen', color:'#326679'};
   return {text:english?'Poor':'Heikko', color:'#a94635'};
 }
 function setGauge(score){

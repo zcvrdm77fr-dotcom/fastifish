@@ -70,7 +70,7 @@
   font-size: 16px;
   border: 1px solid #9dbbb0;
   border-radius: 8px;
-  background: #fff;
+  background: var(--lake-surface);
   color: #152e32;
 }
 .ff-share-dialog a,

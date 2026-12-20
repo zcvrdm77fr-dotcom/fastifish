@@ -1,0 +1,35 @@
+/* Vaalean teeman yhteiset järvisävyt. */
+:root {
+  --lake-bg: #e6eff4;
+  --lake-surface: #f3f8fa;
+  --lake-text: #102f3c;
+  --lake-muted: #385664;
+  --lake-primary: #075662;
+  --lake-pressed: #063e49;
+  --lake-leaf: #22634e;
+  --lake-soft: #d3ebe0;
+  --lake-line: #b6cfd6;
+  --lake-focus: #116559;
+  --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html:not([data-theme="dark"]) {
+  --paper: var(--lake-bg);
+  --paper-bright: var(--lake-surface);
+  --ink: var(--lake-text);
+  --ink-fill: var(--lake-primary);
+  --ink-soft: var(--lake-muted);
+  --lake: var(--lake-primary);
+  --lake-deep: var(--lake-pressed);
+  --mist: var(--lake-soft);
+  --tan: var(--lake-soft);
+  --line: var(--lake-line);
+  --orange: var(--lake-leaf);
+  --orange-dark: var(--lake-primary);
+  --orange-darker: var(--lake-pressed);
+  --moss: var(--lake-leaf);
+}
+html:not([data-theme="dark"]) :focus-visible { outline-color: var(--lake-focus); }
+html:not([data-theme="dark"]) :is(input,textarea)::placeholder {
+  color: var(--lake-muted);
+  opacity: 1;
+}

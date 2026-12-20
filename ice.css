@@ -19,21 +19,21 @@
 
 html[data-theme="light"] {
   color-scheme: light;
-  --ice-bg: #edf5f8;
-  --ice-top: #f7fbfc;
-  --ice-card: #fff;
-  --ice-sub: #edf5f8;
-  --ice-line: #c4d8e2;
-  --ice-text: #142b3a;
-  --ice-dim: #496577;
-  --ice-blue: #145c76;
-  --ice-blue-fill: #146481;
-  --ice-blue-ink: #fff;
-  --ice-warm: #714018;
-  --ice-warm-fill: #f9e6d5;
+  --ice-bg: var(--lake-bg);
+  --ice-top: var(--lake-surface);
+  --ice-card: var(--lake-surface);
+  --ice-sub: var(--lake-bg);
+  --ice-line: var(--lake-line);
+  --ice-text: var(--lake-text);
+  --ice-dim: var(--lake-muted);
+  --ice-blue: var(--lake-primary);
+  --ice-blue-fill: var(--lake-primary);
+  --ice-blue-ink: var(--lake-surface);
+  --ice-warm: var(--lake-leaf);
+  --ice-warm-fill: var(--lake-soft);
   --ice-error: #982f20;
   --ice-map-bg: #dbeaf1;
-  --ice-map-grid: #c4d8e2;
+  --ice-map-grid: var(--lake-line);
 }
 
 *, *::before, *::after { box-sizing: border-box; }

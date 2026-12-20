@@ -225,3 +225,26 @@ dialog.viewer{width:min(980px,94%)}
 .photo-pin .glyph{width:15px;height:15px}
 .record .photo-pin,.record .photo-expiry{margin:-6px 0 12px}
 .viewer .photo-pin,.viewer .photo-expiry{margin:8px 0}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: var(--lake-bg);
+  --panel: var(--lake-surface);
+  --muted: var(--lake-muted);
+  --hot: var(--lake-leaf);
+  --sea: var(--lake-primary);
+}
+[data-theme="light"] body { background: var(--bg); }
+[data-theme="light"] :is(header, dialog, input, select, .record, .ghost) {
+  background: var(--panel);
+  border-color: var(--line);
+}
+[data-theme="light"] :is(.row.me, .pill, .event:hover, .choose, .icon:hover, .ghost:hover) {
+  background: var(--lake-soft);
+  color: var(--ink);
+}
+[data-theme="light"] :is(button:not([class]), button[class=""], .button:not(.ghost), button[type="submit"], #toast) {
+  color: var(--panel);
+  background: var(--sea);
+}
+[data-theme="light"] .danger, [data-theme="light"] #preview button { color: #842e24; background: #fae9e4; }

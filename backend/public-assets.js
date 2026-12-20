@@ -45,6 +45,7 @@ const files = new Set([
   '/gtk-substrate.js',
   '/ice-data.js',
   '/ice.css',
+  '/lake.css',
   '/ice.js',
   '/icon-192.png',
   '/icon-512.png',

@@ -25,9 +25,16 @@
     :focus-visible { outline: 3px solid #7fd6d6; outline-offset: 3px }
     p, footer { font-size: .92rem; color: #b7cac4 }
     #error { color: #ffb59e; margin-bottom: 0 }
+    html[data-theme="light"] body { background: var(--paper); color: var(--ink); color-scheme: light }
+    [data-theme="light"] :is(form,input) { background: var(--paper-bright); border-color: var(--ink-soft) }
+    [data-theme="light"] :is(a, strong, p, footer, button[type=button]) { color: var(--lake-deep) }
+    [data-theme="light"] button[type=submit] { background: var(--lake); color: var(--paper-bright) }
+    [data-theme="light"] #error { color: #8c2828 }
   </style>
   <script defer src="/feed-config.js?v=4"></script>
   <script defer src="/saaliit/login.js?v=3"></script>
+<link rel="stylesheet" href="/lake.css">
+<script src="/static-theme.js"></script>
 </head>
 <body>
   <main>

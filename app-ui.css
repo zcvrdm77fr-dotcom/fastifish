@@ -416,3 +416,13 @@ html[data-theme="dark"] .ff-ice-link:hover { background: #2a5069; }
   #feedi .feed-auth-card { padding: 12px; }
   #feedi .feed-auth-card > a { display: flex; justify-content: center; }
 }
+
+html[data-theme="light"] body { background: var(--paper); }
+html[data-theme="light"] body::before { display: none; }
+html[data-theme="light"] :is(.stat, .day-card, .hero-panel, .gauge-card, .content-card, .tip-card, .feed-post-card, .ff-ice-link) {
+  background: var(--paper-bright);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme="light"] .day-card.active { background: var(--mist); border-color: var(--lake); }
+html[data-theme="light"] .refresh { box-shadow: none; }

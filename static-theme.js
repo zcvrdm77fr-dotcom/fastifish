@@ -5,7 +5,11 @@
     document.getElementById('themeToggleFab')
   ].filter(Boolean);
 
-  if (!buttons.length) return;
+  if (!buttons.length) {
+    try { root.dataset.theme = localStorage.getItem('color_theme') === 'light' ? 'light' : 'dark'; }
+    catch { root.dataset.theme = 'dark'; }
+    return;
+  }
 
   function storeTheme(theme) {
     try { localStorage.setItem('color_theme', theme); } catch (error) {}
