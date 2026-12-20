@@ -3,7 +3,7 @@
   --lake-bg: #e6eff4;
   --lake-surface: #f3f8fa;
   --lake-text: #102f3c;
-  --lake-muted: #385664;
+  --lake-muted: #304957;
   --lake-primary: #075662;
   --lake-pressed: #063e49;
   --lake-leaf: #22634e;
@@ -46,3 +46,12 @@ fishing-gauge svg {
 fishing-gauge .progress { stroke: var(--lake); }
 fishing-gauge output { display: grid; text-align: center; gap: 4px; font: 650 1rem/1.3 var(--ui-font); }
 fishing-gauge strong { font: 800 clamp(2.4rem, 11vw, 3.75rem)/1 var(--ui-font); font-variant-numeric: tabular-nums; }
+
+html body, html body :is(button, input, select, textarea, h1, h2, h3, .btn, .home-link) {
+  font-family: var(--ui-font);
+}
+html:not([data-theme="dark"]) { --link: var(--lake-primary); }
+html body :is(.card, .content-card, .hero-panel, .ice-card, .panel, .feed-post-card) { border-radius: 18px; }
+html body :is(.btn, .button, .ice-btn, .refresh) { border-radius: 12px; min-height: 48px; }
+
+html[data-theme="dark"] body a.button { background: var(--lake-primary); color: var(--lake-surface) !important; }

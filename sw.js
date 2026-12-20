@@ -2,6 +2,7 @@ const CACHE_VERSION = 'v28';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 const STATIC_ASSETS = [
   '/index.html',
+  '/jarvi.webp',
   '/404.html',
   '/app.js',
   '/weather-share.js',

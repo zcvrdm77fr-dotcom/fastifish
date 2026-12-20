@@ -52,6 +52,7 @@ const files = new Set([
   '/icon-512.png',
   '/inland-depth/manifest.json',
   '/kalapaikat.json',
+  '/jarvi.webp',
   '/kisa/index.html',
   '/kisa/omat.html',
   '/kisa/aloitus.js',

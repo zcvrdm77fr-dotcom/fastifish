@@ -10,6 +10,7 @@ for (const mode of ['login', 'signup', 'blocked']) {
     const account = { username: 'TestFeed' };
     const files = new Map([
       ['/', 'index.html'], ['/saaliit/', 'saaliit/index.html'], ['/saaliit/login.js', 'saaliit/login.js'],
+      ['/fishing-gauge.js', 'fishing-gauge.js'], ['/lake.css', 'lake.css'],
       ['/app.js', 'app.js'], ['/feed-config.js', 'feed-config.js'], ['/app-ui.css', 'app-ui.css']
     ]);
     const navigations = [];

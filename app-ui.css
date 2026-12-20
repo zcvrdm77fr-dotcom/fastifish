@@ -57,7 +57,7 @@ html[data-theme="dark"] .theme-toggle-btn {
   color: var(--ink-soft);
   background: rgba(255, 255, 255, .045);
 }
-html[data-theme="dark"] .lang-btn.active { color: var(--lake); }
+html[data-theme="dark"] .lang-btn.active { color: #0c2330; }
 .hero { padding-block: clamp(26px, 4vw, 50px) 24px; gap: clamp(24px, 4vw, 56px); }
 .hero-copy::after { display: none; }
 h1 { max-width: 10ch; margin: 12px 0 14px; font-size: clamp(3.3rem, 7vw, 5.4rem); line-height: .94; letter-spacing: -.035em; }
@@ -359,32 +359,6 @@ html[data-theme="dark"] .section-head { padding-top: 10px; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-.ff-ice-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 11px;
-  border: 1px solid #a8cbdc;
-  border-radius: 999px;
-  background: #e0f1fa;
-  color: #174f6b;
-  font-size: .86rem;
-  font-weight: 800;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.ff-ice-link:hover { background: #cce9f7; }
-.ff-ice-link svg { flex: none; }
-html[data-theme="dark"] .ff-ice-link { border-color: #42647a; background: #203f54; color: #baeefa; }
-html[data-theme="dark"] .ff-ice-link:hover { background: #2a5069; }
-
-@media (681px <= width <= 880px) {
-  .topbar .nav { flex-wrap: wrap; row-gap: 0; padding-top: 5px; }
-  .topbar .tabs { order: 1; flex-basis: 100%; min-height: 42px; }
-}
-
 #feedi .feed-toolbar { position: static; gap: 8px; padding-block: 0 8px; }
 #feedi h2, #feedi h3 { margin: 0; }
 #feedi .feed-toolbar:has(details[open]) { display: block; }
@@ -413,10 +387,13 @@ html[data-theme="dark"] .ff-ice-link:hover { background: #2a5069; }
 
 html[data-theme="light"] body { background: var(--paper); }
 html[data-theme="light"] body::before { display: none; }
-html[data-theme="light"] :is(.stat, .day-card, .hero-panel, .gauge-card, .content-card, .tip-card, .feed-post-card, .ff-ice-link) {
+html[data-theme="light"] :is(.stat, .day-card, .hero-panel, .gauge-card, .content-card, .tip-card, .feed-post-card) {
   background: var(--paper-bright);
   color: var(--ink);
   border-color: var(--line);
 }
 html[data-theme="light"] .day-card.active { background: var(--mist); border-color: var(--lake); }
 html[data-theme="light"] .refresh { box-shadow: none; }
+
+#feedi .feed-user-bar { padding-bottom: 8px; margin-bottom: 8px; border: 0; gap: 6px; }
+#feedi .feed-composer-identity { min-width: 0; flex: 1; overflow-wrap: anywhere; }

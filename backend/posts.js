@@ -154,8 +154,8 @@ router.post('/', requireAuth, uploadLimiter, reserveUpload, upload.single('image
     }
     processedBuffer = await image
       .rotate()
-      .resize({ width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 82 })
+      .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 79 })
       .toBuffer();
   } catch {
     return res.status(400).json({ error: 'Kuvaa ei voitu käsitellä - varmista että tiedosto on kelvollinen kuva.' });

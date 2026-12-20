@@ -72,7 +72,8 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     assert.equal(health.competitionPhotos, true);
     assert.equal(health.competitions, true);
     const lobby=await (await fetch(baseUrl+'/kisa/')).text();
-    assert.match(lobby, /Kuka nostaa/);
+    assert.match(lobby, /<h1>Kalakisa<\/h1>/);
+    assert.match(lobby, /Osallistu/);
     assert.match(lobby, /adsbygoogle\.js\?client=ca-pub-7506133239289138/);
     assert.match(lobby, /data-ff-placement="guide"/);
     const privatePage=await (await fetch(baseUrl+'/kisa/omat.html')).text();

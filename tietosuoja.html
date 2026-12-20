@@ -55,10 +55,10 @@
             --lake-deep: #24585c;
             --mist: #d9e8e4;
             --paper: #f4f0e5;
-            --paper-bright: #fffdf7;
+            --paper-bright: var(--lake-surface);
             --line: #c9d5cf;
-            --orange: #d5752c;
-            --orange-dark: #ad571e;
+            --orange: var(--lake-leaf);
+            --orange-dark: var(--lake-primary);
             --moss: #567647;
             --danger: #a94635;
             --shadow: 0 18px 50px rgba(23, 52, 47, .12);
@@ -92,7 +92,7 @@
         .theme-toggle {
             display: inline-flex; align-items: center; justify-content: center;
             width: 34px; height: 34px; margin-left: 10px; border: 1px solid var(--line);
-            border-radius: 50%; color: var(--ink-soft); background: rgba(255,253,247,.5);
+            border-radius: 50%; color: var(--ink-soft); background: var(--paper-bright);
             cursor: pointer; transition: color .2s, background .2s, border-color .2s;
         }
         .theme-toggle:hover { color: var(--ink); border-color: var(--lake); }
@@ -143,7 +143,7 @@
             top: 0;
             z-index: 20;
             border-bottom: 1px solid rgba(201, 213, 207, .8);
-            background: rgba(244, 240, 229, .88);
+            background: var(--paper);
             backdrop-filter: blur(16px);
         }
         .nav {
@@ -268,7 +268,7 @@
             padding: 32px;
             border: 1px solid var(--line);
             border-radius: 30px 30px 30px 8px;
-            background: rgba(255, 253, 247, .82);
+            background: var(--paper-bright);
             box-shadow: var(--shadow);
         }
         .hero-panel::before {
@@ -310,7 +310,7 @@
             border: 1px solid var(--line);
             border-radius: 999px;
             color: var(--ink);
-            background: rgba(255, 253, 247, .66);
+            background: var(--paper-bright);
             font-weight: 700;
             text-decoration: none;
             transition: transform .2s, border-color .2s, background .2s, color .2s, box-shadow .2s;
@@ -344,7 +344,7 @@
         .privacy-card {
             border: 1px solid var(--line);
             border-radius: 18px 18px 8px 18px;
-            background: rgba(255, 253, 247, .84);
+            background: var(--paper-bright);
             box-shadow: var(--shadow-small);
             padding: 28px 30px;
             transition: transform .2s, box-shadow .2s;
@@ -574,6 +574,7 @@
   ]
 }
 </script>
+<link rel="stylesheet" href="/lake.css">
 </head>
 <body>
 
@@ -585,13 +586,13 @@
                     <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
                         <path d="M4 16c5.5-6.4 13.2-7.2 22-1-8.8 6.2-16.5 5.4-22 1Z" fill="#ffffff" />
                         <path d="M24 15l4-4v10l-4-4" fill="#ffffff" />
-                        <circle cx="10.2" cy="15.2" r="1.8" fill="#d97725" />
+                        <circle cx="10.2" cy="15.2" r="1.8" fill="#75c3a5" />
                     </svg>
                 </div>
                 <a href="/">FastFishing</a>
             </div>
             <nav class="tabs" aria-label="Sivut">
-                <a class="tab-btn" href="/">Kelimittari</a>
+                <a class="tab-btn" href="/#keli">Kelimittari</a>
                 <a class="tab-btn" href="/#uistimet">Uistimet</a>
                 <a class="tab-btn" href="/#kalalajit">Kalalajit</a>
                 <a class="tab-btn" href="/#varusteet">Varusteet</a>
