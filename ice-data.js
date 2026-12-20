@@ -7,7 +7,7 @@ export const copy = {
   lead: ['Suunnittele reissu. Merkitse reiät. Muista, mikä toimi.', 'Plan a trip. Mark your holes. Remember what worked.'],
   heroMap: ['Avaa reikäkartta', 'Open hole map'],
   nav: ['Pilkkitilan toiminnot', 'Ice fishing tools'],
-  plan: ['Suunnittele', 'Plan'],
+  plan: ['Keli', 'Weather'],
   map: ['Reikäkartta', 'Hole map'],
   tips: ['Pilkkivinkit', 'Fishing tips'],
   journal: ['Päiväkirja', 'Journal'],

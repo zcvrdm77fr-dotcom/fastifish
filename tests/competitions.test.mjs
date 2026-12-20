@@ -19,6 +19,14 @@ test('private competitions share live rankings and respect ownership, time and f
   const rejects=(fn,status)=>assert.throws(fn,e=>e.status===status);
   rejects(()=>api.create(1,{...settings,hours:0}),400);
   rejects(()=>api.create(1,{...settings,name:'<x>'}),400);
+  rejects(()=>api.create(1,{...settings,starts:now-1}),400);
+  const planned=api.create(1,{...settings,starts:now+60000}).id;
+  api.join(2,api.board(1,planned).invite);
+  rejects(()=>api.record(2,planned,{species:'Hauki',cm:71}),409);
+  rejects(()=>api.eligible(2,planned),409);
+  now+=60000;
+  api.record(2,planned,{species:'Hauki',cm:71});
+  api.destroy(1,planned);
   const {id}=api.create(1,settings);
   const key=api.board(1,id).invite;
   assert.equal(api.list(2).length,0);

@@ -573,6 +573,7 @@ byId('ice-add-hole').addEventListener('click', () => {
   updateMapCoordinates();
   openHole(mapCenter());
 });
+byId('ice-quick-catch').addEventListener('click', () => openCatch());
 byId('ice-add-catch').addEventListener('click', () => openCatch());
 byId('ice-hole-gps').addEventListener('click', event => requestPosition(event.currentTarget, status => {
   gpsMapStatus = status;

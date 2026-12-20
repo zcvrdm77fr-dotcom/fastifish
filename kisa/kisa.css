@@ -248,3 +248,16 @@ html[data-theme="light"] {
   background: var(--sea);
 }
 [data-theme="light"] .danger, [data-theme="light"] #preview button { color: #842e24; background: #fae9e4; }
+
+.hero, .hero.mini { margin: 14px 0 20px; background: var(--panel); border-color: var(--line); }
+.hero::before, .record::before { display: none; }
+.hero .copy, .hero.mini .copy { max-width: none; padding: 16px; background: none; }
+.hero .copy h1 { font-size: clamp(1.55rem, 5vw, 2.2rem); margin: 0; line-height: 1.15; overflow-wrap: anywhere; }
+.hero .copy p { color: var(--muted); margin: 6px 0; }
+.hero .actions { margin-top: 14px; gap: 10px; flex-wrap: wrap; }
+.hero .actions > * { flex: 1 1 112px; min-height: 50px; padding-inline: 8px; }
+.my-result { background: var(--line); padding: 12px; border-radius: 12px; font-weight: 700; }
+[data-theme=light] .my-result { background: var(--lake-soft); }
+button.icon, .plain, .tab, .account { min-height: 44px; min-width: 44px; }
+.event, .event .pill { flex-wrap: wrap; overflow-wrap: anywhere; }
+#view > section + section { margin-top: 24px; }

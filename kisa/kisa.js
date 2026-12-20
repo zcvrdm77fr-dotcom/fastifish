@@ -50,8 +50,10 @@ const validRoute = key => isInvite(key) || /^(?:[1-9]\d{0,14}|uusi|liity)$/.test
 const login = key => `<a class="button" href="/saaliit/#kisa${validRoute(key)?'='+key:''}">Kirjaudu tai luo tili</a>`;
 let user=null, maxKg={}, fish=[], contest=null, tab='board', epoch=0, offset=0, toastId, busy=false;
 const now = () => Date.now()+offset;
-const active = c => c.ends > now();
+const upcoming = c => c.created > now();
+const active = c => !upcoming(c) && c.ends > now();
 function remaining(c) {
+  if (upcoming(c)) return `Alkaa ${time(c.created)}`;
   const minutes = Math.ceil((c.ends-now())/60000);
   if (minutes<=0) return 'Päättynyt';
   const hours = Math.floor(minutes/60);
@@ -117,17 +119,12 @@ async function request(path='',data,method,auth=false){
 function renderAccount(){
   byId('account').innerHTML = user ? `<a class="account" href="/#saaliit">${avatar(user)}<b>${esc(user.username)}</b></a>` : `<a class="account" href="/saaliit/#kisa${validRoute(route())?'='+route():''}">${ico('user')}Kirjaudu</a>`;
 }
-const demo = {
-  metric:'length',me:0,players:[
-    {id:1,rank:1,username:'Saaristo',count:3,best:{species:'Hauki',mm:1085,grams:9650}},
-    {id:2,rank:2,username:'Viehevelho',count:4,best:{species:'Hauki',mm:946,grams:6980}},
-    {id:3,rank:3,username:'Kaislikko',count:1,best:{species:'Hauki',mm:891,grams:5310}}
-  ]
-};
 function ranking(c){
+  const mine = c.players.find(player => player.id === c.me);
   const first=c.players[0], k=first?.best, ties=c.players.filter(p=>p.rank===1).length;
   return `<div class="grid"><section class="panel">
     <div class="top"><h3>${ico('chart')}Tulostaulu</h3><span class="small">${metric(c)}</span></div>
+    <p class="my-result">Oma tulos · ${mine?.rank ? 'Sija ' + mine.rank + ' · ' + best(c,mine.best) : 'Ei vielä saalista'}</p>
     <div class="heads"><span>Sija</span><span>Kalastaja</span><span>Kaloja</span><span>Paras</span></div>
     ${c.players.map(p=>`<div class="row${p.rank===1?' win':''}${p.id===c.me?' me':''}">
       <span class="rank">${p.rank?p.rank+'.':'–'}</span>
@@ -143,15 +140,31 @@ function ranking(c){
       `<h3>${active(c)?'Kärkipaikka on auki':'Ei saaliita'}</h3><p class="sub">${active(c)?'Kirjaa ensimmäinen kala ja ota johto.':'Kukaan ei kirjannut kalaa tähän kisaan.'}</p>`}
     </section></div>`;
 }
-function home(items=[]){
-  hero.hidden=false;
-  if(!items.length){
-    view.innerHTML=`<div class="top"><div><h2>Saaristomeren haukikisa</h2><p class="sub">3 kalastajaa · 8 saalista</p></div><span class="pill end">Esimerkkikisa</span></div>${ranking(demo)}`;
+function home(items = []) {
+  hero.hidden = false;
+  if (document.body.dataset.public === 'true') {
+    view.replaceChildren();
     return;
   }
-  view.innerHTML=`<div class="top"><h2>Omat kisat</h2>${tool('refresh','Päivitä kisat','refresh')}</div>`+items.map(c=>`<button type="button" class="event" data-do="open" data-val="${c.id}">
-    <span><strong>${esc(c.name)}</strong><span class="sub">${rules(c)} · ${c.members} mukana</span></span>${tag(remaining(c),!active(c))}
-  </button>`).join('');
+  if (!user) {
+    view.innerHTML = '<p>Kirjaudu nähdäksesi omat kisasi ja tuloksesi.</p>' + login('');
+    return;
+  }
+  const timestamp = now();
+  const groups = [
+    ['Käynnissä', items.filter(c => c.created <= timestamp && c.ends > timestamp)],
+    ['Tulossa', items.filter(c => c.created > timestamp).sort((a,b) => a.created - b.created)],
+    ['Tulokset', items.filter(c => c.ends <= timestamp).sort((a,b) => b.ends - a.ends)]
+  ];
+  view.innerHTML = groups.map(([title, events], index) => {
+    if (index && !events.length) return '';
+    const rows = events.map(c => `<button type="button" class="event" data-do="open" data-val="${c.id}">
+      <span><strong>${esc(c.name)}</strong><span class="sub">${rules(c)} · ${c.members} mukana</span></span>
+      ${tag(remaining(c), c.ends <= timestamp)}
+    </button>`).join('');
+    return `<section><div class="top"><h2>${title}</h2>${index ? '' : tool('refresh','Päivitä kisat','refresh')}</div>
+      ${rows || '<p class="empty">Ei käynnissä olevia kisoja.</p>'}</section>`;
+  }).join('');
 }
 function catchList(c){
   const entries=[...c.catches].sort((a,b)=>(b.photoPinned||0)-(a.photoPinned||0)||b.id-a.id);
@@ -172,12 +185,12 @@ function renderBoard(){
     <section class="hero mini"><div class="copy">
       <div class="eyebrow">${ico('cup')}${remaining(c)}</div><h1>${esc(c.name)}</h1>
       <p>${rules(c)} · ${c.players.length} mukana</p>
-      <p class="sub">${active(c)?'Päättyy':'Päättyi'} ${time(c.ends)} Suomen aikaa</p>
-      <div class="actions">${active(c)?action('add','Lisää saalis','plus')+action('invite','Kutsu','link','ghost'):''}${action('settings','Asetukset','gear','ghost')}</div>
+      <p class="sub">${c.ends>now()?'Päättyy':'Päättyi'} ${time(c.ends)} Suomen aikaa</p>
+      <div class="actions">${active(c)?action('add','Lisää saalis','plus'):''}${c.ends>now()?action('invite','Kutsu','link','ghost'):''}${action('settings','Asetukset','gear','ghost')}</div>
     </div></section>
     <div class="tabs">${action('board','Tulokset','','tab'+(tab==='board'?' active':''))}${action('catches',`Saaliit (${c.catches.length})`,'','tab'+(tab==='catches'?' active':''))}${tool('refresh','Päivitä tulokset','refresh')}</div>
-    ${tab==='board'?ranking(c):catchList(c)}
-    <p class="note">${ico('lock')}Vain osallistujille. ${active(c)?'Tulokset päivittyvät 20 sekunnin välein.':'Kisa on päättynyt.'}</p>`;
+    ${upcoming(c)?'<p>Saaliita voi kirjata kisan alettua.</p>':tab==='board'?ranking(c):catchList(c)}
+    <p class="note">${ico('lock')}Vain osallistujille. ${c.ends>now()?'Tulokset päivittyvät 20 sekunnin välein.':'Kisa on päättynyt.'}</p>`;
   if(['board','catches','refresh','settings','invite','add'].includes(old))view.querySelector('[data-do="'+old+'"]')?.focus({preventScroll:true});
 }
 async function openContest(id,quiet=false){
@@ -190,7 +203,7 @@ async function openContest(id,quiet=false){
       c.invite===contest.invite && JSON.stringify(c.players)===JSON.stringify(contest.players) &&
       JSON.stringify(c.catches)===JSON.stringify(contest.catches);
     offset=c.now-Date.now();
-    if(unchanged && active(c)===(contest.ends>contest.now)){warn();return;}
+    if(unchanged && active(c)===(contest.created<=contest.now && contest.ends>contest.now)){warn();return;}
     contest=c;
     warn();
     renderBoard();
@@ -231,9 +244,9 @@ async function load(){
       const c=await request('/preview',{invite:key});
       if(turn!==epoch)return;
       if(c.joined)return enter(c.id);
-      openBox(c.name,`<p>Järjestäjä <strong>${esc(c.host)}</strong> · ${c.members} mukana</p><p class="sub">${rules(c)}<br>Päättyy ${time(c.ends)} Suomen aikaa.</p>
+      openBox(c.name,`<p>Järjestäjä <strong>${esc(c.host)}</strong> · ${c.members} mukana</p><p class="sub">${rules(c)}<br>Alkaa ${time(c.created)} · päättyy ${time(c.ends)} Suomen aikaa.</p>
         <p class="note">${ico('lock')}Käyttäjänimesi ja kisasaaliisi näkyvät muille osallistujille.</p>
-        <div class="stack">${action('accept','Liity kisaan','cup','',key)}</div>`);
+        <div class="stack">${action('accept','Osallistu','cup','',key)}</div>`);
     }else if(key==='uusi')createBox();
     else if(key==='liity')joinBox();
   }catch(e){
@@ -260,12 +273,14 @@ function createBox(){
     <div class="fields"><div><label for="sp">Kalalaji</label><select id="sp" name="species"><option value="">Kaikki lajit</option>${options()}</select></div>
     <div><label for="metric">Voittaja</label><select id="metric" name="metric"><option value="length">Pisin kala</option><option value="weight">Painavin kala</option></select></div></div>
     <label for="hours">Kesto</label><select id="hours" name="hours"><option value="6">6 tuntia</option><option value="24">Vuorokausi</option><option value="72">3 päivää</option><option value="168" selected>Viikko</option><option value="720">30 päivää</option></select>
-    <p class="note">${ico('lock')}Kisa alkaa heti. Vain kutsulinkin saaneet voivat liittyä. Jokaiselta lasketaan paras kala.</p>
+    <label for="starts">Aloitus laitteen ajassa (tyhjä = heti)</label>
+    <input id="starts" name="starts" type="datetime-local">
+    <p class="note">${ico('lock')}Vain kutsulinkin saaneet voivat liittyä. Jokaiselta lasketaan paras kala.</p>
     <div class="stack"><button>Luo kisa ja hae kutsulinkki</button></div>
   </form>`);
 }
 function joinBox(){
-  openBox('Liity kisaan',`<form id="join"><label for="key">Liitä kutsulinkki tai kutsutunnus</label><input autofocus required id="key" name="key" autocomplete="off" spellcheck="false">
+  openBox('Osallistu',`<form id="join"><label for="key">Liitä kutsulinkki tai kutsutunnus</label><input autofocus required id="key" name="key" autocomplete="off" spellcheck="false">
     <p class="sub">Näet lajin ja säännöt ennen liittymistä.</p><div class="stack"><button>Tarkista kutsu</button></div></form>`);
 }
 function inviteBox(c){
@@ -326,7 +341,7 @@ function settings(c){
   const owner=c.owner===c.me;
   openBox('Kisan asetukset',`<h3>${esc(c.name)}</h3><p class="sub">Järjestäjä on ${esc(c.players.find(p=>p.id===c.owner).username)}. ${rules(c)}.</p>
     <p class="sub">${time(c.created)} – ${time(c.ends)}<br>Suomen aikaa</p>
-    <div class="stack">${owner&&active(c)?action('rotate','Vaihda kutsulinkki','refresh','ghost'):''}
+    <div class="stack">${owner&&c.ends>now()?action('rotate','Vaihda kutsulinkki','refresh','ghost'):''}
       ${owner?action('destroy','Poista kisa','bin','danger'):action('leave','Poistu kisasta','','danger')}</div>`);
 }
 function confirmBox(id,value){
@@ -362,6 +377,8 @@ content.addEventListener('submit',e=>{
   const data=Object.fromEntries(new FormData(e.target));
   mutate(async()=>{
     if(e.target.id==='create'){
+      if (data.starts) data.starts = new Date(data.starts).getTime();
+      else delete data.starts;
       const {id}=await request('',{...data,hours:Number(data.hours)});
       await enter(id);
       if(contest?.id===id)inviteBox(contest);
@@ -403,7 +420,7 @@ content.addEventListener('submit',e=>{
 async function click(id,value){
   const c=contest;
   switch(id){
-    case 'help':return openBox('Pelisäännöt',`<div class="rules"><h3>1. Luo kisa</h3><p>Valitse kesto, kalalaji sekä pituus tai paino. Kisa alkaa heti ja mukaan mahtuu 40 kalastajaa.</p>
+    case 'help':return openBox('Pelisäännöt',`<div class="rules"><h3>1. Luo kisa</h3><p>Valitse kesto, kalalaji sekä pituus tai paino. Valitse aloitusaika tai aloita heti. Mukaan mahtuu 40 kalastajaa.</p>
       <h3>2. Jaa kutsu</h3><p>Lähetä linkki kavereille. Kaikki käyttävät omia FastFishing-tunnuksiaan. Järjestäjä voi vaihtaa linkin.</p>
       <h3>3. Kirjaa omat kalat</h3><p>Voit liittää saaliiseen kuvan, joka näkyy vain kisaporukalle. Voit myös tuoda oman julkisen saaliisi Saalisvirrasta. Mukaan lasketaan vain ennen määräaikaa kirjatut kalat, enintään 50 kalaa per osallistuja.</p>
       <h3>4. Paras saalis ratkaisee</h3><p>Tasatuloksella sija jaetaan. Voit poistaa oman virheellisen tuloksesi Saaliit-välilehdeltä. Järjestäjä voi poistaa muidenkin virheellisiä kirjauksia. Kuvat poistuvat 7 vuorokauden kuluttua alkuperäisestä julkaisusta. Mitat ja sijoitukset säilyvät. Jos poistat Saalisvirran julkaisun itse, myös siitä tuotu tulos poistuu.</p><p>Vain ylläpitäjä voi kiinnittää kuvan tai poistaa kiinnitetyn kuvan. Jos kuva on kiinnitetty suoraan kisassa, ylläpitäjän pitää ensin vapauttaa tai poistaa se ennen kuin siihen liittyvän kirjauksen, jäsenyyden tai kisan voi poistaa.</p></div>`);

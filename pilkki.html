@@ -96,31 +96,8 @@
 
   <main class="ice-shell">
     <header class="ice-hero">
-      <svg class="ice-contours" viewBox="0 0 590 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <path id="ice-contour" d="M409 97c33 13 44 41 23 66-14 18-47 16-59 44-13 29-54 35-77 13-19-19-17-43-43-48-32-6-36-37-15-56 22-19 53-4 76-16 32-17 64-15 95-3Z"/>
-          <pattern id="ice-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 0h24M0 0v24" fill="none" stroke="#9bdcf1" stroke-opacity=".12"/></pattern>
-        </defs>
-        <rect width="590" height="340" fill="url(#ice-grid)"/>
-        <g fill="none" stroke="#9bdcf1" stroke-width=".85">
-          <use href="#ice-contour" opacity=".22" transform="translate(-230 -119) scale(1.74)"/>
-          <use href="#ice-contour" opacity=".27" transform="translate(-177 -92) scale(1.57)"/>
-          <use href="#ice-contour" opacity=".32" transform="translate(-130 -67) scale(1.42)"/>
-          <use href="#ice-contour" opacity=".37" transform="translate(-87 -44) scale(1.28)"/>
-          <use href="#ice-contour" opacity=".43" transform="translate(-43 -22) scale(1.14)"/>
-          <use href="#ice-contour" opacity=".55"/>
-          <use href="#ice-contour" opacity=".62" transform="translate(49 25) scale(.84)"/>
-          <use href="#ice-contour" opacity=".64" transform="translate(106 54) scale(.66)"/>
-        </g>
-        <g fill="none" stroke="#b2ecfc"><circle cx="322" cy="157" r="33" opacity=".28"/><circle cx="322" cy="157" r="24" opacity=".4"/><circle cx="322" cy="157" r="14" opacity=".75"/><path d="M322 145v24m-12-12h24"/></g>
-        <g fill="#c8f2fb"><circle cx="322" cy="157" r="3"/><circle cx="466" cy="96" r="2.5" opacity=".7"/><circle cx="248" cy="236" r="2.5" opacity=".55"/><circle cx="402" cy="244" r="3" fill="#ffc38b"/></g>
-      </svg>
-      <div class="ice-hero-content">
-        <p class="ice-kicker"><svg aria-hidden="true"><use href="#i-snow"></use></svg><span data-ice="edition">FastFishing / Talvi</span></p>
-        <h1 data-ice="mode">Pilkkitila</h1>
-        <p class="ice-hero-lead" data-ice="lead">Suunnittele reissu. Merkitse reiät. Muista, mikä toimi.</p>
-        <a class="ice-hero-link" href="#kartta"><span data-ice="heroMap">Avaa reikäkartta</span><svg aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-      </div>
+      <h1 data-ice="mode">Pilkkitila</h1>
+      <button type="button" class="ice-btn ice-primary" id="ice-quick-catch" data-ice="addCatch">Kirjaa saalis</button>
     </header>
 
     <nav class="ice-nav" aria-label="Pilkkitilan toiminnot" data-ice-label="nav">
@@ -136,7 +113,7 @@
     <noscript><p class="ice-banner">Ota JavaScript käyttöön sään, kartan ja päiväkirjan käyttämistä varten. Jäätiedot voi avata alla olevista linkeistä.</p></noscript>
 
     <section class="ice-panel" id="suunnittele" aria-labelledby="ice-plan-title">
-      <div class="ice-heading"><div><p class="ice-kicker" data-ice="beforeTrip">Ennen reissua</p><h2 id="ice-plan-title" tabindex="-1" data-ice="planTitle">Keli ja jäätilanne</h2></div></div>
+      <h2 class="ice-visually-hidden" id="ice-plan-title" tabindex="-1" data-ice="planTitle">Keli ja jäätilanne</h2>
       <div class="ice-plan-grid">
         <section class="ice-card ice-weather" aria-labelledby="ice-weather-title">
           <div class="ice-card-heading"><span class="ice-feature-icon"><svg aria-hidden="true"><use href="#i-sun"></use></svg></span><div><p class="ice-kicker" data-ice="weatherKicker">Sääennuste</p><h3 id="ice-weather-title" data-ice="weatherTitle">Pilkkikeli</h3></div></div>
@@ -167,11 +144,11 @@
         </section>
       </div>
 
-      <section class="ice-card ice-gear" aria-labelledby="ice-gear-title">
-        <div class="ice-card-heading ice-card-split"><div><p class="ice-kicker" data-ice="pack">Pakkaa mukaan</p><h3 id="ice-gear-title" data-ice="gearTitle">Varustelista</h3></div><span class="ice-counter" id="ice-gear-count" aria-live="polite"></span></div>
+      <details class="ice-card ice-gear">
+        <summary><strong data-ice="gearTitle">Varustelista</strong> <span class="ice-counter" id="ice-gear-count" aria-live="polite"></span></summary>
         <ul id="ice-gear" class="ice-gear-list"></ul>
         <button type="button" class="ice-btn ice-quiet" id="ice-reset-gear" hidden data-ice="resetGear">Tyhjennä rastit</button>
-      </section>
+      </details>
     </section>
 
     <section class="ice-panel" id="kartta" aria-labelledby="ice-map-title">

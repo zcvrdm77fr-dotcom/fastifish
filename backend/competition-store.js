@@ -51,7 +51,7 @@ export function competitionStore(db, clock = Date.now) {
     check(joined || c.ends > clock(), closed, 410);
     return { ...c, joined };
   }
-  function create(uid, { name, species = '', metric, hours }) {
+  function create(uid, { name, species = '', metric, hours, starts }) {
     name = typeof name === 'string' ? name.trim().replace(/\s+/gu, ' ') : '';
     check(/^[\p{L}\p{N} .,!&()'’–-]{3,48}$/u.test(name) && !findBlockedTerm(name),
       'Anna kisalle asiallinen nimi (3–48 merkkiä).');
@@ -59,10 +59,14 @@ export function competitionStore(db, clock = Date.now) {
     check(['weight','length'].includes(metric), 'Valitse mittaustapa.');
     check([6,24,72,168,720].includes(hours), 'Valitse kisan kesto.');
     const now = clock();
+    // created on kisajakson inklusiivinen alku myös vanhoissa kisoissa.
+    const start = starts === undefined ? now : starts;
+    check(Number.isSafeInteger(start) && start >= now && start + hours*3600000 <= 8640000000000000,
+      'Valitse tuleva aloitusaika tai jätä aloitus tyhjäksi.');
     check(one('SELECT count(*) AS n FROM competitions WHERE owner=? AND ends>?',uid,now).n < 10,
-      'Sinulla on jo 10 käynnissä olevaa kisaa.', 409);
+      'Sinulla on jo 10 käynnissä olevaa tai tulevaa kisaa.', 409);
     const id = run(`INSERT INTO competitions (owner,invite,name,species,metric,created,ends)
-      VALUES (?,?,?,?,?,?,?)`,uid,inviteCode(),name,species,metric,now,now+hours*3600000).lastInsertRowid;
+      VALUES (?,?,?,?,?,?,?)`,uid,inviteCode(),name,species,metric,start,start+hours*3600000).lastInsertRowid;
     run('INSERT INTO competition_members VALUES (?,?)', id, uid);
     return { id };
   }
@@ -110,6 +114,7 @@ export function competitionStore(db, clock = Date.now) {
   }
   function eligible(uid,id,postId) {
     const c = member(uid,id);
+    check(c.created <= clock(),'Kisa ei ole vielä alkanut.',409);
     check(c.ends > clock(),closed,409);
     return all(`SELECT id,species,weight_g/1000.0 AS kg,length_cm AS cm,image_path AS image
       FROM posts WHERE user_id=? AND status='published' AND species IS NOT NULL
@@ -156,6 +161,7 @@ export function competitionStore(db, clock = Date.now) {
   function validateEntry(uid,id,body) {
     const c = member(uid,id);
     const now = clock();
+    check(now >= c.created,'Kisa ei ole vielä alkanut.',409);
     check(now < c.ends, closed,409);
     check(one('SELECT count(*) AS n FROM competition_catches WHERE competition=? AND user=?',id,uid).n < 50,
       'Voit kirjata samaan kisaan enintään 50 saalista.',409);
