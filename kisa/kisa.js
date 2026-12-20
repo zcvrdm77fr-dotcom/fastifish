@@ -232,7 +232,7 @@ function createBox(){
   if(!user)return needAccount('uusi');
   if(!fish.length)return warn('Kalalajeja ei ole vielä ladattu. Yritä hetken päästä uudelleen.');
   openBox('Luo kalakisa',`<form id="create">
-    <label for="name">Kisan nimi</label><input id="name" name="name" minlength="3" maxlength="48" placeholder="Esim. Naantalin haukikisa" required autofocus>
+    <label for="name">Kisan nimi (3–48 merkkiä)</label><input id="name" name="name" minlength="3" maxlength="48" required autofocus>
     <div class="fields"><div><label for="sp">Kalalaji</label><select id="sp" name="species"><option value="">Kaikki lajit</option>${options()}</select></div>
     <div><label for="metric">Voittaja</label><select id="metric" name="metric"><option value="length">Pisin kala</option><option value="weight">Painavin kala</option></select></div></div>
     <label for="hours">Kesto</label><select id="hours" name="hours"><option value="6">6 tuntia</option><option value="24">Vuorokausi</option><option value="72">3 päivää</option><option value="168" selected>Viikko</option><option value="720">30 päivää</option></select>
@@ -241,7 +241,7 @@ function createBox(){
   </form>`);
 }
 function joinBox(){
-  openBox('Liity kisaan',`<form id="join"><label for="key">Kutsulinkki tai kutsutunnus</label><input autofocus required id="key" name="key" placeholder="Liitä kaverin kutsu" autocomplete="off" spellcheck="false">
+  openBox('Liity kisaan',`<form id="join"><label for="key">Liitä kutsulinkki tai kutsutunnus</label><input autofocus required id="key" name="key" autocomplete="off" spellcheck="false">
     <p class="sub">Näet lajin ja säännöt ennen liittymistä.</p><div class="stack"><button>Tarkista kutsu</button></div></form>`);
 }
 function inviteBox(c){
@@ -253,9 +253,9 @@ function addBox(c){
   const length=c.metric==='length';
   openBox('Lisää saalis',`<p class="muted">${rules(c)}</p>
     <form id="add"><label for="sp">Kalalaji</label><select id="sp" name="species" required>${!c.species?'<option value="">Valitse laji</option>':''}${options(c)}</select>
-    <div class="fields"><div><label for="cm">Pituus (cm)${length?' *':''}</label><input id="cm" name="cm" inputmode="decimal" placeholder="87,5" maxlength="6" ${length?'required':''}></div>
-    <div><label for="kg">Paino (kg)${length?'':' *'}</label><input id="kg" name="kg" inputmode="decimal" placeholder="4,25" maxlength="7" ${length?'':'required'}></div></div>
-    <p class="note">${ico('lock')}Kirjaa vain kisan aikana saatu kala. Tämä kirjaus näkyy vain kisassa.</p>
+    <div class="fields"><div><label for="cm">Pituus (cm)${length?' *':''}</label><input id="cm" name="cm" inputmode="decimal" maxlength="6" ${length?'required':''}></div>
+    <div><label for="kg">Paino (kg)${length?'':' *'}</label><input id="kg" name="kg" inputmode="decimal" maxlength="7" ${length?'':'required'}></div></div>
+    <p class="note">${ico('lock')}Ilmoita mitat esimerkiksi 87,5 cm ja 4,25 kg. Kirjaa vain kisan aikana saatu kala. Tämä kirjaus näkyy vain kisassa.</p>
     <div class="stack"><button>Kirjaa saalis</button>${action('posts','Valitse Saalisvirrasta','camera','ghost')}</div></form>`);
 }
 function settings(c){
