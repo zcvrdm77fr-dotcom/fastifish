@@ -48,6 +48,7 @@ const files = new Set([
   '/lake.css',
   '/fishing-gauge.js',
   '/ice.js',
+  '/ice-score.js',
   '/icon-192.png',
   '/icon-512.png',
   '/inland-depth/manifest.json',

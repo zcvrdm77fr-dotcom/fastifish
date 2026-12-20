@@ -1,3 +1,5 @@
+import './fishing-gauge.js';
+import { iceForecast } from './ice-score.js';
 import { copy, gear, species } from './ice-data.js';
 
 const byId = id => document.getElementById(id);
@@ -87,6 +89,7 @@ function updateLanguage() {
   switcher.setAttribute('aria-label', language === 'fi' ? 'Switch to English' : 'Vaihda suomeksi');
   byId('ice-lake-source').href = language === 'fi' ? 'https://www.vesi.fi/jaatilanne/' : 'https://www.vesi.fi/en/ice-situation/';
   byId('ice-sea-source').href = language === 'fi' ? 'https://www.ilmatieteenlaitos.fi/jaatilanne' : 'https://en.ilmatieteenlaitos.fi/ice-conditions';
+  byId('ice-target').replaceChildren(...speciesKeys.map(key => new Option(localized(species[key].name), key)));
   renderWeather();
   renderMapStatus();
   renderGear();
@@ -144,7 +147,8 @@ function weatherUrl(place) {
     version: '2.0.0',
     request: 'getFeature',
     storedquery_id: 'fmi::forecast::harmonie::surface::point::simple',
-    parameters: 'Temperature,FeelsLike,WindSpeedMS,WindGust,Sunrise,Sunset',
+    parameters: 'Temperature,FeelsLike,WindSpeedMS,WindGust,Sunrise,Sunset,Pressure,TotalCloudCover',
+    starttime: new Date((Math.floor(Date.now() / 3600000) - 3) * 3600000).toISOString(),
     timestep: '60',
     endtime: new Date(Date.now() + 26 * 3600000).toISOString(),
     maxlocations: '1',
@@ -157,7 +161,7 @@ function parseForecast(xml) {
   const response = new DOMParser().parseFromString(xml, 'application/xml');
   const fmi = 'http://xml.fmi.fi/schema/wfs/2.0';
   const gml = 'http://www.opengis.net/gml/3.2';
-  const fields = { Temperature: 'temperature', FeelsLike: 'feels', WindSpeedMS: 'wind', WindGust: 'gusts', Sunrise: 'rise', Sunset: 'set' };
+  const fields = { Temperature: 'temperature', FeelsLike: 'feels', WindSpeedMS: 'wind', WindGust: 'gusts', Pressure: 'pressure', TotalCloudCover: 'cloud', Sunrise: 'rise', Sunset: 'set' };
   const position = response.getElementsByTagNameNS(gml, 'pos')[0]?.textContent.trim();
   const hourly = new Map();
   for (const entry of response.getElementsByTagNameNS(fmi, 'BsWfsElement')) {
@@ -203,7 +207,8 @@ async function loadForecast(place, centerMap = false) {
       return;
     }
     const parsed = parseForecast(xml);
-    if (!parsed.rows.length) {
+    parsed.rows = parsed.rows.filter(row => [row.temperature, row.wind, row.feels, row.gusts].some(Number.isFinite));
+    if (!parsed.rows.some(row => Math.abs(row.timestamp - Date.now()) <= 3600000)) {
       weatherStatus = 'weatherOutside';
       return;
     }
@@ -221,7 +226,37 @@ async function loadForecast(place, centerMap = false) {
   }
 }
 
+function renderIceScore() {
+  byId('ice-target').value = target;
+  const result = forecastData && iceForecast(forecastData, target);
+  byId('ice-rating').hidden = !forecastData;
+  byId('ice-score-info').hidden = !result;
+  const gauge = byId('ice-gauge');
+  gauge.hidden = !result;
+  if (!result) {
+    gauge.update(null, '');
+    byId('ice-reason').textContent = t('incomplete');
+    return;
+  }
+  const { row, dp, dt, factors, score, best, hours } = result;
+  const time = stamp => formatTime(stamp, { hour: '2-digit', minute: '2-digit' });
+  gauge.update(score, localized(['Kalakeli / 100', 'Rating / 100']));
+  const reasons = factors.slice(-2).map(key => t(key));
+  byId('ice-reason').textContent = reasons.join(' · ');
+  const change = value => value == null ? '' : ` (3 h: ${value > 0 ? '+' : ''}${formatNumber(value)})`;
+  byId('ice-factors').textContent = [
+    ...factors.map(key => t(key)), `${formatNumber(row.pressure)} hPa${change(dp)}`,
+    `${formatNumber(row.temperature)} °C${change(dt)}`, `${formatNumber(row.wind)} m/s`,
+    `${t('clouds')} ${formatNumber(row.cloud, 0)} %`
+  ].join(' · ');
+  byId('ice-best').textContent = best ? `${t('bestTime')} ${time(best.start)}–${time(best.end)}` : '';
+  byId('ice-hours').replaceChildren(...hours.map(hour =>
+    element('li', '', `${time(hour.row.timestamp)} · ${hour.score}/100`)));
+  return row;
+}
+
 function renderWeather() {
+  const rated = renderIceScore();
   byId('ice-search-status').textContent = t(gpsWeatherStatus);
   byId('ice-weather-status').textContent = t(weatherStatus);
   byId('ice-forecast-head').hidden = !forecastLocation;
@@ -232,7 +267,12 @@ function renderWeather() {
   view.hidden = !forecastData;
   if (!forecastData) return;
   const future = forecastData.filter(row => row.timestamp >= Date.now() - 3600000);
-  const first = future[0] || forecastData.at(-1);
+  const first = rated || future[0];
+  if (!first || first.timestamp > Date.now() + 3600000) {
+    view.hidden = true;
+    byId('ice-weather-status').textContent = t('weatherOutside');
+    return;
+  }
   const temp = value => Number.isFinite(value) ? `${formatNumber(value, 0)} °C` : '—';
   const speed = value => Number.isFinite(value) ? `${formatNumber(value)} m/s` : '—';
   const time = timestamp => formatTime(timestamp, { hour: '2-digit', minute: '2-digit' });
@@ -417,6 +457,7 @@ function renderGuide() {
 
 function selectGuide(key) {
   target = key;
+  renderWeather();
   const fish = species[key];
   for (const choice of byId('ice-species').querySelectorAll('button')) {
     choice.setAttribute('aria-pressed', String(choice.dataset.species === key));
@@ -588,6 +629,10 @@ byId('ice-search').addEventListener('submit', event => {
   const name = byId('ice-query').value.trim();
   if (name.length >= 2) loadForecast({ kind: 'place', name }, true);
 });
+byId('ice-target').addEventListener('change', event => selectGuide(event.target.value));
+// Avattu sivu ei saa jäädä näyttämään edellisen ennustetunnin pisteitä.
+setInterval(() => { if (!document.hidden && forecastData) renderWeather(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && forecastData) renderWeather(); });
 byId('ice-refresh').addEventListener('click', () => loadForecast(forecastLocation, true));
 byId('ice-weather-gps').addEventListener('click', event => {
   const intent = ++weatherIntent;

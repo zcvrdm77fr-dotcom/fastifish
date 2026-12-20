@@ -23,7 +23,7 @@ for (const width of [360, 390]) {
 }
 
 for (const width of [360, 390]) {
-  test(`Etusivu, saalislomake ja kortti mahtuvat näytölle (${width} px)`, async ({ page }) => {
+  test(`Etusivu, saalislomake ja kortti mahtuvat näytölle (${width} px)`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.addInitScript(() => {
       localStorage.setItem('color_theme', 'light');
@@ -38,7 +38,7 @@ for (const width of [360, 390]) {
       const url = new URL(route.request().url());
       if (!url.pathname.startsWith('/api/')) return route.abort();
       return route.fulfill({
-        headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4173', 'Access-Control-Allow-Credentials': 'true' },
+        headers: { 'Access-Control-Allow-Origin': new URL(baseURL).origin, 'Access-Control-Allow-Credentials': 'true' },
         json: url.pathname === '/api/auth/me' ? { user: { username: 'Kalastaja' } } : { posts: [post] }
       });
     });

@@ -297,3 +297,14 @@ html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: 
   .ice-card:not(.ice-map-card) { padding: 14px; }
   .ice-nav a { font-size: .75rem; }
 }
+
+.ice-rating-row { display: flex; align-items: center; gap: 12px; }
+.ice-rating-row label { flex: 1; min-width: 0; font-size: .88rem; font-weight: 700; }
+.ice-rating-row select { background: var(--ice-sub); color: var(--ice-text); border: 1px solid var(--ice-line); border-radius: 12px; padding: 6px; width: 100%; margin-top: 6px; min-height: 52px; }
+.ice-rating-row fishing-gauge { --ink: var(--ice-text); --lake: var(--ice-blue); --line: var(--ice-line); width: min(45%, 160px); }
+.ice-rating-row fishing-gauge strong { font-size: 2rem; }
+.ice-rating-row fishing-gauge output { font-size: .88rem; }
+#ice-reason { font-weight: 650; text-align: center; margin: 12px 0; }
+#ice-score-info summary { padding: 16px 0; min-height: 54px; cursor: pointer; font-weight: 700; }
+#ice-hours { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 6px; list-style: none; padding: 0; font-size: .9rem; }
+#ice-gauge[hidden] { display: none; }
