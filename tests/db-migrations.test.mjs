@@ -39,7 +39,7 @@ test('legacy plaintext session is migrated to a digest', async () => {
   assert.notEqual(stored.token, rawToken);
   assert.deepEqual(
     db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(row => row.version),
-    [1, 2, 3, 4, 5, 6, 7, 8]
+    [1, 2, 3, 4, 5, 6, 7, 8, 9]
   );
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_posts_public_image'").get());
   // Migraatio 5 luo pysyvän rate limit -taulun, jotta laskurit eivät nollaudu deployssa.

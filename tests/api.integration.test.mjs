@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import sharp from 'sharp';
+import { createSessionToken, hashSessionToken } from '../backend/session-token.js';
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -330,4 +331,80 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     fs.rmSync(dataDir, { recursive: true, force: true });
     assert.equal(stderr.includes('API exited early'), false, stderr);
   }
+});
+
+test('startup removes overdue files, only admins can pin and only members can manage private photos', {timeout:30000}, async t=>{
+  const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'fastfishing-expiry-'));
+  const uploads=path.join(dataDir,'uploads');
+  process.env.DATA_DIR=dataDir;
+  process.env.UPLOADS_DIR=uploads;
+  const {db}=await import('../backend/db.js');
+  const port=await getFreePort();
+  const base='http://127.0.0.1:'+port;
+  const tokens=[createSessionToken(),createSessionToken(),createSessionToken()];
+  for (const [i,name] of ['TestKeeper','Fisher','Outsider'].entries()){
+    db.prepare("INSERT INTO users(username,password_hash) VALUES (?,'-')").run(name);
+    db.prepare("INSERT INTO sessions(token,user_id,expires_at) VALUES (?,?,datetime('now','+1 day'))")
+      .run(hashSessionToken(tokens[i]),i+1);
+  }
+  const names=['a','b','c'].map(s=>s.repeat(32)+'.jpg');
+  for(const [i,name] of names.entries()){
+    db.prepare("INSERT INTO posts(user_id,status,image_path,created_at) VALUES (2,'published',?,datetime('now',?))")
+      .run(name,i===0?'-8 days':'-1 day');
+    fs.writeFileSync(path.join(uploads,name),'test');
+  }
+  db.exec(`INSERT INTO competitions VALUES(1,1,'invite','Lake','Hauki','length',1,2);
+    INSERT INTO competition_members VALUES(1,1),(1,2);
+    INSERT INTO competition_catches(competition,user,species,mm,created) VALUES
+      (1,2,'Hauki',910,1),(1,2,'Hauki',720,unixepoch()*1000);
+    INSERT INTO competition_photos(catch_id,jpeg) VALUES (1,x'0123'),(2,x'4567');`);
+  const child=spawn(process.execPath,['--import','./tests/fixtures/image-checks.mjs','server.js'],{
+    env:{...process.env,NODE_ENV:'test',PORT:String(port),ALLOWED_ORIGINS:base,CROSS_SITE_COOKIES:'0',
+      SERVE_FRONTEND:'1',ADMIN_USERNAMES:'TestKeeper,Outsider'},stdio:'ignore'
+  });
+  t.after(async()=>{
+    if(child.exitCode===null && child.signalCode===null){
+      const ended=new Promise(resolve=>child.once('exit',resolve));
+      child.kill('SIGTERM');
+      await ended;
+    }
+    db.close();
+    fs.rmSync(dataDir,{recursive:true,force:true});
+  });
+  const health=await waitForHealth(base,child);
+  assert.equal(health.photoRetentionDays,7);
+  const call=(user,url,method='GET',body)=>fetch(base+url,{method,
+    headers:{Cookie:'ff_session='+tokens[user-1],Origin:base,'Content-Type':'application/json'},
+    body:JSON.stringify(body)});
+  const pin=(user,url,pinned=true)=>call(user,url+'/pin','POST',{pinned,isAdmin:true});
+  const old=path.join(uploads,names[0]);
+  for(let i=0;i<50 && fs.existsSync(old);i++)await new Promise(r=>setTimeout(r,20));
+  assert.equal(fs.existsSync(old),false);
+  assert.equal((await fetch(base+'/uploads/'+names[0])).status,404);
+  assert.equal((await fetch(base+'/uploads/'+names[1])).status,200);
+  assert.equal(db.prepare('SELECT count(*) n FROM competition_photos').get().n,1);
+  const post='/api/posts/2', entry='/api/competitions/1/catches/2', pic=entry+'/photo';
+  for(const url of [post,pic]){
+    assert.equal((await pin(2,url)).status,403);
+    assert.equal((await pin(1,url)).status,200);
+    assert.equal((await pin(1,url,false)).status,200);
+    assert.equal((await pin(1,url)).status,200);
+    assert.equal((await call(2,url,'DELETE')).status,403);
+  }
+  assert.equal((await pin(3,pic)).status,404);
+  const list=async query=>(await (await call(1,'/api/posts'+query)).json()).posts;
+  const first=await list('?limit=1');
+  assert.equal(first[0].id,2);
+  assert.equal(first[0].canPin,true);
+  assert.equal(first[0].pinned,true);
+  assert.deepEqual((await list('?before=2&beforePinned=1')).map(p=>p.id),[3]);
+  db.exec('UPDATE posts SET photo_expires=1 WHERE id=2; UPDATE competition_photos SET photo_expires=1');
+  assert.equal((await call(1,pic)).status,200);
+  assert.equal((await call(2,entry,'DELETE')).status,409);
+  assert.equal((await call(1,pic,'DELETE')).status,200);
+  assert.equal((await call(1,pic)).status,404);
+  assert.equal(db.prepare('SELECT count(*) n FROM competition_catches').get().n,2);
+  assert.equal((await pin(1,post,false)).status,409);
+  assert.equal((await call(1,post,'DELETE')).status,200);
+  assert.equal(fs.existsSync(path.join(uploads,names[1])),false);
 });

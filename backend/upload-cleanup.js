@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { expirePhotos } from './photo-retention.js';
 import path from 'path';
 import { db } from './db.js';
 import { UPLOADS_DIR, safeImageName } from './paths.js';
@@ -73,13 +74,30 @@ let cleanupTimer = null;
 export function startUploadCleanupScheduler() {
   if (cleanupTimer) return cleanupTimer;
 
-  const run = () => runUploadCleanup().catch(error => {
-    logError('upload_cleanup_job_failed', { message: error.message });
-  });
+  let running = false;
+  const run = async () => {
+    if (running) return;
+    running = true;
+    try {
+      // A file is queued in the same transaction that retires its feed entry.
+      // A failed unlink is retried by the persistent cleanup queue.
+      let more;
+      do {
+        const {feed,contests} = expirePhotos(db);
+        if (feed || contests) logInfo('photos_expired', {feed,contests});
+        await runUploadCleanup();
+        more = feed === 100 || contests === 100;
+        if (more) await new Promise(resolve => setImmediate(resolve));
+      } while (more);
+    } catch (error) {
+      logError('upload_cleanup_job_failed', { message:error.message });
+    } finally {
+      running = false;
+    }
+  };
 
-  const initial = setTimeout(run, 15_000);
-  initial.unref?.();
-  cleanupTimer = setInterval(run, 6 * 60 * 60 * 1000);
+  void run();
+  cleanupTimer = setInterval(run, 60000);
   cleanupTimer.unref?.();
   return cleanupTimer;
 }

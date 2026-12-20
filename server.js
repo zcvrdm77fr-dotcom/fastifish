@@ -51,7 +51,7 @@ app.get('/api/health', (req, res) => {
     database = false;
   }
   const backup = getBackupStatus();
-  const ok = database && postMetadata && schemaVersion >= 8;
+  const ok = database && postMetadata && schemaVersion >= 9;
   res.status(ok ? 200 : 503).json({
     ok,
     database,
@@ -62,6 +62,7 @@ app.get('/api/health', (req, res) => {
     backup: { running: backup.running, lastSuccessAt: backup.lastSuccessAt, failed: !!backup.lastError },
     competitions: schemaVersion >= 7,
     competitionPhotos: schemaVersion >= 8,
+    photoRetentionDays: schemaVersion >= 9 ? 7 : null,
     feed: true,
     profiles: true,
     insights: true,
@@ -86,7 +87,7 @@ app.use('/api/insights', insightsRouter);
 app.use('/api/depth', depthRouter);
 app.use('/api', apiNotFound);
 
-const publishedImage = db.prepare("SELECT 1 FROM posts WHERE image_path = ? AND status = 'published' LIMIT 1");
+const publishedImage = db.prepare("SELECT 1 FROM visible_posts WHERE image_path = ? LIMIT 1");
 app.get('/uploads/:name', (req, res) => {
   const name = safeImageName(req.params.name);
   if (!name || !publishedImage.get(name)) return res.status(404).end();

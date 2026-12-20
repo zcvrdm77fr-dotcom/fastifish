@@ -83,11 +83,19 @@ export function competitionStore(db, clock = Date.now) {
     const people = all(`SELECT u.id,u.username FROM competition_members m JOIN users u
       ON m.user=u.id WHERE m.competition=? ORDER BY u.username COLLATE NOCASE`,id);
     const score = scoreOrder(c.metric);
-    const catches = all(`SELECT k.id,k.user,k.species,k.mm,k.grams,k.created,p.image_path AS image,
-      EXISTS(SELECT 1 FROM competition_photos f WHERE f.catch_id=k.id) AS hasPhoto
+    const now = clock();
+    // A feed photo can expire without removing the score it documented.
+    const catches = all(`SELECT k.id,k.user,k.species,k.mm,k.grams,k.created,
+      CASE WHEN p.status='published' AND (p.photo_pinned=1 OR p.photo_expires IS NULL OR p.photo_expires>?)
+        THEN p.image_path END AS image,
+      f.catch_id IS NOT NULL AS hasPhoto,
+      COALESCE(f.photo_pinned,p.photo_pinned,0) AS photoPinned,
+      COALESCE(f.photo_expires,p.photo_expires) AS photoExpires
       FROM competition_catches k LEFT JOIN posts p ON p.id=k.post
-      WHERE k.competition=? AND (k.post IS NULL OR p.status='published')
-      ORDER BY k.${score} DESC, k.id ASC`,id);
+      LEFT JOIN competition_photos f ON f.catch_id=k.id
+        AND (f.photo_pinned=1 OR f.photo_expires IS NULL OR f.photo_expires>?)
+      WHERE k.competition=? AND (k.post IS NULL OR p.status IN ('published','expired'))
+      ORDER BY k.${score} DESC, k.id ASC`,now,now,id);
     const players = people.map(p => {
       const entries = catches.filter(item => item.user === p.id);
       return { ...p, best:entries[0] || null, count:entries.length };
@@ -105,20 +113,45 @@ export function competitionStore(db, clock = Date.now) {
     check(c.ends > clock(),closed,409);
     return all(`SELECT id,species,weight_g/1000.0 AS kg,length_cm AS cm,image_path AS image
       FROM posts WHERE user_id=? AND status='published' AND species IS NOT NULL
+      AND (photo_pinned=1 OR photo_expires IS NULL OR photo_expires>?)
       AND unixepoch(created_at)*1000 >= ? AND unixepoch(created_at)*1000 < ?
       AND (?='' OR species=?) AND ${c.metric === 'length' ? 'length_cm' : 'weight_g'} > 0
       AND NOT EXISTS (SELECT 1 FROM competition_catches WHERE competition=? AND post=posts.id)
       AND (? IS NULL OR id=?) ORDER BY id DESC LIMIT 50`,
-      uid,c.created,c.ends,c.species,c.species,id,postId ?? null,postId ?? null);
+      uid,clock(),c.created,c.ends,c.species,c.species,id,postId ?? null,postId ?? null);
   }
   function getPhoto(uid,id,entry) {
     member(uid,id);
     check(validId(entry),'Kuvaa ei löytynyt.',404);
     const item = one(`SELECT f.jpeg FROM competition_photos f
       JOIN competition_catches k ON f.catch_id=k.id
-      WHERE k.competition=? AND k.id=?`,id,entry);
+      WHERE k.competition=? AND k.id=?
+        AND (f.photo_pinned=1 OR f.photo_expires IS NULL OR f.photo_expires>?)`,id,entry,clock());
     check(item,'Kuvaa ei löytynyt.',404);
     return item.jpeg;
+  }
+  function managePhoto(uid,id,entry,isAdmin,pinned) {
+    check(isAdmin,'Vain ylläpitäjä voi hallita kisakuvia.',403);
+    member(uid,id);
+    check(validId(entry),'Tarkista saalis.');
+    const image = one(`SELECT f.photo_expires,f.photo_pinned FROM competition_photos f
+      JOIN competition_catches k ON f.catch_id=k.id WHERE k.competition=? AND k.id=?`,id,entry);
+    const expired = image && image.photo_expires!==null && image.photo_expires<=clock();
+    check(image && (!expired || image.photo_pinned),'Kuvaa ei löytynyt.',404);
+    if (pinned === null) {
+      run('DELETE FROM competition_photos WHERE catch_id=?', entry);
+      return {removed:true};
+    }
+    check(typeof pinned==='boolean','Tarkista kiinnitys.');
+    check(!expired || pinned,'Viikko on kulunut. Valitse Poista kuva, jos haluat poistaa kuvan.',409);
+    run('UPDATE competition_photos SET photo_pinned=? WHERE catch_id=?',Number(pinned),entry);
+    return {pinned};
+  }
+  function guardPinned(id,uid=null,entry=null) {
+    const pinned = one(`SELECT 1 FROM competition_photos f JOIN competition_catches k ON k.id=f.catch_id
+      WHERE k.competition=? AND f.photo_pinned=1 AND (? IS NULL OR k.user=?) AND (? IS NULL OR k.id=?) LIMIT 1`,
+      id,uid,uid,entry,entry);
+    check(!pinned,'Saaliskuva on kiinnitetty. Ylläpitäjän pitää ensin vapauttaa tai poistaa kuva.',409);
   }
   function validateEntry(uid,id,body) {
     const c = member(uid,id);
@@ -149,11 +182,13 @@ export function competitionStore(db, clock = Date.now) {
   function remove(uid,id,entry) {
     const c = member(uid,id);
     check(validId(entry),'Tarkista saalis.');
+    guardPinned(id,null,entry);
     check(run(`DELETE FROM competition_catches WHERE competition=? AND id=? AND (user=? OR ?=?)`,
       id,entry,uid,c.owner,uid).changes, 'Saalista ei voi poistaa.',403);
   }
   function leave(uid,id) {
     check(member(uid,id).owner !== uid,'Järjestäjä voi poistaa koko kisan.',409);
+    guardPinned(id,uid);
     run('DELETE FROM competition_members WHERE competition=? AND user=?',id,uid);
   }
   function rotate(uid,id) {
@@ -162,7 +197,8 @@ export function competitionStore(db, clock = Date.now) {
   }
   function destroy(uid,id) {
     member(uid,id,true);
+    guardPinned(id);
     run('DELETE FROM competitions WHERE id=?',id);
   }
-  return { list, create, preview, join, board, eligible, validateEntry, record, getPhoto, remove, leave, rotate, destroy };
+  return { list, create, preview, join, board, eligible, validateEntry, record, getPhoto, managePhoto, remove, leave, rotate, destroy };
 }

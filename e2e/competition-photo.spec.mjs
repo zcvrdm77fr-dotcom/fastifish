@@ -3,7 +3,7 @@ import sharp from 'sharp';
 
 test('contest lobby opens private photo entry, preview and results', async ({page}) => {
   const img = await sharp({create:{width:240,height:180,channels:3,background:'#16767b'}}).png().toBuffer();
-  const me={id:1,username:'Testi'};
+  const me={id:1,username:'Testi',isAdmin:true};
   const now=Date.now();
   const board={id:1,name:'Viluluodon kisa',metric:'length',species:'Hauki',owner:1,me:1,
     created:now-5000,now,ends:now+3600000,players:[{...me,rank:null,count:0,best:null}],catches:[]};
@@ -13,10 +13,19 @@ test('contest lobby opens private photo entry, preview and results', async ({pag
     const req=r.request(),path=new URL(req.url()).pathname;
     if(path==='/api/auth/me')return r.fulfill({json:{user:me}});
     if(path==='/api/competitions')return r.fulfill({json:{items:[{...board,members:1}],species:['Hauki']}});
+    if(path==='/api/competitions/1/catches/5/photo/pin'){
+      board.catches[0].photoPinned=Number(req.postDataJSON().pinned);
+      return r.fulfill({json:{ok:true}});
+    }
+    if(path==='/api/competitions/1/catches/5/photo' && req.method()==='DELETE'){
+      board.catches[0].hasPhoto=0;
+      board.catches[0].photoPinned=0;
+      return r.fulfill({json:{removed:true}});
+    }
     if(path==='/api/competitions/1/catches/5/photo')return r.fulfill({body:img,contentType:'image/png'});
     if(path==='/api/competitions/1/catches' && req.method()==='POST'){
       sent=req.postDataBuffer().toString('latin1');
-      const best={id:5,user:1,species:'Hauki',mm:1034,grams:null,hasPhoto:1,created:now};
+      const best={id:5,user:1,species:'Hauki',mm:1034,grams:null,hasPhoto:1,created:now,photoExpires:now+604800000,photoPinned:0};
       board.players=[{...me,rank:1,count:1,best}];
       board.catches=[best];
       return r.fulfill({status:201,json:{id:5}});
@@ -42,8 +51,16 @@ test('contest lobby opens private photo entry, preview and results', async ({pag
   expect(sent).toContain('103.4');
   await page.getByRole('button',{name:/Avaa saaliskuva/}).click();
   await expect(page.locator('.zoom')).toHaveJSProperty('naturalWidth',240);
-  await page.getByRole('button',{name:'Sulje'}).click();
+  await expect(page.locator('.viewer .photo-expiry')).toContainText('Poistuu');
+  await page.getByRole('button',{name:'Kiinnitä'}).click();
+  await expect(page.locator('.record .photo-pin')).toContainText('Kiinnitetty');
   await page.getByRole('button',{name:'Saaliit (1)'}).click();
   await expect(page.locator('.catch .thumb')).toHaveJSProperty('naturalWidth',240);
   await expect(page.getByText('Kisakuva',{exact:false})).toBeVisible();
+  await expect(page.locator('.catch .photo-pin')).toBeVisible();
+  await page.getByRole('button',{name:/Avaa saaliskuva/}).click();
+  await page.getByRole('button',{name:'Poista kuva'}).click();
+  await page.getByRole('button',{name:'Poista kuva'}).click();
+  await expect(page.locator('.catch .thumb')).toHaveCount(0);
+  await expect(page.locator('.catch .value')).toContainText('103,4 cm');
 });
