@@ -4,7 +4,7 @@ import { requireAuth } from './auth.js';
 import { db } from './db.js';
 import { createRateLimiter } from './security.js';
 import { competitionStore, ContestError } from './competition-store.js';
-import { ALLOWED_SPECIES } from './species.js';
+import { ALLOWED_SPECIES, MAX_KG } from './species.js';
 
 const router = express.Router();
 const store = competitionStore(db);
@@ -23,7 +23,7 @@ function route(operation, status = 200) {
     }
   };
 }
-router.get('/', route(uid => ({ items:store.list(uid), species:[...ALLOWED_SPECIES] })));
+router.get('/', route(uid => ({ items:store.list(uid), maxKg:MAX_KG, species:[...ALLOWED_SPECIES] })));
 router.post('/', writeLimit, route((uid,_,body) => store.create(uid,body),201));
 // Kutsulinkissä avain on fragmentissa, ja palvelimelle se saapuu vain pyynnön rungossa.
 router.post('/preview', writeLimit, route((uid,_,b) => store.preview(uid,b.invite)));

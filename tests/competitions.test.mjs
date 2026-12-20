@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { MAX_KG } from '../backend/species.js';
 import { competitionStore } from '../backend/competition-store.js';
 
 test('private competitions share live rankings and respect ownership, time and feed moderation',async t=>{
@@ -59,6 +60,10 @@ test('private competitions share live rankings and respect ownership, time and f
   post.run('published',now/1000);
   assert.deepEqual(api.eligible(2,id).map(p=>p.id),[3]);
   rejects(()=>api.record(1,id,{post:3}),409);
+  db.exec('UPDATE posts SET weight_g=22001 WHERE id=3');
+  assert.equal(api.eligible(2,id).length,0);
+  rejects(()=>api.record(2,id,{post:3,kg:1}),409);
+  db.exec('UPDATE posts SET weight_g=22000 WHERE id=3');
   api.record(2,id,{post:3,cm:300});
   rejects(()=>api.record(2,id,{post:3}),409);
   assert.equal(api.board(1,id).players[0].best.mm,1120);
@@ -68,6 +73,11 @@ test('private competitions share live rankings and respect ownership, time and f
   assert.equal(db.prepare('SELECT count(*) n FROM competition_catches').get().n,3);
   const heavy=api.create(1,{...settings,metric:'weight',species:''}).id;
   api.join(2,api.board(1,heavy).invite);
+  assert.equal(Object.keys(MAX_KG).length,20);
+  for(const [species,kg] of Object.entries(MAX_KG)){
+    assert.equal(api.validateEntry(1,heavy,{species,kg}).grams,Math.round(kg*1000));
+    rejects(()=>api.record(1,heavy,{species,kg:kg+0.001}),400);
+  }
   api.record(1,heavy,{species:'Ahven',kg:0.99,cm:38});
   api.record(2,heavy,{species:'Kuha',kg:1.002,cm:36});
   assert.equal(api.board(1,heavy).players[0].id,2);

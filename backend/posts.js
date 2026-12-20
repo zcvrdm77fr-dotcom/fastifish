@@ -1,4 +1,4 @@
-import { ALLOWED_SPECIES } from './species.js';
+import { ALLOWED_SPECIES, MAX_KG, weightError } from './species.js';
 import express from 'express';
 import multer from 'multer';
 import sharp from 'sharp';
@@ -122,7 +122,7 @@ router.get('/', (req, res) => {
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
   const before = parseInt(req.query.before, 10);
   const rows = selectPosts({ before, beforePinned:req.query.beforePinned === '1' ? 1 : 0, limit, myUserId: req.user && req.user.id });
-  res.json({ now: Date.now(), posts: rows.map(r => serializePost(r, req.user && req.user.id, req.user && req.user.isAdmin)) });
+  res.json({ maxKg: MAX_KG, now: Date.now(), posts: rows.map(r => serializePost(r, req.user && req.user.id, req.user && req.user.isAdmin)) });
 });
 
 router.post('/', requireAuth, uploadLimiter, reserveUpload, upload.single('image'), asyncHandler(async (req, res) => {
@@ -139,9 +139,8 @@ router.post('/', requireAuth, uploadLimiter, reserveUpload, upload.single('image
   const lure = optionalText(body.lure, 100);
 
   if (species && !ALLOWED_SPECIES.has(species)) return res.status(400).json({ error: 'Valitse kalalaji valikosta.' });
-  if (weightKg !== null && (!Number.isFinite(weightKg) || weightKg <= 0 || weightKg > 500)) {
-    return res.status(400).json({ error: 'Painon tulee olla 0,01–500 kg.' });
-  }
+  const invalidWeight = weightError(species,weightKg);
+  if (invalidWeight) return res.status(400).json({error:invalidWeight});
   if (lengthCm !== null && (!Number.isFinite(lengthCm) || lengthCm <= 0 || lengthCm > 500)) {
     return res.status(400).json({ error: 'Pituuden tulee olla 0,1–500 cm.' });
   }

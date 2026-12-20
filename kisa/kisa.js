@@ -48,7 +48,7 @@ const isInvite = key => /^[a-f0-9]{32}$/.test(key);
 const route = () => location.hash.slice(1);
 const validRoute = key => isInvite(key) || /^(?:[1-9]\d{0,14}|uusi|liity)$/.test(key);
 const login = key => `<a class="button" href="/saaliit/#kisa${validRoute(key)?'='+key:''}">Kirjaudu tai luo tili</a>`;
-let user=null, fish=[], contest=null, tab='board', epoch=0, offset=0, toastId, busy=false;
+let user=null, maxKg={}, fish=[], contest=null, tab='board', epoch=0, offset=0, toastId, busy=false;
 const now = () => Date.now()+offset;
 const active = c => c.ends > now();
 function remaining(c) {
@@ -224,6 +224,7 @@ async function load(){
     const result=await request();
     if(turn!==epoch)return;
     fish=result.species;
+    maxKg=result.maxKg||{};
     if(key && !isInvite(key) && /^\d+$/.test(key))return openContest(Number(key));
     home(result.items);
     if(isInvite(key)){
@@ -277,8 +278,8 @@ function addBox(c){
   openBox('Lisää saalis',`<p class="muted">${rules(c)}</p>
     <form id="add"><label for="sp">Kalalaji</label><select id="sp" name="species" required>${!c.species?'<option value="">Valitse laji</option>':''}${options(c)}</select>
     <div class="fields"><div><label for="cm">Pituus (cm)${length?' *':''}</label><input id="cm" name="cm" inputmode="decimal" maxlength="6" ${length?'required':''}></div>
-    <div><label for="kg">Paino (kg)${length?'':' *'}</label><input id="kg" name="kg" inputmode="decimal" maxlength="7" ${length?'':'required'}></div></div>
-    <p class="sub">Esim. 87,5 cm ja 4,25 kg. Kirjaa vain kisan aikana saatu kala.</p>
+    <div><label for="kg">Paino (kg)${length?'':' *'}</label><input id="kg" name="kg" aria-describedby="kg-limit" inputmode="decimal" maxlength="7" ${length?'':'required'}></div></div>
+    <p class="sub"><span id="kg-limit" aria-live="polite"></span> Kirjaa vain kisan aikana saatu kala.</p>
     <div class="picker">
       <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-describedby="photo-note">
       <label for="image" class="choose">${ico('camera')}<span id="choose-text">Lisää kuva</span> <small>(valinnainen)</small></label>
@@ -291,6 +292,12 @@ function addBox(c){
     <p class="sub">Kuva poistuu 7 vuorokauden kuluttua. Tulos säilyy. Ylläpidon kiinnittämä kuva säilyy, kunnes ylläpito poistaa sen.</p>
     <p id="upload-status" role="status" class="sub" hidden></p>
     <div class="stack"><button>Kirjaa saalis</button>${action('posts','Valitse Saalisvirrasta','camera','ghost')}</div></form>`);
+  function showLimit(){
+    const limit=maxKg[byId('sp').value];
+    byId('kg-limit').textContent=limit?'Paino enintään '+num(limit,3)+' kg.':'';
+  }
+  byId('sp').addEventListener('change',showLimit);
+  showLimit();
 }
 function updatePreview(){
   clearPreview();
@@ -373,11 +380,12 @@ content.addEventListener('submit',e=>{
       function parse(text,places){
         const val=text.trim().replace(',','.');
         if(!val)return null;
-        if(!/^\d+(\.\d+)?$/.test(val) || (val.split('.')[1]?.length||0)>places || +val<=0 || +val>500)
-          throw new Error('Anna mitta väliltä 0–500. Pituuteen voi merkitä yhden desimaalin ja painoon kolme.');
+        if(!/^\d+(\.\d+)?$/.test(val) || (val.split('.')[1]?.length||0)>places || +val<=0 || (places===1 && +val>500))
+          throw new Error('Anna pituus väliltä 0,1–500 cm ja paino gramman tarkkuudella kilogrammoina.');
         return Number(val);
       }
       const entry={species:data.species,cm:parse(data.cm,1),kg:parse(data.kg,3)};
+      if(entry.kg>maxKg[entry.species])throw new Error(byId('kg-limit').textContent);
       if (!data.image?.name) return saveEntry(contest,entry);
       const body=new FormData();
       for(const [key,val] of Object.entries(entry))if(val!==null)body.set(key,String(val));

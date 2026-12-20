@@ -3886,6 +3886,18 @@ if (nearbyToggleBtn) {
 }
 
 // --- Saalisfeedi: käyttäjätilit, kuvan lataus, feedin selaus -------------------------------
+let feedMaxKg = {};
+function updateFeedWeightLimit(){
+  const species = document.getElementById('feedPostSpecies')?.value;
+  const input = document.getElementById('feedPostWeight');
+  const hint = document.getElementById('feedWeightHint');
+  if (!input || !hint) return;
+  const limit = feedMaxKg[species];
+  if (limit) input.max = String(limit);
+  else input.removeAttribute('max');
+  hint.textContent = limit ? 'Enintään '+limit.toLocaleString('fi-FI')+' kg' :
+    species ? 'Enintään kolme desimaalia' : 'Valitse laji, jos ilmoitat painon.';
+}
 let feedUser = null;
 let feedAuthMode = 'login'; // 'login' | 'signup'
 let feedAuthExpanded = false;
@@ -4059,7 +4071,8 @@ function renderFeedAuth(){
           </div>
           <div class="feed-field">
             <label for="feedPostWeight">Paino (kg)</label>
-            <input type="number" id="feedPostWeight" inputmode="decimal" min="0.01" max="500" step="0.01">
+            <input type="number" id="feedPostWeight" inputmode="decimal" min="0.001" step="0.001" aria-describedby="feedWeightHint">
+            <small id="feedWeightHint" aria-live="polite"></small>
           </div>
           <div class="feed-field">
             <label for="feedPostLength">Pituus (cm)</label>
@@ -4084,6 +4097,8 @@ function renderFeedAuth(){
       <p class="feed-error" id="feedPostError" hidden></p>
       </div>
     `;
+    document.getElementById('feedPostSpecies').addEventListener('change',updateFeedWeightLimit);
+    updateFeedWeightLimit();
     const composerToggle = document.getElementById('feedComposerToggle');
     const composerForm = document.getElementById('feedComposerForm');
     composerToggle.addEventListener('click', () => {
@@ -4294,6 +4309,13 @@ async function handleFeedNewPost(){
     return;
   }
 
+  if (weightEl.validity.badInput || (weightEl.value && (!speciesEl.value || !weightEl.validity.valid))) {
+    errorEl.textContent = !speciesEl.value ? 'Valitse kalalaji, jos ilmoitat painon.' :
+      'Anna paino gramman tarkkuudella kilogrammoina. '+document.getElementById('feedWeightHint').textContent;
+    errorEl.hidden = false;
+    (speciesEl.value ? weightEl : speciesEl).focus();
+    return;
+  }
  const uploadFile = await prepareImageForUpload(file);
  const formData = new FormData();
  formData.append('image', uploadFile, uploadFile.name);
@@ -4315,6 +4337,7 @@ async function handleFeedNewPost(){
     fileInput.value = '';
     speciesEl.value = '';
     weightEl.value = '';
+    updateFeedWeightLimit();
     lengthEl.value = '';
     locationEl.value = '';
     shareLocationEl.checked = false;
@@ -4740,7 +4763,7 @@ function renderPostCard(post, index = 0){
     post.species ? { label: 'Kalalaji', value: post.species } : null,
     Number(post.weightKg) > 0 ? {
       label: 'Paino',
-      value: Number(post.weightKg).toLocaleString('fi-FI', { maximumFractionDigits: 2 }) + ' kg'
+      value: Number(post.weightKg).toLocaleString('fi-FI', { maximumFractionDigits: 3 }) + ' kg'
     } : null,
     Number(post.lengthCm) > 0 ? {
       label: 'Pituus',
@@ -4896,6 +4919,10 @@ async function loadFeed(reset){
   try {
     const qs = feedCursor ? `?before=${feedCursor.id}&beforePinned=${feedCursor.pinned ? 1 : 0}&limit=20` : '?limit=20';
     const data = await feedApi('/api/posts' + qs);
+    if (data.maxKg) {
+      feedMaxKg = data.maxKg;
+      updateFeedWeightLimit();
+    }
     if (Number.isFinite(data.now)) feedClockOffset=data.now-Date.now();
     const posts = data.posts || [];
     const knownIds = new Set(feedPosts.map(post => post.id));
