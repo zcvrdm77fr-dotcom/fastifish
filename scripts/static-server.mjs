@@ -14,10 +14,10 @@ const types = new Map([
   ['.txt', 'text/plain; charset=utf-8'],
   ['.svg', 'image/svg+xml'],
   ['.png', 'image/png'],
+  ['.webp', 'image/webp'],
   ['.jpg', 'image/jpeg'],
   ['.jpeg', 'image/jpeg'],
-  ['.ico', 'image/x-icon'],
-  ['.webp', 'image/webp']
+  ['.ico', 'image/x-icon']
 ]);
 
 const server = http.createServer((req, res) => {

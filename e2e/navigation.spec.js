@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }, testInfo) => {
 
 test('primary navigation and fishing score copy stay consistent', async ({ page }, testInfo) => {
   await page.goto('/');
+  await expect(page.locator('.home-actions > *')).toHaveCount(4);
+  await page.locator('[data-page="kelimittari"]:visible').click();
   await expect(page.getByRole('heading', { name: 'Kalakeli nyt', exact: true })).toBeVisible();
   await expect(page.getByText('7 vuorokauden kalakeliennuste', { exact: true })).toBeVisible();
   await expect(page.getByText('7 vuorokauden syöntiennuste', { exact: true })).toHaveCount(0);
@@ -21,14 +23,15 @@ test('primary navigation and fishing score copy stay consistent', async ({ page 
   await catches.click();
   await expect(page.locator('#feedi')).toHaveClass(/active/);
 
-  const guides = page.locator(`${navSelector}[data-page="oppaat"]`);
+  await page.locator(mobile ? '.ff-mobile-more-trigger' : '.ff-more-btn').click();
+  const guides = page.locator('[data-page="oppaat"]:visible');
   await expect(guides).toBeVisible();
   await guides.click();
   await expect(page.locator('#oppaat')).toHaveClass(/active/);
 });
 
 test('clearing a place search restores the original options once', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#keli');
   const search = page.locator('#locationSearch');
   const options = page.locator('#locationSelect option');
   const original = await options.count();
@@ -65,7 +68,7 @@ test('unknown routes render the custom 404 with a real 404 status', async ({ pag
   const response = await page.goto('/sivua-ei-ole');
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Sivua ei löytynyt' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Avaa kalakelimittari' })).toHaveAttribute('href', '/');
+  await expect(page.getByRole('link', { name: 'Avaa kalakelimittari' })).toHaveAttribute('href', '/#keli');
 });
 
 test('public catches and the sign-in link stay on FastFishing', async ({ page, baseURL }, testInfo) => {
@@ -96,5 +99,5 @@ test('public catches and the sign-in link stay on FastFishing', async ({ page, b
   await page.reload();
   await expect(page.locator('#feedi')).toBeVisible();
   await page.goBack();
-  await expect(page.locator('#kelimittari')).toBeVisible();
+  await expect(page.locator('#alku')).toBeVisible();
 });

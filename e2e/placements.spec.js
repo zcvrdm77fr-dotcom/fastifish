@@ -62,7 +62,7 @@ test('guide banner accepts a responsive creative and loads once between chapters
 
 test('forecast banner stays out of the map and survives language and tab changes', async ({ page, baseURL }, testInfo) => {
   await simulate({ page, baseURL });
-  await page.goto(site);
+  await page.goto(site + '/#keli');
   const nav = testInfo.project.name.includes('mobile') ? '.mobile-nav-item' : '#navTabs .tab-btn';
   const area = page.locator('#kelimittari [data-ff-placement="forecast"]');
   await area.scrollIntoViewIfNeeded();
@@ -142,7 +142,7 @@ test('an unfilled ice forecast ad collapses below the weather', async ({ page, b
 test('forecast requests its ad on arrival and keeps nearby spots collapsed', async ({ page, baseURL }) => {
   await simulate({ page, baseURL });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(site);
+  await page.goto(site + '/#keli');
   await expect(page.locator('#nearbySection')).toBeHidden();
   await expect(page.locator('#kelimittari ins')).toHaveAttribute('data-ad-status', 'filled');
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -158,4 +158,20 @@ test('direct catch feed opens without requesting a hidden forecast ad', async ({
   await expect(page.locator('#feedi')).toBeVisible();
   await expect(page.locator('#kelimittari ins')).toHaveCount(0);
   expect(await page.evaluate(() => window.requests)).toBe(0);
+});
+
+test('a late layout requests the slot once and respects display filtering', async ({page, baseURL}) => {
+  await simulate({page, baseURL});
+  await page.goto(site + '/#saaliit');
+  const area = page.locator('[data-ff-placement]');
+  await area.evaluate(el => { el.style.width = '200px'; });
+  await page.locator('#kelimittari').evaluate(() => window.showPage('kelimittari'));
+  await area.scrollIntoViewIfNeeded();
+  await expect(area.locator('ins')).toHaveCount(0);
+  await area.evaluate(el => { el.style.width = '100%'; });
+  const unit = area.locator('ins');
+  await expect(unit).toHaveAttribute('data-ad-status', 'filled');
+  await unit.evaluate(el => { el.style.display = 'none'; });
+  await expect(area).toBeHidden();
+  expect(await page.evaluate(() => window.requests)).toBe(1);
 });

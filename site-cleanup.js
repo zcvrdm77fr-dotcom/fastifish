@@ -1,11 +1,11 @@
-const PRIMARY_PAGES = ['kelimittari', 'merikartta', 'feedi', 'oppaat'];
+const PRIMARY_PAGES = ['alku', 'kelimittari', 'merikartta', 'feedi'];
 const SECONDARY_GROUPS = [
-  { titleFi: 'Vieheet & kalat', titleEn: 'Lures & fish', pages: ['uistimet', 'kalalajit'], link: '/viehelabra.html' },
-  { titleFi: 'Muu tietopankki', titleEn: 'More resources', pages: ['varusteet', 'linkit'], link: '/kisa/' }
+  { titleFi: 'Vieheet & kalat', titleEn: 'Lures & fish', pages: ['uistimet', 'kalalajit'], links: ['/viehelabra.html'] },
+  { titleFi: 'Muu tietopankki', titleEn: 'More resources', pages: ['oppaat', 'varusteet', 'linkit'], links: ['/pilkki.html', '/kisa/'] }
 ];
 const PAGE_LABELS = {
-  fi: { kelimittari:'Kelimittari', merikartta:'Kartta', feedi:'Saaliit', oppaat:'Oppaat', uistimet:'Uistimet', kalalajit:'Kalalajit', varusteet:'Varusteet', linkit:'Linkit', more:'Lisää' },
-  en: { kelimittari:'Bite Index', merikartta:'Map', feedi:'Catches', oppaat:'Guides', uistimet:'Lures', kalalajit:'Species', varusteet:'Gear', linkit:'Links', more:'More' }
+  fi: { alku:'Koti', kelimittari:'Keli', merikartta:'Kartta', feedi:'Saaliit', oppaat:'Oppaat', uistimet:'Uistimet', kalalajit:'Kalalajit', varusteet:'Varusteet', linkit:'Linkit', more:'Lisää' },
+  en: { alku:'Home', kelimittari:'Weather', merikartta:'Map', feedi:'Catches', oppaat:'Guides', uistimet:'Lures', kalalajit:'Species', varusteet:'Gear', linkit:'Links', more:'More' }
 };
 
 function currentLang() {
@@ -17,10 +17,6 @@ function relabelPrimaryButtons(nav) {
   nav.querySelectorAll('.tab-btn[data-page]').forEach(btn => {
     if (labels[btn.dataset.page]) btn.textContent = labels[btn.dataset.page];
   });
-  const cup = document.querySelector('.ff-cup-link span');
-  if (cup) cup.textContent = currentLang() === 'en' ? 'Fishing contest' : 'Kalakisa';
-  const mobileCup = document.querySelector('.ff-mobile-cup span');
-  if (mobileCup) mobileCup.textContent = currentLang() === 'en' ? 'Contest' : 'Kisa';
   const moreBtn = nav.querySelector('.ff-more-btn');
   if (moreBtn) moreBtn.textContent = labels.more;
   nav.querySelectorAll('.ff-more-title').forEach((title, index) => {
@@ -108,8 +104,8 @@ function mobileMoreSheet() {
       });
       grid.appendChild(button);
     });
-    if (group.link) {
-      const source = document.querySelector(`#navTabs a[href="${group.link}"]`);
+    for (const href of group.links) {
+      const source = document.querySelector(`#navTabs a[href="${href}"]`);
       if (source) {
         const link = source.cloneNode(true);
         link.className = 'ff-mobile-more-link';
@@ -149,21 +145,7 @@ function simplifyMobileNav() {
   if (!nav || nav.dataset.ffSimplified === '1') return;
   nav.dataset.ffSimplified = '1';
 
-  const keep = ['kelimittari', 'merikartta', 'feedi', 'oppaat'];
-  [...nav.querySelectorAll('.mobile-nav-item')].forEach(btn => {
-    if (!keep.includes(btn.dataset.page)) btn.remove();
-  });
-  keep.forEach(page => {
-    const btn = nav.querySelector(`.mobile-nav-item[data-page="${page}"]`);
-    if (btn) nav.appendChild(btn);
-  });
-
-  const shortcut = document.querySelector('.ff-cup-link')?.cloneNode(true);
-  if (shortcut) {
-    shortcut.className='mobile-nav-item ff-mobile-cup';
-    shortcut.querySelector('span').textContent=currentLang()==='en'?'Contest':'Kisa';
-    nav.querySelector('[data-page="feedi"]')?.after(shortcut);
-  }
+  PRIMARY_PAGES.forEach(page => nav.appendChild(nav.querySelector(`[data-page="${page}"]`)));
   const more = document.createElement('button');
   more.type = 'button';
   more.className = 'mobile-nav-item ff-mobile-more-trigger';
@@ -191,23 +173,7 @@ function cleanScoreCopy() {
   if (dailyTitle) dailyTitle.textContent = fi ? '7 vuorokauden kalakeliennuste' : '7-day fishing conditions';
   if (dailySub) dailySub.textContent = fi ? 'Valitse päivä nähdäksesi tuntikohtaiset kalakelipisteet' : 'Choose a day to see hourly fishing-condition scores';
 
-  const lead = document.querySelector('.hero-copy .lead');
-  if (lead) {
-    lead.textContent = fi
-      ? 'Yksi sivu, josta näet nopeasti kalakelin, parhaat kalastusajat ja millä vieheellä kannattaa aloittaa.'
-      : 'One place for fishing conditions, the best time windows and a practical lure to start with.';
-  }
 
-  const gauge = document.querySelector('#kelimittari .gauge-card');
-  if (gauge && !gauge.querySelector('.ff-score-explainer')) {
-    const note = document.createElement('p');
-    note.className = 'ff-score-explainer';
-    gauge.appendChild(note);
-  }
-  const note = gauge?.querySelector('.ff-score-explainer');
-  if (note) note.textContent = fi
-    ? 'Kalakelipiste · ei prosenttiluku eikä saalistodennäköisyys.'
-    : 'Fishing-condition score · not a percentage or catch probability.';
 }
 
 function refreshLanguageDependentUi() {

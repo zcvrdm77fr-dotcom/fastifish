@@ -225,3 +225,39 @@ dialog.viewer{width:min(980px,94%)}
 .photo-pin .glyph{width:15px;height:15px}
 .record .photo-pin,.record .photo-expiry{margin:-6px 0 12px}
 .viewer .photo-pin,.viewer .photo-expiry{margin:8px 0}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: var(--lake-bg);
+  --panel: var(--lake-surface);
+  --muted: var(--lake-muted);
+  --hot: var(--lake-leaf);
+  --sea: var(--lake-primary);
+}
+[data-theme="light"] body { background: var(--bg); }
+[data-theme="light"] :is(header, dialog, input, select, .record, .ghost) {
+  background: var(--panel);
+  border-color: var(--line);
+}
+[data-theme="light"] :is(.row.me, .pill, .event:hover, .choose, .icon:hover, .ghost:hover) {
+  background: var(--lake-soft);
+  color: var(--ink);
+}
+[data-theme="light"] :is(button:not([class]), button[class=""], .button:not(.ghost), button[type="submit"], #toast) {
+  color: var(--panel);
+  background: var(--sea);
+}
+[data-theme="light"] .danger, [data-theme="light"] #preview button { color: #842e24; background: #fae9e4; }
+
+.hero, .hero.mini { margin: 14px 0 20px; background: var(--panel); border-color: var(--line); }
+.hero::before, .record::before { display: none; }
+.hero .copy, .hero.mini .copy { max-width: none; padding: 16px; background: none; }
+.hero .copy h1 { font-size: clamp(1.55rem, 5vw, 2.2rem); margin: 0; line-height: 1.15; overflow-wrap: anywhere; }
+.hero .copy p { color: var(--muted); margin: 6px 0; }
+.hero .actions { margin-top: 14px; gap: 10px; flex-wrap: wrap; }
+.hero .actions > * { flex: 1 1 112px; min-height: 50px; padding-inline: 8px; }
+.my-result { background: var(--line); padding: 12px; border-radius: 12px; font-weight: 700; }
+[data-theme=light] .my-result { background: var(--lake-soft); }
+button.icon, .plain, .tab, .account { min-height: 44px; min-width: 44px; }
+.event, .event .pill { flex-wrap: wrap; overflow-wrap: anywhere; }
+#view > section + section { margin-top: 24px; }

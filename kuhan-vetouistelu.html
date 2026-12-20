@@ -104,8 +104,8 @@
 <style>
 :root{
   --ink:#17342f; --ink-soft:#45645e; --lake:#2f6f73; --lake-deep:#24585c;
-  --mist:#d9e8e4; --paper:#f4f0e5; --paper-bright:#fffdf7; --line:#c9d5cf;
-  --orange:#d5752c; --orange-dark:#ad571e; --link:#24585c;
+  --mist:#d9e8e4; --paper:#f4f0e5; --paper-bright:var(--lake-surface); --line:#c9d5cf;
+  --orange:var(--lake-leaf); --orange-dark:var(--lake-primary); --link:#24585c;
   --shadow-small:0 8px 24px rgba(23,52,47,.09); --radius:20px;
 }
 html[data-theme="dark"]{
@@ -189,6 +189,7 @@ html[data-theme="dark"] .theme-toggle-fab .icon-moon{display:none;}
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7506133239289138" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="/placements.css">
 <script defer src="/placements.js"></script>
+<link rel="stylesheet" href="/lake.css">
 </head>
 
 <body>
@@ -211,7 +212,7 @@ Kesäkuhan vetouistelu on syvyyspeliä. Kun järvi lämpiää, vesi jakautuu ker
 <span>Julkaistu <time datetime="2026-08-13">13.8.2026</time></span>
 <span>Päivitetty <time datetime="2026-09-02">2.9.2026</time></span>
 </div>
-<a class="button" href="/">← Palaa FastFishing-kelimittariin</a>
+<a class="button" href="/#keli">← Palaa FastFishing-kelimittariin</a>
 </div>
 </header>
 

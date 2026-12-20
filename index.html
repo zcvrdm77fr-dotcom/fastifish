@@ -186,21 +186,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <style>
 :root {
-  --ink: #17342f;
-  --ink-soft: #45645e;
-  --ink-fill: #17342f;
-  --lake: #2f6f73;
-  --lake-deep: #24585c;
-  --mist: #d9e8e4;
-  --paper: #f4f0e5;
-  --paper-bright: #fffdf7;
-  --line: #c9d5cf;
-  --orange: #d5752c;
-  --orange-dark: #ad571e;
-  --orange-darker: #8a4517;
-  --moss: #567647;
   --danger: #a94635;
-  --tan: #f3dfc6;
   --shadow: 0 18px 50px rgba(23, 52, 47, .12);
   --shadow-small: 0 8px 24px rgba(23, 52, 47, .09);
   --radius: 24px;
@@ -233,7 +219,7 @@ html[data-theme="dark"] .hero-result { background: rgba(22, 48, 44, .55); }
 html[data-theme="dark"] .day-card { background: rgba(20, 37, 34, .7); }
 html[data-theme="dark"] .day-card.active { background: rgba(20, 37, 34, .97); }
 html[data-theme="dark"] .species-btn { background: rgba(20, 37, 34, .7); }
-html[data-theme="dark"] .tip-card-now { background: linear-gradient(180deg, rgba(213, 117, 44, .12), transparent 55%), rgba(20, 37, 34, .9); }
+html[data-theme="dark"] .tip-card-now { background: linear-gradient(180deg, rgba(34, 99, 78, .12), transparent 55%), rgba(20, 37, 34, .9); }
 html[data-theme="dark"] .lure-pick-card { background: rgba(20, 37, 34, .85); }
 html[data-theme="dark"] .spot-water { background: rgba(20, 37, 34, .5); }
 html[data-theme="dark"] .refresh:hover { background: var(--lake); }
@@ -280,7 +266,7 @@ a { color: inherit; }
   top: 0;
   z-index: 20;
   border-bottom: 1px solid rgba(201, 213, 207, .8);
-  background: rgba(244, 240, 229, .88);
+  background: var(--paper);
   backdrop-filter: blur(16px);
 }
 .nav { min-height: 72px; display: flex; align-items: center; gap: 32px; }
@@ -318,10 +304,10 @@ h1, h2, h3, p { margin-top: 0; }
 h1 { max-width: 8ch; margin: 18px 0 20px; font-family: 'Fjalla One', sans-serif; font-size: clamp(4.2rem, 10vw, 7.6rem); font-weight: 400; line-height: .86; letter-spacing: -.025em; text-transform: uppercase; }
 .lead { max-width: 600px; margin-bottom: 30px; color: var(--ink-soft); font-size: clamp(1.08rem, 2vw, 1.28rem); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.intent-switch { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,253,247,.66); }
+.intent-switch { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-bright); }
 .intent-btn { border: 0; background: transparent; color: var(--ink-soft); padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: .85rem; cursor: pointer; transition: color .2s, background .2s; }
 .intent-btn:hover { color: var(--ink); }
-.intent-btn.active { color: #fffaf0; background: var(--orange-dark); }
+.intent-btn.active { color: var(--lake-surface); background: var(--orange-dark); }
 html[data-theme="dark"] .intent-switch { background: rgba(20, 37, 34, .66); }
 .btn[hidden], .mini-link[hidden] { display: none; }
 .btn, .mini-link {
@@ -333,16 +319,16 @@ html[data-theme="dark"] .intent-switch { background: rgba(20, 37, 34, .66); }
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--ink);
-  background: rgba(255,253,247,.66);
+  background: var(--paper-bright);
   font-weight: 700;
   text-decoration: none;
   transition: transform .2s, border-color .2s, background .2s, color .2s, box-shadow .2s;
 }
 .btn:hover, .mini-link:hover { transform: translateY(-2px); border-color: var(--lake); box-shadow: var(--shadow-small); }
-.btn.primary { border-color: var(--orange-dark); color: #fffaf0; background: var(--orange-dark); }
+.btn.primary { border-color: var(--orange-dark); color: var(--lake-surface); background: var(--orange-dark); }
 .btn.primary:hover { background: var(--orange-darker); border-color: var(--orange-darker); }
 
-.hero-panel { position: relative; padding: 28px; border: 1px solid var(--line); border-radius: 30px 30px 30px 8px; background: rgba(255,253,247,.82); box-shadow: var(--shadow); }
+.hero-panel { position: relative; padding: 28px; border: 1px solid var(--line); border-radius: 30px 30px 30px 8px; background: var(--paper-bright); box-shadow: var(--shadow); }
 .hero-panel::before { content: ""; position: absolute; inset: 12px; z-index: -1; border: 1px solid rgba(47,111,115,.14); border-radius: 22px; transform: rotate(2deg); }
 .panel-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; font-family: 'Fjalla One', sans-serif; font-size: 1.45rem; letter-spacing: .02em; }
 .pill, .tag { display: inline-flex; width: fit-content; padding: 6px 10px; border-radius: 999px; color: var(--lake-deep); background: var(--mist); font: 700 .68rem/1 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
@@ -398,17 +384,11 @@ main { padding-bottom: 70px; }
 .dashboard { display: grid; grid-template-columns: minmax(320px, .78fr) minmax(0, 1.22fr); gap: 22px; align-items: start; }
 .gauge-card, .content-card, .tip-card, .link-card, .fish-card, .grid > article {
   border: 1px solid var(--line);
-  background: rgba(255,253,247,.84);
+  background: var(--paper-bright);
   box-shadow: var(--shadow-small);
 }
 .gauge-card { position: relative; padding: 32px; border-radius: var(--radius) var(--radius) 8px var(--radius); text-align: center; }
-.gauge-outer { position: relative; max-width: 360px; margin: 0 auto; aspect-ratio: 1; }
-.gauge { position: relative; z-index: 2; width: 100%; height: 100%; filter: drop-shadow(0 10px 18px rgba(23,52,47,.08)); }
-.sweep { position: absolute; inset: 12%; border-radius: 50%; background: repeating-conic-gradient(from 225deg, rgba(47,111,115,.08) 0 1deg, transparent 1deg 10deg); mask: radial-gradient(circle, transparent 0 54%, #000 55% 100%); }
-.gauge-center { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
-.score-num { font-family: 'Fjalla One', sans-serif; font-size: clamp(4rem, 8vw, 6.5rem); line-height: .8; }
-.score-label { margin-top: 12px; color: var(--ink-soft); font: 700 .73rem/1 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
-.verdict { min-height: 52px; margin: -24px auto 0; color: var(--ink-soft); font-size: 1.05rem; }
+.verdict { min-height: 52px; margin: 14px auto 0; color: var(--ink-soft); font-size: 1.05rem; }
 .content-card { min-width: 0; padding: 26px; border-radius: 8px var(--radius) var(--radius) var(--radius); }
 .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
 .stat { min-width: 0; padding: 15px; border-radius: 14px; background: var(--mist); }
@@ -425,12 +405,12 @@ main { padding-bottom: 70px; }
 .daily-forecast-head h3 { font-family: 'Fjalla One', sans-serif; font-size: 1.18rem; font-weight: 400; letter-spacing: .01em; text-transform: uppercase; }
 .daily-forecast-head p { margin: 0; color: var(--ink-soft); font-size: .8rem; }
 .daily-forecast-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
-.day-card { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 12px 6px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,253,247,.7); cursor: pointer; text-align: center; transition: transform .15s, box-shadow .15s, border-color .15s, background .15s; }
+.day-card { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 12px 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper-bright); cursor: pointer; text-align: center; transition: transform .15s, box-shadow .15s, border-color .15s, background .15s; }
 .day-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-small); }
-.day-card.active { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange), var(--shadow-small); background: rgba(255,253,247,.97); }
+.day-card.active { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange), var(--shadow-small); background: var(--paper-bright); }
 .day-card .day-name { font: 700 .66rem/1 'JetBrains Mono', monospace; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
 .day-card .day-date { font-size: .72rem; color: var(--ink-soft); }
-.day-card .day-score { display: grid; place-items: center; width: 38px; height: 38px; margin: 2px 0; border-radius: 50%; color: #fffaf0; font: 700 1rem/1 'JetBrains Mono', monospace; }
+.day-card .day-score { display: grid; place-items: center; width: 38px; height: 38px; margin: 2px 0; border-radius: 50%; color: var(--lake-surface); font: 700 1rem/1 'JetBrains Mono', monospace; }
 .day-card .day-label { font-size: .64rem; font-weight: 700; }
 .day-card .day-best { font-size: .66rem; color: var(--ink-soft); line-height: 1.25; }
 .daily-forecast-hint { margin-top: 8px; color: var(--ink-soft); font-size: .74rem; }
@@ -439,7 +419,7 @@ main { padding-bottom: 70px; }
 .checkline { display: flex; align-items: center; gap: 10px; color: var(--ink-soft); }
 
 .species-tools { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 22px; }
-.species-btn { width: auto; padding: 9px 15px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: rgba(255,253,247,.7); font-weight: 700; cursor: pointer; }
+.species-btn { width: auto; padding: 9px 15px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: var(--paper-bright); font-weight: 700; cursor: pointer; }
 .species-btn:hover, .species-btn.active { border-color: var(--ink); color: #fff; background: var(--ink-fill); }
 .conditions-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
 .condition-chip { display: flex; flex-direction: column; gap: 2px; padding: 10px 16px; border-radius: 14px; background: var(--paper-bright); border: 1px solid var(--line); box-shadow: var(--shadow-small); min-width: 128px; }
@@ -451,14 +431,14 @@ main { padding-bottom: 70px; }
 .grid > article:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
 .grid h3, .fish-card h3 { margin: 13px 0 8px; font-family: 'Fjalla One', sans-serif; font-size: 1.55rem; font-weight: 400; letter-spacing: .01em; }
 .grid p { color: var(--ink-soft); }
-.tip-card-now { grid-column: span 12; position: relative; padding-top: 44px; border-color: var(--orange); background: linear-gradient(180deg, rgba(213,117,44,.08), transparent 55%), rgba(255,253,247,.9); box-shadow: 0 0 0 1px var(--orange), var(--shadow-small); }
+.tip-card-now { grid-column: span 12; position: relative; padding-top: 44px; border-color: var(--orange); background: linear-gradient(180deg, rgba(34, 99, 78,.08), transparent 55%), var(--paper-bright); box-shadow: 0 0 0 1px var(--orange), var(--shadow-small); }
 .tip-card-now .tag { background: var(--orange); color: #fff; }
-.now-badge { position: absolute; top: 16px; right: 16px; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; background: var(--ink-fill); color: #fffdf7; font: 700 .66rem/1 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
+.now-badge { position: absolute; top: 16px; right: 16px; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; background: var(--ink-fill); color: var(--lake-surface); font: 700 .66rem/1 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
 .lure-combo-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .lure-combo-time { color: var(--ink-soft); font-size: .92rem; }
 
 .lure-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 8px; }
-.lure-pick-card { display: flex; flex-direction: column; gap: 10px; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: rgba(255,253,247,.85); overflow: hidden; text-align: left; cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.lure-pick-card { display: flex; flex-direction: column; gap: 10px; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--paper-bright); overflow: hidden; text-align: left; cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s; }
 .lure-pick-card:hover, .lure-pick-card:focus-visible { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--orange); }
 .lure-pick-visual { width: 100%; aspect-ratio: 16/10; background: var(--mist); overflow: hidden; }
 .lure-pick-visual img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; display: block; }
@@ -582,7 +562,7 @@ main { padding-bottom: 70px; }
 .feed-expiry.is-pinned { font-weight:800; color:var(--lake-deep); }
 .feed-post-card:has(.is-pinned) { border-color:var(--lake); }
 .feed-post-header .feed-pin-btn { flex:none; margin-left:auto; background:var(--mist); color:var(--lake-deep); }
-.feed-post-header .feed-pin-btn[aria-pressed="true"] { background:#ffc276; color:#372206; }
+.feed-post-header .feed-pin-btn[aria-pressed="true"] { background:var(--lake-soft); color:#372206; }
 @media (max-width:390px){.feed-post-header {gap:8px;padding:12px}.feed-post-header .feed-pin-btn {gap:4px;padding-inline:7px}}
 .feed-post-avatar {
   flex: 0 0 auto; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%;
@@ -700,7 +680,7 @@ main { padding-bottom: 70px; }
 .nearby-section .section-head { grid-template-columns: 1fr; margin-bottom: 18px; padding-top: 8px; }
 .gear-promo-head { margin-top: 44px; }
 .gear-promo-disclosure { font: 700 .7rem/1 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); opacity: .75; }
-.gear-promo-card { border-color: rgba(213,117,44,.28); background: linear-gradient(180deg, rgba(213,117,44,.05), transparent 60%), var(--paper-bright); }
+.gear-promo-card { border-color: rgba(34, 99, 78,.28); background: linear-gradient(180deg, rgba(34, 99, 78,.05), transparent 60%), var(--paper-bright); }
 .nearby-map-wrap {
   position: relative;
   height: 380px;
@@ -775,7 +755,7 @@ main { padding-bottom: 70px; }
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 253, 247, .95);
+  background: var(--paper-bright);
   color: var(--ink);
   font-weight: 700;
   font-size: .8rem;
@@ -796,7 +776,7 @@ html[data-theme="dark"] .sea-chart-close-btn { background: rgba(20, 37, 34, .95)
   height: 24px;
   border-radius: 50%;
   border: 1px solid var(--line);
-  background: rgba(255, 253, 247, .9);
+  background: var(--paper-bright);
   color: var(--ink);
   font-size: .7rem;
   line-height: 1;
@@ -813,7 +793,7 @@ html[data-theme="dark"] .sea-panel-close { background: rgba(20, 37, 34, .9); }
   height: 34px;
   border-radius: 50%;
   border: 1px solid var(--line);
-  background: rgba(255, 253, 247, .96);
+  background: var(--paper-bright);
   color: var(--ink);
   font-size: 1rem;
   cursor: pointer;
@@ -847,7 +827,7 @@ html[data-theme="dark"] .sea-chart-reopen-badge { background: rgba(20, 37, 34, .
   max-width: 350px;
   padding: 32px 12px 12px;
   border-radius: 18px;
-  background: rgba(255, 253, 247, .96);
+  background: var(--paper-bright);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-small);
   backdrop-filter: blur(16px);
@@ -921,7 +901,7 @@ details[open] > .sea-layer-summary::after { content: '▴'; }
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: rgba(255,253,247,.97);
+  background: var(--paper-bright);
   box-shadow: var(--shadow);
   backdrop-filter: blur(14px);
 }
@@ -948,9 +928,9 @@ html[data-theme="dark"] .potential-results-panel { background: rgba(20,37,34,.97
 .sea-chart-bottom-left { position: absolute; bottom: 12px; left: 12px; z-index: 900; display: flex; flex-direction: column; gap: 6px; max-width: calc(100% - 24px); }
 .sea-chart-zoom-hint { position: static; margin: 0; padding: 6px 10px; border-radius: 10px; background: rgba(20,37,34,.85); color: #fff; font-size: .72rem; max-width: 240px; }
 .sea-chart-basemap { filter: saturate(1.5) hue-rotate(-8deg) brightness(0.97) contrast(1.05); }
-.sea-mark-dot { width: 10px; height: 10px; border-radius: 50%; background: #d5752c; border: 1.5px solid #fffdf7; box-shadow: 0 0 0 1px rgba(23,52,47,.5); }
+.sea-mark-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lake-leaf); border: 1.5px solid var(--lake-surface); box-shadow: 0 0 0 1px rgba(23,52,47,.5); }
 .sea-hazard-mark { width: 16px; height: 16px; position: relative; }
-.sea-hazard-mark::before, .sea-hazard-mark::after { content:""; position:absolute; top:50%; left:50%; width:18px; height:3px; background:#111; border-radius:2px; box-shadow: 0 0 0 1px #fffdf7; }
+.sea-hazard-mark::before, .sea-hazard-mark::after { content:""; position:absolute; top:50%; left:50%; width:18px; height:3px; background:#111; border-radius:2px; box-shadow: 0 0 0 1px var(--lake-surface); }
 .sea-hazard-mark::before { transform: translate(-50%,-50%) rotate(45deg); }
 .sea-hazard-mark::after { transform: translate(-50%,-50%) rotate(-45deg); }
 .potential-spot-marker {
@@ -958,7 +938,7 @@ html[data-theme="dark"] .potential-results-panel { background: rgba(20,37,34,.97
   place-items: center;
   width: 38px;
   height: 38px;
-  border: 3px solid #fffdf7;
+  border: 3px solid var(--lake-surface);
   border-radius: 50% 50% 50% 5px;
   transform: rotate(-45deg);
   color: #fff;
@@ -988,9 +968,9 @@ html[data-theme="dark"] .potential-results-panel { background: rgba(20,37,34,.97
 .sea-route-info { margin-top: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper-bright); }
 .sea-route-info h4 { margin: 0 0 8px; font-family: 'Fjalla One', sans-serif; font-size: 1.1rem; }
 .sea-route-info ul { margin: 8px 0 0; padding-left: 20px; color: var(--ink-soft); font-size: .88rem; }
-.sea-start-marker, .sea-end-marker { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid #fffdf7; box-shadow: 0 2px 6px rgba(0,0,0,.4); background: #c0392b; }
+.sea-start-marker, .sea-end-marker { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid var(--lake-surface); box-shadow: 0 2px 6px rgba(0,0,0,.4); background: #c0392b; }
 .sea-end-marker { background: #a92f1f; }
-.sea-me-dot { width: 18px; height: 18px; border-radius: 50%; background: #3fae4a; border: 3px solid #fffdf7; box-shadow: 0 0 0 4px rgba(63,174,74,.35), 0 2px 6px rgba(0,0,0,.35); }
+.sea-me-dot { width: 18px; height: 18px; border-radius: 50%; background: #3fae4a; border: 3px solid var(--lake-surface); box-shadow: 0 0 0 4px rgba(63,174,74,.35), 0 2px 6px rgba(0,0,0,.35); }
 .nearby-marker {
   display: grid;
   place-items: center;
@@ -1019,10 +999,10 @@ html[data-theme="dark"] .potential-results-panel { background: rgba(20,37,34,.97
 .leaflet-popup-content { margin: 12px 14px; }
 .spot-card { display: flex; flex-direction: column; gap: 10px; }
 .spot-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.spot-score { flex: 0 0 auto; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: #fffaf0; font: 700 1.05rem/1 'JetBrains Mono', monospace; }
+.spot-score { flex: 0 0 auto; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--lake-surface); font: 700 1.05rem/1 'JetBrains Mono', monospace; }
 .spot-dist { color: var(--ink-soft); font: 700 .74rem/1 'JetBrains Mono', monospace; letter-spacing: .04em; text-transform: uppercase; }
 .spot-card .btn { align-self: flex-start; padding: 9px 15px; min-height: 40px; font-size: .85rem; }
-.spot-water { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; background: rgba(255,253,247,.5); font-size: .82rem; color: var(--ink-soft); }
+.spot-water { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--paper-bright); font-size: .82rem; color: var(--ink-soft); }
 .spot-water strong { color: var(--ink); }
 .spot-water .wtype-tag { display: inline-flex; margin-bottom: 5px; }
 .spot-known { padding: 10px 12px; border-radius: 12px; background: var(--mist); font-size: .82rem; color: var(--ink); }
@@ -1033,7 +1013,7 @@ html[data-theme="dark"] .potential-results-panel { background: rgba(20,37,34,.97
 .spot-known-empty { background: transparent; border: 1px dashed var(--line); color: var(--ink-soft); }
 .spot-known-empty strong { color: var(--ink-soft); }
 .spot-known-empty p { margin: 6px 0 0; }
-.spot-structure { padding: 10px 12px; border-left: 3px solid var(--orange); border-radius: 8px; background: rgba(255,253,247,.5); font-size: .82rem; color: var(--ink-soft); }
+.spot-structure { padding: 10px 12px; border-left: 3px solid var(--orange); border-radius: 8px; background: var(--paper-bright); font-size: .82rem; color: var(--ink-soft); }
 .spot-structure strong { color: var(--orange-dark); }
 .spot-structure ul { margin: 6px 0 0; padding-left: 18px; }
 .spot-structure li { margin-bottom: 4px; }
@@ -1121,7 +1101,7 @@ footer { margin-top: 45px; padding: 36px 0 44px; border-top: 1px solid var(--lin
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: rgba(255, 253, 247, 0.5);
+  background: var(--paper-bright);
   color: var(--ink-soft);
   cursor: pointer;
   padding: 0;
@@ -1143,7 +1123,7 @@ html[data-theme="dark"] .theme-toggle-btn .icon-moon { display: none; }
   border: 1px solid var(--line);
   padding: 3px 6px;
   border-radius: 999px;
-  background: rgba(255, 253, 247, 0.5);
+  background: var(--paper-bright);
 }
 .lang-btn {
   border: 0;
@@ -1160,7 +1140,7 @@ html[data-theme="dark"] .theme-toggle-btn .icon-moon { display: none; }
   background: rgba(255, 255, 255, 0.4);
 }
 .lang-btn.active {
-  color: #fffaf0;
+  color: var(--lake-surface);
   background: var(--orange-dark);
 }
 .lang-sep {
@@ -1177,86 +1157,6 @@ html[data-theme="dark"] .theme-toggle-btn .icon-moon { display: none; }
   }
 }
 
-/* Consent banner styles */
-.consent-banner {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 11000;
-  background: rgba(23, 52, 47, 0.96);
-  color: #fffaf0;
-  border-top: 3px solid var(--orange);
-  backdrop-filter: blur(12px);
-  padding: 16px 24px;
-  box-shadow: 0 -8px 30px rgba(0,0,0,0.25);
-  transition: opacity .3s, transform .3s;
-}
-.consent-banner.hidden {
-  opacity: 0;
-  transform: translateY(100%);
-  pointer-events: none;
-}
-.consent-content {
-  max-width: 1180px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-.consent-text {
-  font-size: 0.84rem;
-  line-height: 1.5;
-  color: #c9d5cf;
-  margin: 0;
-}
-.consent-text a {
-  color: var(--orange);
-  text-decoration: underline;
-  font-weight: 600;
-}
-.consent-actions {
-  display: flex;
-  gap: 10px;
-  flex-shrink: 0;
-}
-.consent-btn {
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 8px 16px;
-  border-radius: 999px;
-  cursor: pointer;
-  border: 1px solid rgba(255,255,255,0.2);
-  background: transparent;
-  color: #fffaf0;
-  transition: transform .15s, background .2s, border-color .2s;
-}
-.consent-btn:hover {
-  transform: translateY(-1px);
-  background: rgba(255,255,255,0.1);
-  border-color: #fff;
-}
-.consent-btn.primary {
-  background: var(--orange-dark);
-  border-color: var(--orange-dark);
-}
-.consent-btn.primary:hover {
-  background: var(--orange-darker);
-  border-color: var(--orange-darker);
-}
-@media (max-width: 900px) {
-  .consent-content {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
-  }
-  .consent-actions {
-    justify-content: flex-end;
-  }
-}
-
-/* Device Selection Overlay styles */
 .device-overlay {
   position: fixed;
   inset: 0;
@@ -1325,7 +1225,7 @@ html[data-theme="dark"] .theme-toggle-btn .icon-moon { display: none; }
 .device-card-btn {
   border: 2px solid var(--line);
   border-radius: 16px;
-  background: rgba(255, 253, 247, 0.5);
+  background: var(--paper-bright);
   padding: 20px;
   text-align: left;
   cursor: pointer;
@@ -1382,7 +1282,7 @@ html[data-theme="dark"] .theme-toggle-btn .icon-moon { display: none; }
   left: 0;
   right: 0;
   z-index: 9999;
-  background: rgba(244, 240, 229, 0.95);
+  background: var(--paper);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
   height: 64px;
@@ -1441,11 +1341,6 @@ body.device-phone .hero {
   padding-block: 16px 12px !important;
   gap: 16px !important;
 }
-body.device-phone h1 {
-  font-size: 2.8rem !important;
-  margin: 6px 0 !important;
-  text-align: center;
-}
 body.device-phone .hero-copy {
   display: flex;
   flex-direction: column;
@@ -1500,16 +1395,10 @@ body.device-phone .gauge-card {
   padding: 16px 12px !important;
   border-radius: 16px !important;
 }
-body.device-phone .gauge-outer {
-  max-width: 240px !important;
-}
-body.device-phone .score-num {
-  font-size: 4rem !important;
-}
 body.device-phone .verdict {
   font-size: 0.95rem !important;
   min-height: auto !important;
-  margin-top: -12px !important;
+  margin-top: 12px !important;
   margin-bottom: 8px !important;
 }
 body.device-phone .strip {
@@ -1624,7 +1513,7 @@ body.device-phone .columns {
   gap: 12px !important;
 }
 </style>
-<link rel="stylesheet" href="/app-ui.css?v=4">
+<link rel="stylesheet" href="/app-ui.css?v=5">
 <!-- Saalisfeedin palvelimen osoite. Muokkaa feed-config.js:ää, älä tätä riviä. -->
 <link rel="stylesheet" href="/next-features.css">
 <link rel="stylesheet" href="/site-cleanup.css">
@@ -1632,6 +1521,7 @@ body.device-phone .columns {
 <link rel="stylesheet" href="/weather-share.css">
 <link rel="stylesheet" href="/placements.css">
 <script defer src="/placements.js"></script>
+<link rel="stylesheet" href="/lake.css">
 </head>
 <body>
 
@@ -1640,15 +1530,15 @@ body.device-phone .columns {
   <div class="shell nav">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 32 32" fill="none"><path d="M4 16c5.5-6.4 13.2-7.2 22-1-8.8 6.2-16.5 5.4-22 1Z" fill="#ffffff"/><path d="M24 15l4-4v10l-4-4" fill="#ffffff"/><circle cx="10.2" cy="15.2" r="1.8" fill="#d97725"/></svg>
+        <svg width="22" height="22" viewBox="0 0 32 32" fill="none"><path d="M4 16c5.5-6.4 13.2-7.2 22-1-8.8 6.2-16.5 5.4-22 1Z" fill="#ffffff"/><path d="M24 15l4-4v10l-4-4" fill="#ffffff"/><circle cx="10.2" cy="15.2" r="1.8" fill="#75c3a5"/></svg>
       </div>
-      <span>FastFishing</span>
+      <h1>FastFishing</h1>
     </div>
     <nav class="tabs" aria-label="Sivut" id="navTabs">
-      <button class="tab-btn active" data-page="kelimittari">Kelimittari</button>
+      <button class="tab-btn active" data-page="alku">Koti</button>
+      <button class="tab-btn" data-page="kelimittari">Keli</button>
       <button class="tab-btn" data-page="merikartta">Kartta</button>
       <button class="tab-btn" data-page="feedi">Saaliit</button>
-      <button class="tab-btn" data-page="oppaat">Oppaat</button>
       <div class="ff-more-wrap">
         <button type="button" class="tab-btn ff-more-btn" aria-haspopup="true" aria-expanded="false">Lisää</button>
         <div class="ff-more-menu" hidden>
@@ -1657,6 +1547,8 @@ body.device-phone .columns {
           <button class="tab-btn ff-more-item" data-page="kalalajit">Kalalajit</button>
           <a class="ff-more-item" href="/viehelabra.html">Viehelabra 3D</a>
           <div class="ff-more-title">Muu tietopankki</div>
+          <button class="tab-btn ff-more-item" data-page="oppaat">Oppaat</button>
+          <a class="ff-more-item" href="/pilkki.html">Pilkkitila</a>
           <a class="ff-more-item" href="/kisa/">Kalakisa</a>
           <button class="tab-btn ff-more-item" data-page="varusteet">Varusteet</button>
           <button class="tab-btn ff-more-item" data-page="linkit">Linkit</button>
@@ -1664,11 +1556,6 @@ body.device-phone .columns {
       </div>
     </nav>
     <div class="topbar-actions">
-      <a class="ff-cup-link" href="/kisa/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0V4ZM6 6H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-4 1h8"/></svg><span>Kalakisa</span></a>
-      <a class="ff-ice-link" href="/pilkki.html" id="iceModeLink">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9m0-9-15.6 9M9 5l3 3 3-3m-6 14 3-3 3 3"/></svg>
-        <span>Pilkkitila</span>
-      </a>
       <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="Vaihda tumma/vaalea tila" title="Tumma/vaalea tila">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
@@ -1682,7 +1569,7 @@ body.device-phone .columns {
   </div>
 </div>
 
-<header class="shell hero ff-home-controls">
+<header class="shell hero ff-home-controls hero-solo">
   <aside class="hero-panel" aria-label="Kalakelin valinnat">
     <div class="panel-title"><strong>Valitse paikka ja kohdekala</strong></div>
     <div class="controls">
@@ -1719,30 +1606,33 @@ body.device-phone .columns {
 </section>
 
 <main class="shell">
-  <section id="kelimittari" class="page active">
+  <section id="alku" class="page active" aria-label="Etusivu">
+    <div class="home-actions">
+      <button type="button" class="home-add" id="newCatch">
+        <img src="/jarvi.webp" width="1040" height="354" alt="Kalastaja järvellä" aria-hidden="true" fetchpriority="high">
+        <span><b aria-hidden="true">＋</b> Kirjaa saalis</span>
+      </button>
+      <button type="button" class="home-link" data-go="feedi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4 3 2 4-5 5 5"/></svg>
+        <span>Saalisvirta</span>
+      </button>
+      <a class="home-link" href="/pilkki.html" id="iceModeLink">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9m0-9-15.6 9M9 5l3 3 3-3m-6 14 3-3 3 3"/></svg>
+        <span>Pilkkitila</span>
+      </a>
+      <a class="home-link" href="/kisa/omat.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0V4ZM6 6H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-4 1h8"/></svg><span>Kisat</span></a>
+    </div>
+  </section>
+  <section id="kelimittari" class="page">
     <div class="section-head">
-      <h1>Kalakeli nyt</h1>
-      <p>Pisteet, sää ja päivän parhaat kalastusajat.</p>
+      <h2>Kalakeli nyt</h2>
+      <p>Avoveden sää ja päivän parhaat kalastusajat.</p>
     </div>
     <p id="ffSharedInvite" hidden></p>
     <div class="dashboard">
       <div class="forecast-overview">
         <section class="gauge-card">
-          <div class="gauge-outer">
-            <div class="sweep"></div>
-            <svg class="gauge" viewBox="0 0 300 300" aria-label="Kalakelipisteet">
-              <path id="track" d="" fill="none" stroke="#e8ecea" stroke-width="20" stroke-linecap="round"/>
-              <path id="arc" d="" fill="none" stroke="#6b9ca4" stroke-width="20" stroke-linecap="round"/>
-              <line id="needle" x1="150" y1="150" x2="150" y2="50" stroke="#23352e" stroke-width="6" stroke-linecap="round"/>
-              <circle cx="150" cy="150" r="10" fill="#23352e"/>
-            </svg>
-            <div class="gauge-center">
-              <div>
-                <div class="score-num" id="scoreNum">--</div>
-                <div class="score-label" id="scoreLabel">Ladataan</div>
-              </div>
-            </div>
-          </div>
+          <fishing-gauge id="biteGauge"></fishing-gauge>
           <p class="verdict" id="verdictText"></p>
           <button id="ffShareOpen" class="ff-share-trigger" type="button" aria-haspopup="dialog">Jaa kalakeli</button>
         </section>
@@ -2023,7 +1913,7 @@ body.device-phone .columns {
   <section id="merikartta" class="page">
     <div class="section-head sea-chart-compact-head">
       <h2>Kalastus- ja merikartta</h2>
-      <p>Avaa Suomen kalapaikat heti kartalle, suodata kohdekalan mukaan ja tarkista paras paikka ennen lähtöä.</p>
+      <p>Avoveden kalapaikat ja lajikohtaiset arviot.</p>
     </div>
     <div class="nearby-map-wrap sea-chart-full-wrap" id="seaChartWrap">
       <div id="seaChartMap"></div>
@@ -2133,7 +2023,7 @@ body.device-phone .columns {
             </div>
             <div class="potential-mini-legend" id="potentialMiniLegend" aria-label="Pisteiden selite">
               <span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ erittäin lupaava</span>
-              <span><i class="potential-legend-dot" style="background:#d5752c"></i> 70–84 hyvä</span>
+              <span><i class="potential-legend-dot" style="background:var(--lake-leaf)"></i> 70–84 hyvä</span>
               <span><i class="potential-legend-dot" style="background:#6e7772"></i> tutkittava</span>
               <span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> valkoinen kehä = keli mukana</span>
             </div>
@@ -2179,18 +2069,12 @@ body.device-phone .columns {
   </section>
 
   <section id="feedi" class="page">
-    <div class="section-head">
-      <h2>Saaliit</h2>
-      <a class="ff-cup-banner" href="/kisa/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0V4ZM6 6H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-4 1h8"/></svg><span><strong>Kalakisa kavereille</strong><small>Jaa kutsu ja kisaa porukan isoimmasta kalasta.</small></span><b aria-hidden="true">→</b></a>
-      <p>Kirjaudu sisään ja jaa saaliskuvasi muiden kalastajien nähtäväksi. Julkaise vain kuvia, joissa kala näkyy selvästi. Kuvat ja käyttäjänimet tarkistetaan automaattisesti ennen julkaisua. Kuvat poistuvat 7 vuorokaudessa, ellei ylläpito kiinnitä niitä.</p>
-    </div>
-    <div class="feed-toolbar" aria-label="Saalisfeedin haku ja suodatus">
-      <div class="feed-toolbar-title">
-        <span class="feed-toolbar-kicker">Yhteisö</span>
-        <strong>Saalisvirta</strong>
+    <div class="feed-toolbar">
+      <h2>Saalisvirta</h2>
+      <details id="feedFilters">
+        <summary>Haku ja viikkotiedot</summary>
         <span class="feed-visible-count" id="feedVisibleCount"></span>
-      </div>
-      <div class="feed-toolbar-controls">
+        <div class="feed-toolbar-controls">
         <input class="feed-search" id="feedSearchInput" type="search" aria-label="Hae saaliita">
         <select class="feed-filter" id="feedSpeciesFilter" aria-label="Suodata kalalajin mukaan">
           <option value="">Kaikki lajit</option>
@@ -2201,6 +2085,7 @@ body.device-phone .columns {
           <option>Karppi</option><option>Kiiski</option><option>Salakka</option><option>Muu kala</option>
         </select>
       </div>
+      </details>
     </div>
     <div class="content-card feed-auth-card" id="feedAuthCard"></div>
     <div class="feed-list" id="feedList"></div>
@@ -2247,7 +2132,8 @@ body.device-phone .columns {
   <p id="ffShareStatus" role="status"></p>
 </dialog>
 <script defer src="/feed-config.js?v=4"></script>
-<script defer src="/app.js?v=29"></script>
+<script defer src="/fishing-gauge.js"></script>
+<script defer src="/app.js?v=31"></script>
 <script type="module" src="/site-cleanup.js"></script>
 <script type="module" src="/adsense-quality.js"></script>
 <script type="module" src="/next-features.js"></script>

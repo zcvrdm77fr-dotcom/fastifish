@@ -29,7 +29,7 @@ export function fishingScoreBand(score, lang = 'fi') {
   if (value >= 72) return {
     id: 'very-good',
     text: english ? 'Very good' : 'Erittäin hyvä',
-    color: '#4f7d42'
+    color: '#356641'
   };
   if (value >= 56) return {
     id: 'good',
@@ -39,7 +39,7 @@ export function fishingScoreBand(score, lang = 'fi') {
   if (value >= 40) return {
     id: 'fair',
     text: english ? 'Fair' : 'Kohtalainen',
-    color: '#d97725'
+    color: '#326679'
   };
   return {
     id: 'poor',

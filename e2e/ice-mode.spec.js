@@ -82,10 +82,41 @@ test('winter forecast handles missing fields and unresolved towns while keeping 
   await page.getByRole('button', { name: 'Hae', exact: true }).click();
   await expect(page.getByText('Tampere', { exact: true })).toBeVisible();
   await expect(page.getByText('−6 °C', { exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Pilkkikeli' }).getByText('—', { exact: true })).toBeVisible();
+  await expect(page.locator('#ice-reason')).toContainText('eivät riitä');
+  await expect(page.locator('#ice-gauge')).toBeHidden();
+  await expect(page.locator('#ice-forecast').getByText('—', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: /Järvien jäätilanne/ })).toHaveAttribute('href', 'https://www.vesi.fi/jaatilanne/');
   await page.getByLabel('Paikkakunta').fill('tuntematon');
   await page.getByRole('button', { name: 'Hae', exact: true }).click();
   await expect(page.getByText(/Paikkakuntaa ei löytynyt/)).toBeVisible();
   await expect(page.getByText('−6 °C', { exact: true })).toBeHidden();
 });
+
+for (const width of [360, 390]) {
+  test(`Pilkkikeli päivittyy lajin mukaan (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const date = new Date();
+    const stamp = hours => new Date(+date + hours * 3600000).toISOString().slice(0, 19).replace(/[-:]/g, '');
+    const readings = { Temperature: -6, WindSpeedMS: 3, Pressure: 1003, TotalCloudCover: 45, Sunrise: stamp(-4), Sunset: stamp(4) };
+    await page.route('https://opendata.fmi.fi/wfs?**', route => route.fulfill({
+      contentType: 'application/xml',
+      body: `<root xmlns:f="http://xml.fmi.fi/schema/wfs/2.0" xmlns:g="http://www.opengis.net/gml/3.2">${
+        Object.entries(readings).map(([field, value]) => `<f:BsWfsElement><g:pos>61.5 23.8</g:pos>
+        <f:Time>${date.toISOString()}</f:Time><f:ParameterName>${field}</f:ParameterName>
+        <f:ParameterValue>${value}</f:ParameterValue></f:BsWfsElement>`).join('')
+      }</root>`
+    }));
+    await page.goto('/pilkki.html');
+    await page.fill('#ice-query', 'Tampere');
+    await page.click('#ice-search button');
+    const score = page.locator('#ice-gauge strong');
+    await expect(score).toHaveText(/^\d+$/);
+    const perch = await score.textContent();
+    await page.selectOption('#ice-target', 'burbot');
+    await expect(score).not.toHaveText(perch);
+    await expect(page.locator('#ice-factors')).toBeHidden();
+    await page.click('#ice-score-info summary');
+    await expect(page.locator('#ice-factors')).toContainText('hPa');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

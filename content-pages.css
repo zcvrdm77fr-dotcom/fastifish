@@ -1,13 +1,5 @@
+@import url("/lake.css");
 :root {
-  --ink: #17342f;
-  --ink-soft: #45645e;
-  --lake: #2f6f73;
-  --lake-deep: #24585c;
-  --mist: #d9e8e4;
-  --paper: #f4f0e5;
-  --paper-bright: #fffdf7;
-  --line: #c9d5cf;
-  --orange: #d5752c;
   --shadow: 0 8px 24px rgba(23, 52, 47, .09);
 }
 
@@ -35,13 +27,13 @@ body {
 }
 a { color: var(--lake-deep); }
 .shell { width: min(920px, 92%); margin: 0 auto; }
-.topbar { background: #17342f; color: #fff; }
+.topbar { background: var(--lake-pressed); color: #fff; }
 .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 64px; }
 .brand { color: #fff; text-decoration: none; font-weight: 800; letter-spacing: .02em; }
 .nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 14px; }
 .nav a { color: #d8ece8; text-decoration: none; font-size: .9rem; font-weight: 700; }
 .theme-toggle { border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; border-radius: 999px; padding: 7px 10px; cursor: pointer; }
-.hero { background: #24585c; color: #fff; padding: clamp(42px, 8vw, 76px) 0 52px; }
+.hero { background: var(--lake-primary); color: #fff; padding: clamp(42px, 8vw, 76px) 0 52px; }
 .crumb { color: #bfe3e0; font-size: .85rem; margin-bottom: 16px; }
 .crumb a { color: inherit; }
 .eyebrow { color: #f3c393; font: 700 .75rem/1 "JetBrains Mono", monospace; letter-spacing: .11em; text-transform: uppercase; }

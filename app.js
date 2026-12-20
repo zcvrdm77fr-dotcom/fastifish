@@ -363,7 +363,7 @@ const UI_TRANS = {
     nearby_status_failed: "Säätietojen haku epäonnistui.",
     nearby_status_ok: "Lähimmät kalapaikat kelitietoineen:",
     page_kelimittari_title: "Kalakeli nyt",
-    page_kelimittari_desc: "Pisteet, sää ja päivän parhaat kalastusajat.",
+    page_kelimittari_desc: "Avoveden sää ja päivän parhaat kalastusajat.",
     page_uistimet_title: "Uistimet ja vieheet",
     page_uistimet_desc: "Valitse kohdekala alta. Pääset omalle sivulle, jossa on vesivinkit sekä ihan oikeita uistinehdotuksia merkkeineen ja malleineen - ei vain väriä ja tyyppiä.",
     lure_rules_title: "Nyrkkisäännöt",
@@ -373,7 +373,7 @@ const UI_TRANS = {
     page_varusteet_title: "Varusteet ja taktiikat",
     page_varusteet_desc: "Pieni muistilista ennen kuin lähdet rannalle tai veneelle.",
     page_merikartta_title: "Kalastus- ja merikartta",
-    page_merikartta_desc: "Avaa Suomen kalapaikat heti kartalle, suodata kohdekalan mukaan ja tarkista paras paikka ennen lähtöä.",
+    page_merikartta_desc: "Avoveden kalapaikat ja lajikohtaiset arviot.",
     page_linkit_title: "Hyötylinkit",
     page_linkit_desc: "Ostohakuja, sääpalveluja ja virallisia linkkejä samassa nipussa.",
     label_pressure_delta: "Ilmanpaineen muutos (hPa/3h)",
@@ -457,7 +457,7 @@ const UI_TRANS = {
     nearby_status_failed: "Weather fetch failed.",
     nearby_status_ok: "Closest fishing spots with weather conditions:",
     page_kelimittari_title: "Fishing conditions",
-    page_kelimittari_desc: "Score, weather and the best times to fish.",
+    page_kelimittari_desc: "Open water weather and fishing times.",
     page_uistimet_title: "Lures and Baits",
     page_uistimet_desc: "Select a target fish below. You'll land on its own page with water-clarity tips plus real lure suggestions, brands and models included - not just color and type.",
     lure_rules_title: "Golden Rules",
@@ -467,7 +467,7 @@ const UI_TRANS = {
     page_varusteet_title: "Gear & Tactics",
     page_varusteet_desc: "A quick checklist before heading out to the shore or boat.",
     page_merikartta_title: "Fishing & Marine Map",
-    page_merikartta_desc: "Open fishing spots across Finland instantly, filter by target species, and compare the best options before heading out.",
+    page_merikartta_desc: "Open water fishing spots and species ratings.",
     page_linkit_title: "Useful Links",
     page_linkit_desc: "License searches, weather services, and official links in one bundle.",
     label_pressure_delta: "Barometric Change (hPa/3h)",
@@ -1208,11 +1208,25 @@ function renderConsentBanner() {
 }
 
 function openGooglePrivacyChoices() {
+  const button = document.getElementById('changeConsentBtn');
+  let status = document.getElementById('consentStatus');
+  if (!status) {
+    status = document.createElement('span');
+    status.id = 'consentStatus';
+    status.setAttribute('role','status');
+    button.after(status);
+  }
+  status.textContent = ' Avataan asetuksia…';
+  const unavailable = setTimeout(() => {
+    status.textContent = ' Googlen asetuksia ei saatu avattua. Tarkista selaimen sisältöestot ja yritä uudelleen.';
+  }, 4000);
   window.googlefc = window.googlefc || {};
   window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
   const showChoices = () => {
     if (typeof window.googlefc.showRevocationMessage !== 'function') return false;
     window.googlefc.showRevocationMessage();
+    clearTimeout(unavailable);
+    status.textContent = '';
     return true;
   };
   if (showChoices()) return;
@@ -1421,8 +1435,7 @@ function setLanguage(lang, saveToLocalStorage = true) {
   // Update consent banner language
   renderConsentBanner(lang);
   
-  // Trigger update
-  refresh();
+  if (document.querySelector('#kelimittari.active, #uistinDetail.active')) refresh();
 }
 
 // Bind language switching buttons
@@ -2739,9 +2752,9 @@ function dedupePotentialSpots(spots){
 
 function potentialSpotColor(score){
   if (score>=86) return '#2f6f73';
-  if (score>=72) return '#d5752c';
-  if (score>=60) return '#8a6b2f';
-  return '#6e7772';
+  if (score>=72) return '#22634e';
+  if (score>=60) return '#386375';
+  return '#4b6269';
 }
 
 function potentialRankScore(spot){
@@ -3183,8 +3196,8 @@ function updatePotentialSpotLanguage(){
   }
   const legend=document.getElementById('potentialMiniLegend');
   if (legend) legend.innerHTML=fi
-    ? '<span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ erittäin lupaava</span><span><i class="potential-legend-dot" style="background:#d5752c"></i> 70–84 hyvä</span><span><i class="potential-legend-dot" style="background:#6e7772"></i> tutkittava</span><span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> valkoinen kehä = keli mukana</span>'
-    : '<span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ very promising</span><span><i class="potential-legend-dot" style="background:#d5752c"></i> 70–84 good</span><span><i class="potential-legend-dot" style="background:#6e7772"></i> investigate</span><span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> white ring = live conditions</span>';
+    ? '<span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ erittäin lupaava</span><span><i class="potential-legend-dot" style="background:#22634e"></i> 70–84 hyvä</span><span><i class="potential-legend-dot" style="background:#4b6269"></i> tutkittava</span><span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> valkoinen kehä = keli mukana</span>'
+    : '<span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ very promising</span><span><i class="potential-legend-dot" style="background:#22634e"></i> 70–84 good</span><span><i class="potential-legend-dot" style="background:#4b6269"></i> investigate</span><span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> white ring = live conditions</span>';
   const resultsTitle=document.getElementById('potentialResultsTitle');
   const resultsClose=document.getElementById('potentialResultsClose');
   if (resultsTitle) resultsTitle.textContent=fi?'Parhaat paikat':'Top spots';
@@ -3818,14 +3831,14 @@ async function initGeoLocation(requestPermission = false){
   }
 }
 
-function showPage(id){
-  if (window.FASTFISH_ACCOUNT_URL) {
-    if (id === 'feedi' && location.hash !== '#saaliit') {
-      const previousTab = document.querySelector('.page.active')?.id || 'kelimittari';
-      history.replaceState({ ...history.state, tab: previousTab }, '');
-      history.pushState({ tab: 'feedi' }, '', '#saaliit');
-    } else if (id !== 'feedi' && location.hash === '#saaliit') {
-      history.pushState({ tab: id }, '', location.pathname + location.search);
+const routes = { alku: '', kelimittari: 'keli', feedi: 'saaliit' };
+
+function showPage(id, fromHistory = false, compose = false) {
+  if (!document.getElementById(id)?.classList.contains('page')) return;
+  if (!fromHistory && location.pathname !== '/saaliit') {
+    const hash = routes[id] ?? (id === 'uistinDetail' ? 'uistimet' : id);
+    if (location.hash.slice(1) !== hash || (!hash && location.search)) {
+      history.pushState({tab: id}, '', location.pathname + (hash ? '#' + hash : ''));
     }
   }
   const tabId = id === "uistinDetail" ? "uistimet" : id;
@@ -3857,12 +3870,11 @@ function showPage(id){
       );
     });
   }
-  if (id === 'feedi') {
-    initFeedPage();
-  }
+  if (id === 'kelimittari' && !shareLoading && !lastWeatherData) refresh();
+  if (id === 'feedi') initFeedPage(compose);
 
-  const page = document.getElementById(id);
-  if(page) page.scrollIntoView({block:"start"});
+  document.dispatchEvent(new Event('ff-view'));
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 document.querySelectorAll("[data-page]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();showPage(a.dataset.go)}));
@@ -4012,7 +4024,7 @@ function renderFeedAuth(){
     const link = document.createElement('a');
     link.className = 'btn primary';
     link.href = window.FASTFISH_ACCOUNT_URL;
-    link.textContent = currentLang === 'fi' ? 'Kirjaudu tai julkaise saalis' : 'Sign in or share a catch';
+    link.textContent = currentLang === 'fi' ? 'Lisää saalis · kirjaudu' : 'Sign in or share a catch';
     card.replaceChildren(link);
     return;
   }
@@ -4022,35 +4034,26 @@ function renderFeedAuth(){
       <div class="feed-user-bar">
         <div class="feed-composer-identity">
           <span class="feed-composer-avatar" aria-hidden="true">${escapeHtml(String(feedUser.username || '?').charAt(0).toUpperCase())}</span>
-          <span>Kirjautuneena: <strong>${escapeHtml(feedUser.username)}</strong></span>
+          <span><strong>${escapeHtml(feedUser.username)}</strong></span>
         </div>
         <button class="btn" type="button" id="feedLogoutBtn">Kirjaudu ulos</button>
       </div>
       <p class="feed-error" id="feedLogoutError" role="alert" hidden></p>
-      <div class="feed-composer-prompt">
-        <div class="feed-composer-copy">
-          <strong>Jaa uusi saalis</strong>
-          <span>Valitse saaliskuva, jossa kala näkyy selvästi. Saalistiedot ovat vapaaehtoisia.</span>
-        </div>
-        <button class="btn primary feed-composer-toggle" type="button" id="feedComposerToggle" aria-expanded="false">＋ Lisää julkaisu</button>
-      </div>
+      <button class="btn primary feed-composer-toggle" type="button" id="feedComposerToggle" aria-controls="feedComposerForm" aria-expanded="false">Lisää saalis</button>
       <div class="feed-composer-form" id="feedComposerForm" hidden>
-      <div class="feed-field">
-        <label for="feedPostCaption">Uusi saalis</label>
-        <textarea id="feedPostCaption" maxlength="280"></textarea>
-      </div>
       <div class="feed-field">
         <label for="feedPostImage">Kuva (JPEG/PNG/WebP, enintään 8 Mt)</label>
         <p class="feed-expiry">Kuva poistuu 7 vuorokauden kuluttua. Ylläpidon kiinnittämä kuva säilyy, kunnes ylläpito poistaa sen.</p>
-        <input type="file" id="feedPostImage" accept="image/*">
+        <input type="file" id="feedPostImage" required accept="image/*">
         <img id="feedPostPreview" class="feed-post-preview" alt="Saaliskuvan esikatselu">
       </div>
-      <details class="feed-catch-details" open>
-        <summary>
-          <span>Saalistiedot</span>
-          <span class="feed-catch-optional">Vapaaehtoiset</span>
-        </summary>
+      <details class="feed-catch-details">
+        <summary>Lisää tietoja</summary>
         <div class="feed-catch-grid">
+          <div class="feed-field feed-catch-wide">
+            <label for="feedPostCaption">Kuvaus</label>
+            <textarea id="feedPostCaption" maxlength="280"></textarea>
+          </div>
           <div class="feed-field feed-catch-wide">
             <label for="feedPostSpecies">Kalalaji</label>
             <select id="feedPostSpecies">
@@ -4105,8 +4108,8 @@ function renderFeedAuth(){
       const willOpen = composerForm.hidden;
       composerForm.hidden = !willOpen;
       composerToggle.setAttribute('aria-expanded', String(willOpen));
-      composerToggle.textContent = willOpen ? '− Sulje julkaisija' : '＋ Lisää julkaisu';
-      if (willOpen) document.getElementById('feedPostCaption').focus();
+      composerToggle.textContent = willOpen ? 'Sulje lomake' : 'Lisää saalis';
+      if (willOpen) document.getElementById('feedPostImage').focus();
     });
     document.getElementById('feedLogoutBtn').addEventListener('click', handleFeedLogout);
     document.getElementById('feedPostSubmitBtn').addEventListener('click', handleFeedNewPost);
@@ -4646,12 +4649,16 @@ function scheduleFeedExpiry() {
   }, Math.max(50, Math.min(604800000,next-feedNow()+20)));
 }
 
-function renderPostCard(post, index = 0){
+function renderPostCard(post){
   const card = document.createElement('article');
   card.className = 'feed-post-card';
 
   const header = document.createElement('header');
   header.className = 'feed-post-header';
+  const extra = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'Tiedot ja kommentit';
+  extra.append(summary);
 
   const avatar = document.createElement('span');
   avatar.className = 'feed-post-avatar';
@@ -4674,7 +4681,7 @@ function renderPostCard(post, index = 0){
     const status = document.createElement('span');
     status.className = 'feed-expiry' + (post.pinned ? ' is-pinned' : '');
     status.textContent = post.pinned ? 'Kiinnitetty' : 'Poistuu ' + feedDeadline(post.expiresAt);
-    meta.appendChild(status);
+    extra.append(status);
   }
   header.append(avatar, meta);
   if (post.canPin && (!post.pinned || post.expiresAt > feedNow())) {
@@ -4686,7 +4693,7 @@ function renderPostCard(post, index = 0){
     pin.append(document.createTextNode(post.pinned ? 'Vapauta' : 'Kiinnitä'));
     pin.title=post.pinned?'Palauta alkuperäinen määräaika':'Säilytä kuva ylläpidon poistoon asti';
     pin.addEventListener('click',()=>changeFeedPin(post,pin));
-    header.appendChild(pin);
+    extra.append(pin);
   }
   card.appendChild(header);
 
@@ -4699,7 +4706,7 @@ function renderPostCard(post, index = 0){
 
   const img = document.createElement('img');
   img.className = 'feed-post-image';
-  img.loading = index < 6 ? 'eager' : 'lazy';
+  img.loading = 'lazy';
   img.decoding = 'async';
   img.alt = 'Saaliskuva käyttäjältä ' + post.username;
 
@@ -4752,46 +4759,22 @@ function renderPostCard(post, index = 0){
   const body = document.createElement('div');
   body.className = 'feed-post-body';
 
-  if (post.caption) {
-    const p = document.createElement('p');
-    p.className = 'feed-post-caption';
-    p.textContent = post.caption;
-    body.appendChild(p);
+  const heading = document.createElement('h3');
+  const measures = [post.species || 'Saalis'];
+  if (post.weightKg > 0) measures.push(Number(post.weightKg).toLocaleString('fi-FI') + ' kg');
+  if (post.lengthCm > 0) measures.push(Number(post.lengthCm).toLocaleString('fi-FI') + ' cm');
+  heading.textContent = measures.join(' · ');
+  body.append(heading);
+  if (post.catchLocation) {
+    const place = document.createElement('div');
+    place.textContent = post.catchLocation;
+    body.append(place);
   }
-
-  const catchDetails = [
-    post.species ? { label: 'Kalalaji', value: post.species } : null,
-    Number(post.weightKg) > 0 ? {
-      label: 'Paino',
-      value: Number(post.weightKg).toLocaleString('fi-FI', { maximumFractionDigits: 3 }) + ' kg'
-    } : null,
-    Number(post.lengthCm) > 0 ? {
-      label: 'Pituus',
-      value: Number(post.lengthCm).toLocaleString('fi-FI', { maximumFractionDigits: 1 }) + ' cm'
-    } : null,
-    post.catchLocation ? { label: 'Saantipaikka', value: post.catchLocation, wide: true } : null,
-    post.lure ? { label: 'Viehe / syötti', value: post.lure, wide: true } : null
-  ].filter(Boolean);
-
-  if (catchDetails.length) {
-    const catchMeta = document.createElement('div');
-    catchMeta.className = 'feed-catch-meta';
-    catchDetails.forEach(detail => {
-      const item = document.createElement('div');
-      item.className = 'feed-catch-stat' + (detail.wide ? ' feed-catch-stat-wide' : '');
-
-      const label = document.createElement('span');
-      label.className = 'feed-catch-stat-label';
-      label.textContent = detail.label;
-
-      const value = document.createElement('span');
-      value.className = 'feed-catch-stat-value';
-      value.textContent = detail.value;
-
-      item.append(label, value);
-      catchMeta.appendChild(item);
-    });
-    body.appendChild(catchMeta);
+  for (const text of [post.caption, post.lure && 'Viehe tai syötti: ' + post.lure]) {
+    if (!text) continue;
+    const line = document.createElement('p');
+    line.textContent = text;
+    extra.append(line);
   }
 
   const actions = document.createElement('div');
@@ -4802,7 +4785,7 @@ function renderPostCard(post, index = 0){
   likeBtn.className = 'feed-action-btn feed-like-btn' + (post.likedByMe ? ' liked' : '');
   likeBtn.setAttribute('aria-label', 'Tykkää');
   likeBtn.innerHTML = feedHeartIcon() + '<span class="feed-like-count">' + (post.likeCount || 0) + '</span>';
-  body.appendChild(actions);
+  extra.append(actions);
   actions.appendChild(likeBtn);
 
   const commentsWrap = document.createElement('div');
@@ -4837,7 +4820,8 @@ function renderPostCard(post, index = 0){
     actions.appendChild(delBtn);
   }
 
-  body.appendChild(commentsWrap);
+  extra.append(commentsWrap);
+  body.append(extra);
   card.appendChild(body);
   return card;
 }
@@ -4868,8 +4852,7 @@ function renderFeedPosts(){
     return !query || feedSearchText(post).includes(query);
   });
 
-  listEl.innerHTML = '';
-  visible.forEach((post, index) => listEl.appendChild(renderPostCard(post, index)));
+  listEl.replaceChildren(...visible.map(renderPostCard));
   if (countEl) countEl.textContent = feedPosts.length
     ? visible.length + ' / ' + feedPosts.length + ' ladatusta julkaisusta'
     : '';
@@ -4950,9 +4933,18 @@ document.getElementById('feedLoadMoreBtn')?.addEventListener('click', () => load
 document.getElementById('feedSearchInput')?.addEventListener('input', renderFeedPosts);
 document.getElementById('feedSpeciesFilter')?.addEventListener('change', renderFeedPosts);
 
-async function initFeedPage(){
+document.getElementById('newCatch').addEventListener('click', () => showPage('feedi', false, true));
+
+async function initFeedPage(compose = false){
   await fetchFeedUser();
   renderFeedAuth();
+  if (compose && !feedApiOffline && document.querySelector('#feedi.active')) {
+    if (!feedUser && window.FASTFISH_ACCOUNT_URL) {
+      location.assign(window.FASTFISH_ACCOUNT_URL + '#uusi');
+      return;
+    }
+    document.querySelector('#feedComposerToggle, #feedAuthToggle')?.click();
+  }
   await loadFeed(true); // asettaa feedApiOffline:n jos palvelinta ei tavoiteta
 }
 
@@ -4991,26 +4983,13 @@ function calibrateCoreScore(rawScore){
 function scoreLabel(score){
   const english=currentLang!=='fi';
   if(score>=86) return {text:english?'Exceptional':'Poikkeuksellisen hyvä', color:'#426f33'};
-  if(score>=72) return {text:english?'Very good':'Erittäin hyvä', color:'#4f7d42'};
+  if(score>=72) return {text:english?'Very good':'Erittäin hyvä', color:'#356641'};
   if(score>=56) return {text:english?'Good':'Hyvä', color:'#2e656b'};
-  if(score>=40) return {text:english?'Fair':'Kohtalainen', color:'#d97725'};
+  if(score>=40) return {text:english?'Fair':'Kohtalainen', color:'#326679'};
   return {text:english?'Poor':'Heikko', color:'#a94635'};
 }
-function setGauge(score){
-  score=Math.max(0,Math.min(100,Math.round(score)));
-  const start=-135,end=135,total=end-start,R=120,cx=150,cy=150;
-  const polar=a=>{const r=(a-90)*Math.PI/180;return [cx+R*Math.cos(r),cy+R*Math.sin(r)]};
-  const arcPath=(a0,a1)=>{const [x0,y0]=polar(a0),[x1,y1]=polar(a1);return `M ${x0} ${y0} A ${R} ${R} 0 ${(a1-a0)>180?1:0} 1 ${x1} ${y1}`};
-  const angle=start+(score/100)*total;
-  document.getElementById("track").setAttribute("d",arcPath(start,end));
-  document.getElementById("arc").setAttribute("d",arcPath(start,angle));
-  document.getElementById("needle").setAttribute("transform",`rotate(${angle} 150 150)`);
-  const lbl=scoreLabel(score);
-  document.getElementById("scoreNum").textContent=score;
-  document.getElementById("scoreNum").style.color=lbl.color;
-  document.getElementById("scoreLabel").textContent=lbl.text;
-  document.getElementById("scoreLabel").style.color=lbl.color;
-  document.getElementById("arc").setAttribute("stroke",lbl.color);
+function setGauge(score, label = scoreLabel(score).text) {
+  document.getElementById('biteGauge').update?.(score, label);
 }
 function pressureTrendText(delta){
   if (currentLang === 'fi') {
@@ -5448,16 +5427,6 @@ function showManualFallback(){
   lastWeatherData=null;
   lastDailySummaries=null;
 }
-function updateHeroResult(info){
-  const box=document.getElementById("heroResult");
-  if(!box) return;
-  const lbl=scoreLabel(info.score);
-  document.getElementById("heroResultScore").textContent=Math.round(info.score);
-  document.getElementById("heroResultLabel").textContent=lbl.text;
-  document.getElementById("heroResultVerdict").textContent=verdictSentence(info);
-  document.getElementById("heroResultLink").textContent=currentLang==='fi'?"Katso koko keli ja parhaat ajat ↓":"See full bite index and best times ↓";
-  box.hidden=false;
-}
 async function refresh(){
   // Varmistetaan että käytetään oikeaa lokaatiota
   const locIndex = locSel.value;
@@ -5480,7 +5449,7 @@ async function refresh(){
 
   document.getElementById("stripHost").innerHTML=`<div class="stat"><div class="label">${loadLabel}</div><div class="value">${momentLabel}</div><div class="sub">${subLabel}</div></div>`;
   document.getElementById("manualForm").classList.remove("show");
-  document.getElementById("scoreLabel").textContent=loadLabel;
+  setGauge(null, loadLabel);
   try{
     const data=await fetchWeather(loc);
     if(requestId!==latestMeterRequest)return;
@@ -5502,19 +5471,15 @@ async function refresh(){
     sharedDayToOpen=null;
     renderDailyForecast(lastDailySummaries,selectedDayKey);
     renderFishInfo(species);
-    updateHeroResult(info);
     document.getElementById("updatedText").textContent=`${loc.name} · ${updatedLabel} ${new Date().toLocaleTimeString(currentLang === 'fi' ? "fi-FI" : "en-US",{hour:"2-digit",minute:"2-digit"})}`;
   }catch(e){
     if(requestId!==latestMeterRequest)return;
-    setGauge(0);
-    document.getElementById("scoreLabel").textContent=manualLabel;
+    setGauge(null, manualLabel);
     document.getElementById("verdictText").textContent=errorLabel;
     showManualFallback();
     lastInfo=computeScoreFromValues({delta:-1,wind:4,cloud:50,temp:14,isPrimeTime:false},species,loc);
     renderLures(species,lastInfo);
     renderFishInfo(species);
-    const heroResult = document.getElementById("heroResult");
-    if (heroResult) heroResult.hidden = true;
   } finally {
     if(requestId===latestMeterRequest){shareLoading=false;sharePanel?.update();}
   }
@@ -5534,7 +5499,6 @@ document.getElementById("mCalcBtn").addEventListener("click",()=>{
   renderStrip(info);
   lastInfo=info;
   renderLures(species,info);
-  updateHeroResult(info);
   const manualTitle = currentLang === 'fi' ? 'Käsin syötetty keli' : 'Manually entered weather';
   document.getElementById("updatedText").textContent=`${manualTitle} · ${new Date().toLocaleTimeString(currentLang === 'fi' ? "fi-FI" : "en-US",{hour:"2-digit",minute:"2-digit"})}`;
 });
@@ -5542,7 +5506,7 @@ function updateMobileNavLabels() {
   const translations = UI_TRANS[currentLang];
   document.querySelectorAll('.mobile-nav-item').forEach(button => {
     const label = button.querySelector('.m-nav-label');
-    const text = translations['tab_' + button.dataset.page];
+    const text = button.dataset.page === 'kelimittari' ? 'Keli' : translations['tab_' + button.dataset.page];
     if (label && text) label.textContent = text;
   });
 }
@@ -5554,29 +5518,18 @@ function applyDeviceView() {
     // Ensure sticky bottom nav is shown
     let bottomNav = document.getElementById("mobileBottomNav");
     if (!bottomNav) {
-      bottomNav = document.createElement("div");
+      bottomNav = document.createElement("nav");
+      bottomNav.setAttribute('aria-label', 'Päävalikko');
       bottomNav.id = "mobileBottomNav";
       bottomNav.className = "mobile-bottom-nav";
       bottomNav.innerHTML = `
-        <button class="mobile-nav-item active" data-page="kelimittari">
+        <button class="mobile-nav-item active" data-page="alku">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>
+          <span class="m-nav-label">Koti</span>
+        </button>
+        <button class="mobile-nav-item" data-page="kelimittari">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
           <span class="m-nav-label">Keli</span>
-        </button>
-        <button class="mobile-nav-item" data-page="uistimet">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 1-3 3 3 3 0 0 1-3-3v-4h6"></path><circle cx="6" cy="14" r="1"></circle></svg>
-          <span class="m-nav-label">Uistimet</span>
-        </button>
-        <button class="mobile-nav-item" data-page="kalalajit">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c4-5 11-5 15 0 2-1 4-1.5 5-1.5s-.5 2-1.5 4c1 1 1.5 3 1.5 5s-2.5 1-4.5 0c-4 4-11 4-15 0"></path><circle cx="15" cy="11" r="1" fill="currentColor"></circle></svg>
-          <span class="m-nav-label">Kalat</span>
-        </button>
-        <button class="mobile-nav-item" data-page="varusteet">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2" ry="2"></rect><path d="M16 8V5a3 3 0 0 0-6 0v3"></path></svg>
-          <span class="m-nav-label">Varusteet</span>
-        </button>
-        <button class="mobile-nav-item" data-page="oppaat">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-          <span class="m-nav-label">Oppaat</span>
         </button>
         <button class="mobile-nav-item" data-page="merikartta">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
@@ -5585,10 +5538,6 @@ function applyDeviceView() {
         <button class="mobile-nav-item" data-page="feedi">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="M21 15l-5-5L5 21"></path></svg>
           <span class="m-nav-label">Saaliit</span>
-        </button>
-        <button class="mobile-nav-item" data-page="linkit">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-          <span class="m-nav-label">Linkit</span>
         </button>
       `;
       document.body.appendChild(bottomNav);
@@ -5676,11 +5625,8 @@ function renderDeviceSelector() {
   });
 }
 
-setGauge(0);
+setGauge(null, 'Ladataan');
 setLanguage(currentLang, false);
-if (location.pathname === '/saaliit') {
-  showPage('feedi');
-}
 
 // Apply device views. Aiemmin tämä avasi koko sisällön peittävän valintaikkunan jokaisella
 // ensikäynnillä (myös hakukoneiden/AdSensen tarkistusroboteilla) - sisältö ei ollut lainkaan
@@ -5691,13 +5637,21 @@ if (!storage.getItem('device_view')) {
 }
 applyDeviceView();
 
-if (window.FASTFISH_ACCOUNT_URL) {
-  if (location.hash === '#saaliit') showPage('feedi');
-  window.addEventListener('hashchange', () => {
-    if (location.hash === '#saaliit') showPage('feedi');
-    else if (document.getElementById('feedi').classList.contains('active')) showPage(history.state?.tab || 'kelimittari');
-  });
+function openRoute() {
+  const hash = location.hash.slice(1);
+  const known = Object.keys(routes).find(key => routes[key] === hash);
+  const deepLink = document.getElementById(hash)?.closest('.page');
+  const id = hasSharedTrip && !hash ? 'kelimittari' : known || deepLink?.id || 'alku';
+  if (location.pathname === '/saaliit' || hash === 'uusi-saalis') {
+    if (hash === 'uusi-saalis') history.replaceState(null, '', '#saaliit');
+    showPage('feedi', true, hash === 'uusi-saalis');
+  } else {
+    showPage(id, true);
+    if (deepLink && deepLink.id !== hash) document.getElementById(hash).scrollIntoView();
+  }
 }
+openRoute();
+window.addEventListener('hashchange', openRoute);
 
 (function () {
   var root = document.documentElement;

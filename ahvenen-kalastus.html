@@ -104,8 +104,8 @@
 <style>
 :root{
   --ink:#17342f; --ink-soft:#45645e; --lake:#2f6f73; --lake-deep:#24585c;
-  --mist:#d9e8e4; --paper:#f4f0e5; --paper-bright:#fffdf7; --line:#c9d5cf;
-  --orange:#d5752c; --orange-dark:#ad571e; --link:#24585c;
+  --mist:#d9e8e4; --paper:#f4f0e5; --paper-bright:var(--lake-surface); --line:#c9d5cf;
+  --orange:var(--lake-leaf); --orange-dark:var(--lake-primary); --link:#24585c;
   --shadow-small:0 8px 24px rgba(23,52,47,.09); --radius:20px;
 }
 html[data-theme="dark"]{
@@ -135,7 +135,7 @@ article.card{background:var(--paper-bright);padding:clamp(24px,4vw,38px);margin:
 .tip{background:var(--mist);border-left:4px solid var(--lake);padding:16px 18px;margin:22px 0;border-radius:8px;}
 .tip strong{color:var(--lake-deep);}
 html[data-theme="dark"] .tip strong{color:#7fd6d6;}
-.warn{background:#f6e3d6;border-left:4px solid var(--orange-dark);padding:16px 18px;margin:22px 0;border-radius:8px;}
+.warn{background:var(--mist);border-left:4px solid var(--orange-dark);padding:16px 18px;margin:22px 0;border-radius:8px;}
 html[data-theme="dark"] .warn{background:#2a2019;}
 .warn strong{color:var(--orange-dark);}
 .note{border:1px dashed var(--line);padding:18px 20px;margin:24px 0;border-radius:12px;color:var(--ink-soft);font-size:.96rem;}
@@ -192,6 +192,7 @@ html[data-theme="dark"] .theme-toggle-fab .icon-moon{display:none;}
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7506133239289138" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="/placements.css">
 <script defer src="/placements.js"></script>
+<link rel="stylesheet" href="/lake.css">
 </head>
 
 <body>

@@ -1,7 +1,22 @@
-const CACHE_VERSION = 'v27';
+const CACHE_VERSION = 'v30';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
+// Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
+// palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
+const TILE_CACHE = 'fastfishing-osm-v1';
+const TILE_LIMIT = 160;
+let tileQueue = Promise.resolve();
+async function saveTile(request, response) {
+  const cache = await caches.open(TILE_CACHE);
+  await cache.put(request, response);
+  const keys = await cache.keys();
+  if (keys.length > TILE_LIMIT) {
+    await Promise.all(keys.slice(0, keys.length - TILE_LIMIT).map(key => cache.delete(key)));
+  }
+}
+
 const STATIC_ASSETS = [
   '/index.html',
+  '/jarvi.webp',
   '/404.html',
   '/app.js',
   '/weather-share.js',
@@ -10,9 +25,12 @@ const STATIC_ASSETS = [
   '/app-ui.css',
   '/pilkki.html',
   '/ice.css',
+  '/lake.css',
+  '/fishing-gauge.js',
   '/placements.css',
   '/placements.js',
   '/ice.js',
+  '/ice-score.js',
   '/ice-data.js',
   '/static-theme.js',
   '/vendor/leaflet/leaflet.css',
@@ -79,7 +97,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('fastfishing-') && key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('fastfishing-') && key !== CACHE_NAME && key !== TILE_CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -89,6 +107,19 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+  if (url.origin === 'https://tile.openstreetmap.org' && request.mode === 'cors'
+      && request.destination === 'image' && /^\/\d+\/\d+\/\d+\.png$/.test(url.pathname)) {
+    const network = fetch(request);
+    event.waitUntil(network.then(response => {
+      if (!cacheable(response) || !response.headers.get('content-type')?.startsWith('image/')) return;
+      const copy = response.clone();
+      tileQueue = tileQueue.then(() => saveTile(request, copy)).catch(() => {});
+      return tileQueue;
+    }).catch(() => {}));
+    event.respondWith(network.catch(async () =>
+      (await caches.match(request, { cacheName: TILE_CACHE })) || Response.error()));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
   if (/^\/(api|uploads|saaliit)(\/|$)/i.test(url.pathname)) return;
   if (url.search && !/^\?v=\d+$/.test(url.search)) return;

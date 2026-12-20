@@ -85,3 +85,14 @@ test('forecast and guide views share one placement loader per page', () => {
   }
   assert.match(index, /class="forecast-overview">\s*<section class="gauge-card">[^]*?<\/section>\s*<aside data-ff-placement="forecast" hidden><\/aside>\s*<\/div>/);
 });
+
+test('public competition and private entry points keep separate ad policies', () => {
+  const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const head = read('kisa/index.html').split('</head>')[0];
+  assert.match(head, publisherMeta);
+  assert.match(head, /aloitus\.js[^]*adsbygoogle\.js\?client=ca-pub-7506133239289138/);
+  assert.match(read('kisa/aloitus.js'), /gtag\('consent','default'/);
+  for (const path of ['kisa/omat.html','saaliit/index.html','404.html','tutka/index.html','fasti/index.html']) {
+    assert.doesNotMatch(read(path), /adsbygoogle\.js|data-ff-placement/);
+  }
+});
