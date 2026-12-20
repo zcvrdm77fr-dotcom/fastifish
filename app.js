@@ -4982,21 +4982,8 @@ function scoreLabel(score){
   if(score>=40) return {text:english?'Fair':'Kohtalainen', color:'#326679'};
   return {text:english?'Poor':'Heikko', color:'#a94635'};
 }
-function setGauge(score){
-  score=Math.max(0,Math.min(100,Math.round(score)));
-  const start=-135,end=135,total=end-start,R=120,cx=150,cy=150;
-  const polar=a=>{const r=(a-90)*Math.PI/180;return [cx+R*Math.cos(r),cy+R*Math.sin(r)]};
-  const arcPath=(a0,a1)=>{const [x0,y0]=polar(a0),[x1,y1]=polar(a1);return `M ${x0} ${y0} A ${R} ${R} 0 ${(a1-a0)>180?1:0} 1 ${x1} ${y1}`};
-  const angle=start+(score/100)*total;
-  document.getElementById("track").setAttribute("d",arcPath(start,end));
-  document.getElementById("arc").setAttribute("d",arcPath(start,angle));
-  document.getElementById("needle").setAttribute("transform",`rotate(${angle} 150 150)`);
-  const lbl=scoreLabel(score);
-  document.getElementById("scoreNum").textContent=score;
-  document.getElementById("scoreNum").style.color=lbl.color;
-  document.getElementById("scoreLabel").textContent=lbl.text;
-  document.getElementById("scoreLabel").style.color=lbl.color;
-  document.getElementById("arc").setAttribute("stroke",lbl.color);
+function setGauge(score, label = scoreLabel(score).text) {
+  document.getElementById('biteGauge').update(score, label);
 }
 function pressureTrendText(delta){
   if (currentLang === 'fi') {
@@ -5466,7 +5453,7 @@ async function refresh(){
 
   document.getElementById("stripHost").innerHTML=`<div class="stat"><div class="label">${loadLabel}</div><div class="value">${momentLabel}</div><div class="sub">${subLabel}</div></div>`;
   document.getElementById("manualForm").classList.remove("show");
-  document.getElementById("scoreLabel").textContent=loadLabel;
+  setGauge(null, loadLabel);
   try{
     const data=await fetchWeather(loc);
     if(requestId!==latestMeterRequest)return;
@@ -5492,8 +5479,7 @@ async function refresh(){
     document.getElementById("updatedText").textContent=`${loc.name} · ${updatedLabel} ${new Date().toLocaleTimeString(currentLang === 'fi' ? "fi-FI" : "en-US",{hour:"2-digit",minute:"2-digit"})}`;
   }catch(e){
     if(requestId!==latestMeterRequest)return;
-    setGauge(0);
-    document.getElementById("scoreLabel").textContent=manualLabel;
+    setGauge(null, manualLabel);
     document.getElementById("verdictText").textContent=errorLabel;
     showManualFallback();
     lastInfo=computeScoreFromValues({delta:-1,wind:4,cloud:50,temp:14,isPrimeTime:false},species,loc);
@@ -5662,7 +5648,7 @@ function renderDeviceSelector() {
   });
 }
 
-setGauge(0);
+setGauge(null, 'Ladataan');
 setLanguage(currentLang, false);
 if (location.pathname === '/saaliit') {
   showPage('feedi');

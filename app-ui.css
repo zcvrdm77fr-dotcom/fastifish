@@ -164,11 +164,6 @@ html[data-theme="dark"] .best-window {
   border-radius: 14px;
   background: rgba(232, 154, 60, .09);
 }
-html[data-theme="dark"] .gauge #track { stroke: rgba(230, 249, 247, .11); }
-html[data-theme="dark"] .gauge #arc { stroke: var(--lake); }
-html[data-theme="dark"] .gauge #needle,
-html[data-theme="dark"] .gauge circle { stroke: var(--lake); fill: var(--lake); }
-html[data-theme="dark"] .score-label { color: var(--ink-soft); }
 html[data-theme="dark"] .day-card,
 html[data-theme="dark"] .species-btn,
 html[data-theme="dark"] .lure-pick-card,
@@ -247,7 +242,6 @@ html[data-theme="dark"] .mobile-bottom-nav .mobile-nav-item { min-width: 0; }
   html[data-theme="dark"] .section-head h2 { font-size: 1.8rem; }
   html[data-theme="dark"] .dashboard { grid-template-columns: 1fr; gap: 14px; }
   html[data-theme="dark"] .gauge-card { position: relative; top: auto; padding: 18px; }
-  html[data-theme="dark"] .gauge-outer { max-width: 286px; }
   html[data-theme="dark"] .content-card { padding: 16px; }
   html[data-theme="dark"] .site-intro { padding: 14px 16px 16px !important; }
 }

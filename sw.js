@@ -11,6 +11,7 @@ const STATIC_ASSETS = [
   '/pilkki.html',
   '/ice.css',
   '/lake.css',
+  '/fishing-gauge.js',
   '/placements.css',
   '/placements.js',
   '/ice.js',

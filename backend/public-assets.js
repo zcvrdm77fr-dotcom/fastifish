@@ -46,6 +46,7 @@ const files = new Set([
   '/ice-data.js',
   '/ice.css',
   '/lake.css',
+  '/fishing-gauge.js',
   '/ice.js',
   '/icon-192.png',
   '/icon-512.png',
