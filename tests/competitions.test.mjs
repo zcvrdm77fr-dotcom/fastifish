@@ -36,6 +36,14 @@ test('private competitions share live rankings and respect ownership, time and f
   rejects(()=>api.record(2,id,{species:'Kuha',cm:100}),400);
   rejects(()=>api.record(2,id,{species:'Hauki',kg:3}),400);
   rejects(()=>api.record(2,id,{species:'Hauki',cm:12.333}),400);
+  const pic=api.record(2,id,{species:'Hauki',cm:71},Buffer.from([1,2,3]));
+  assert.deepEqual([...api.getPhoto(1,id,pic.id)],[1,2,3]);
+  rejects(()=>api.getPhoto(3,id,pic.id),404);
+  const another=api.create(1,settings).id;
+  rejects(()=>api.getPhoto(1,another,pic.id),404);
+  api.destroy(1,another);
+  api.remove(2,id,pic.id);
+  assert.equal(db.prepare('SELECT count(*) n FROM competition_photos').get().n,0);
   const a=api.record(1,id,{species:'Hauki',cm:98.1,kg:8.543});
   api.record(1,id,{species:'Hauki',cm:89,kg:10});
   rejects(()=>api.remove(2,id,a.id),403);

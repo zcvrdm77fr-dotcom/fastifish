@@ -1,3 +1,4 @@
+import { readCatchPhoto } from './competition-photo.js';
 import express from 'express';
 import { requireAuth } from './auth.js';
 import { db } from './db.js';
@@ -13,7 +14,7 @@ function route(operation, status = 200) {
   const write = db.transaction(operation);
   return (req,res,next) => {
     try {
-      const args = [req.user.id, Number(req.params.id), req.body || {}, Number(req.params.entry)];
+      const args = [req.user.id, Number(req.params.id), req.body || {}, Number(req.params.entry), req.catchJpeg];
       const result = ['GET','HEAD'].includes(req.method) ? operation(...args) : write.immediate(...args);
       res.status(status).json(result ?? { ok:true });
     } catch (error) {
@@ -29,7 +30,17 @@ router.post('/preview', writeLimit, route((uid,_,b) => store.preview(uid,b.invit
 router.post('/join', writeLimit, route((uid,_,b) => store.join(uid,b.invite)));
 router.get('/:id', route((uid,id) => store.board(uid,id)));
 router.get('/:id/posts', route((uid,id) => store.eligible(uid,id)));
-router.post('/:id/catches', writeLimit, route((uid,id,b) => store.record(uid,id,b),201));
+router.post('/:id/catches', writeLimit, readCatchPhoto(store),
+  route((uid,id,b,entry,jpeg) => store.record(uid,id,b,jpeg),201));
+router.get('/:id/catches/:entry/photo', (req,res,next) => {
+  try {
+    const image = store.getPhoto(req.user.id,Number(req.params.id),Number(req.params.entry));
+    res.set('Cache-Control','private, no-store').type('jpeg').send(image);
+  } catch (error) {
+    if (error instanceof ContestError) return res.status(error.status).json({error:error.message});
+    next(error);
+  }
+});
 router.delete('/:id/catches/:entry', writeLimit, route((uid,id,_,entry) => store.remove(uid,id,entry)));
 router.post('/:id/rotate', writeLimit, route((uid,id) => store.rotate(uid,id)));
 router.delete('/:id/membership', writeLimit, route((uid,id) => store.leave(uid,id)));

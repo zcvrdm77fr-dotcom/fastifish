@@ -51,6 +51,8 @@ const files = new Set([
   '/inland-depth/manifest.json',
   '/kalapaikat.json',
   '/kisa/index.html',
+  '/kisa/omat.html',
+  '/kisa/aloitus.js',
   '/kisa/kisa.css',
   '/kisa/kisa.js',
   '/kisa/saaret.svg',

@@ -67,9 +67,16 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     const health = await waitForHealth(baseUrl, child);
     assert.equal(health.ok, true);
     assert.equal(health.postMetadata, true);
-    assert.ok(health.schemaVersion >= 7);
+    assert.ok(health.schemaVersion >= 8);
+    assert.equal(health.competitionPhotos, true);
     assert.equal(health.competitions, true);
-    assert.match(await (await fetch(baseUrl + '/kisa/')).text(), /Kuka nostaa/);
+    const lobby=await (await fetch(baseUrl+'/kisa/')).text();
+    assert.match(lobby, /Kuka nostaa/);
+    assert.match(lobby, /adsbygoogle\.js\?client=ca-pub-7506133239289138/);
+    assert.match(lobby, /data-ff-placement="guide"/);
+    const privatePage=await (await fetch(baseUrl+'/kisa/omat.html')).text();
+    assert.match(privatePage,/Omat kisat/);
+    assert.doesNotMatch(privatePage,/adsbygoogle|googlesyndication|placements\.js/);
     assert.equal((await fetch(baseUrl + '/kisa/kisa.js')).status, 200);
     assert.equal((await fetch(baseUrl + '/backend/competition-store.js')).status, 404);
 
@@ -151,6 +158,54 @@ test('feed metadata survives create -> database -> feed roundtrip', { timeout: 3
     const updated=await (await competition(pathToBoard,cookie)).json();
     assert.equal(updated.players[0].username,'angler2');
     assert.equal(updated.players[0].best.mm,972);
+    // Uploaded photos are authenticated resources, independent of the public feed.
+    const addPhoto=async (color,session=anglerCookie,type='image/png')=>{
+      const buffer=await sharp({create:{width:240,height:180,channels:3,background:color}})
+        .withMetadata({orientation:6}).png().toBuffer();
+      const body=new FormData();
+      body.set('image',new Blob([buffer],{type}),'private.png');
+      body.set('species','Hauki');
+      body.set('cm','103,4');
+      body.set('kg','8.12');
+      return fetch(baseUrl+'/api/competitions'+pathToBoard+'/catches',{
+        method:'POST',headers:{Cookie:session,Origin:frontendOrigin},body
+      });
+    };
+    const blue={r:20,g:90,b:120};
+    assert.equal((await addPhoto(blue,cookie,'image/jpeg')).status,400);
+    assert.equal((await addPhoto('lime')).status,400);
+    assert.equal((await addPhoto('red')).status,503);
+    assert.equal((await (await competition(pathToBoard,cookie)).json()).catches.length,1);
+    const savedPhoto=await addPhoto(blue);
+    assert.equal(savedPhoto.status,201);
+    const catchId=(await savedPhoto.json()).id;
+    const imagePath=pathToBoard+'/catches/'+catchId+'/photo';
+    const rows=await (await competition(pathToBoard,cookie)).json();
+    assert.equal(rows.players[0].best.hasPhoto,1);
+    assert.equal(rows.players[0].best.mm,1034);
+    assert.equal(rows.players[0].best.grams,8120);
+    assert.equal(rows.players[0].best.image,null);
+    assert.equal((await competition(imagePath,null)).status,401);
+    const memberImage=await competition(imagePath,cookie);
+    assert.equal(memberImage.status,200);
+    assert.match(memberImage.headers.get('cache-control'),/no-store/);
+    assert.equal(memberImage.headers.get('content-type'),'image/jpeg');
+    assert.equal(memberImage.headers.get('access-control-allow-credentials'),'true');
+    const decoded=await sharp(Buffer.from(await memberImage.arrayBuffer())).metadata();
+    assert.equal(decoded.exif,undefined);
+    assert.equal(decoded.width,180);
+    assert.deepEqual(fs.readdirSync(path.join(dataDir,'uploads')),[]);
+    assert.deepEqual((await (await fetch(baseUrl+'/api/posts')).json()).posts,[]);
+    assert.equal((await competition(pathToBoard+'/catches/'+catchId,cookie,null,'DELETE')).status,200);
+    assert.equal((await competition(imagePath,cookie)).status,404);
+    const secondPhoto=await addPhoto(blue,cookie);
+    assert.equal(secondPhoto.status,201);
+    const otherPhoto=pathToBoard+'/catches/'+(await secondPhoto.json()).id+'/photo';
+    assert.equal((await competition(otherPhoto,anglerCookie)).status,200);
+    assert.equal((await competition(pathToBoard+'/membership',anglerCookie,null,'DELETE')).status,200);
+    assert.equal((await competition(otherPhoto,anglerCookie)).status,404);
+    assert.equal((await addPhoto(blue)).status,404);
+    assert.equal((await competition('/join',anglerCookie,invite)).status,200);
     assert.equal((await competition(pathToBoard,anglerCookie,null,'DELETE')).status,403);
     assert.equal((await competition(pathToBoard,cookie,null,'DELETE')).status,200);
     assert.equal((await competition(pathToBoard,anglerCookie)).status,404);

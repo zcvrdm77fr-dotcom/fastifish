@@ -4,16 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071719">
-  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Luo kalakisa kavereille, jaa kutsu ja seuraa saaliita. Valitse laji ja kesto, kisaa pituudella tai painolla ja lisää kalakuva.">
+  <link rel="canonical" href="https://fastfishin.com/kisa/">
+  <meta name="google-adsense-account" content="ca-pub-7506133239289138">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://saaliit-production.up.railway.app; connect-src 'self' https://saaliit-production.up.railway.app; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
   <title>Kalakisa · FastFishing</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="./kisa.css">
-  <script defer src="/feed-config.js?v=4"></script>
-  <script defer src="./kisa.js"></script>
+  <link rel="stylesheet" href="./kisa.css?v=2">
+  <link rel="stylesheet" href="/placements.css">
+  <script src="./aloitus.js"></script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7506133239289138" crossorigin="anonymous"></script>
+  <script defer src="/placements.js"></script>
+  <script defer src="./kisa.js?v=2"></script>
 </head>
-<body>
+<body data-public="true">
   <header><nav>
     <a class="brand" href="/" aria-label="FastFishing etusivu">
       <svg width="44" height="32" viewBox="0 0 56 40" fill="currentColor" aria-hidden="true">
@@ -22,22 +27,31 @@
       </svg>FastFishing</a>
     <a class="navsel" href="/kisa/">Kalakisa</a>
     <a class="feed" href="/#saaliit">Saaliit</a>
-    <span id="account"></span>
+    <span id="account"><a class="account" href="./omat.html"><span data-icon="user"></span>Omat kisat</a></span>
   </nav></header>
   <main>
     <section class="hero" id="hero">
       <div class="copy">
         <div class="eyebrow"><span data-icon="cup"></span> FastFishing Kalakisa</div>
         <h1>Kuka nostaa<br>isoimman?</h1>
-        <p>Haasta kaverit vesille. Valitse laji ja kesto, jaa kutsu ja seuraa, kuka nousee kärkeen.</p>
+        <p>Haasta kaverit vesille. Jaa kutsulinkki, lisää kuva saaliistasi ja seuraa, kuka nousee kärkeen.</p>
         <div class="actions">
-          <button data-do="create"><span data-icon="plus"></span>Luo kisa</button>
-          <button data-do="join" class="ghost"><span data-icon="link"></span>Liity kisaan</button>
+          <a class="button" href="./omat.html#uusi"><span data-icon="plus"></span>Luo kisa</a>
+          <a class="button ghost" href="./omat.html#liity"><span data-icon="link"></span>Liity kisaan</a>
         </div>
       </div>
     </section>
     <p id="error" role="alert" hidden></p>
     <div id="view"><div class="loading" role="status">Haetaan kisoja…</div></div>
+    <aside data-ff-placement="guide" hidden></aside>
+    <section class="guide" aria-labelledby="tips">
+      <h2 id="tips">Miten kalakisa toimii?</h2>
+      <div>
+        <article><span data-icon="clock"></span><h3>Sopikaa säännöt</h3><p>Kuuden tunnin iltakisa vai koko kuukauden mittelö? Valitse kalalaji ja ratkaiseeko pituus vai paino. Kisa alkaa heti, joten luo se vasta kun porukka on valmis.</p></article>
+        <article><span data-icon="camera"></span><h3>Kuvaa saalis</h3><p>Kuvaa kala sivulta niin, että kuono, pyrstö ja mitta näkyvät. Lisää kuva suoraan kisaan, jos haluat jakaa sen vain kavereille. Voit myös valita oman julkaisun Saalisvirrasta.</p></article>
+        <article><span data-icon="cup"></span><h3>Seuraa kärkeä</h3><p>Jokaiselta lasketaan yksi paras kala. Jos saat 82 ja 94 cm:n hauet, tuloksesi on 94 cm. Samalla mitalla saatte saman sijan. Tulostaulu päivittyy 20 sekunnin välein.</p></article>
+      </div>
+    </section>
     <noscript>Ota JavaScript käyttöön kalakisaa varten.</noscript>
   </main>
   <footer><span>FastFishing</span><a href="/tietosuoja.html">Tietosuoja</a><button class="plain" data-do="help">Pelisäännöt</button></footer>

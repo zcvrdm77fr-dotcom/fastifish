@@ -29,7 +29,12 @@ const weight = k => num(k.grams/1000,3)+' kg';
 const lengthOf = k => num(k.mm/10)+' cm';
 const best = (c,k) => !k ? '–' : c.metric==='length' ? lengthOf(k) : weight(k);
 const details = k => [k.mm && lengthOf(k),k.grams && weight(k)].filter(Boolean).join(' · ');
-const photo = k => /^[a-f0-9]{32}\.jpg$/.test(k.image) ? root+'/uploads/'+k.image : '';
+const photo = (k,c) => k.hasPhoto && c ? root+'/api/competitions/'+c.id+'/catches/'+k.id+'/photo' : /^[a-f0-9]{32}\.jpg$/.test(k.image) ? root+'/uploads/'+k.image : '';
+function catchImage(c,k,large=false) {
+  return `<button type="button" class="view-photo" data-do="photo" data-val="${k.id}" aria-label="Avaa saaliskuva, ${esc(k.species)}">
+    <img class="${large?'photo':'thumb'}" ${k.hasPhoto?'crossorigin="use-credentials"':''} loading="${large?'eager':'lazy'}" src="${photo(k,c)}" alt="${esc(k.species)}">
+    </button>`;
+}
 const avatar = p => `<span class="avatar a${p.id%5}" aria-hidden="true">${esc(p.username[0].toUpperCase())}</span>`;
 const tag = (text,done=false) => `<span class="pill${done?' end':''}">${ico('clock')}${text}</span>`;
 const action = (id,label,icon='',cls='',value='') => `<button type="button" class="${cls}" data-do="${id}" data-val="${esc(value)}">${icon?ico(icon):''}${label}</button>`;
@@ -48,7 +53,7 @@ function remaining(c) {
   return (hours>=24 ? Math.floor(hours/24)+' pv '+hours%24+' h' : (hours ? hours+' h ' : '') + minutes%60+' min')+' jäljellä';
 }
 const rules = c => `${esc(species(c))} · ${metric(c)}`;
-const codeLink = c => location.origin+'/kisa/#'+c.invite;
+const codeLink = c => location.origin+'/kisa/omat.html#'+c.invite;
 function toast(message){
   clearTimeout(toastId);
   byId('toast').textContent=message;
@@ -60,7 +65,14 @@ function warn(msg=''){
   output.hidden=!msg;
   output.textContent=msg;
 }
+let previewURL = '';
+function clearPreview(){
+  if(previewURL)URL.revokeObjectURL(previewURL);
+  previewURL='';
+}
 function openBox(title,body){
+  clearPreview();
+  modal.classList.remove('viewer');
   content.innerHTML=`<div class="top"><h2 id="modalHeading">${esc(title)}</h2>${tool('close','Sulje','x')}</div>${body}<p class="err" role="alert"></p>`;
   modal.dataset.route=route();
   if (!modal.open) modal.showModal();
@@ -83,10 +95,11 @@ function needAccount(next){
 async function request(path='',data,method,auth=false){
   let r, result;
   try {
+    const multipart=data instanceof FormData;
     r=await fetch(root+'/api/'+(auth?'auth/me':'competitions'+path),{
       method:method || (data?'POST':'GET'),credentials:'include',cache:'no-store',redirect:'error',
-      signal:AbortSignal.timeout(22000),
-      ...(data && {headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+      signal:AbortSignal.timeout(multipart?145000:22000),
+      ...(multipart ? {body:data} : data && {headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
     });
     result=await r.json();
   } catch {
@@ -116,7 +129,7 @@ function ranking(c){
       <small>${p.best?esc(p.best.species):'Ei saalista'}</small></div></div><span class="muted">${p.count}</span><span class="value">${best(c,p.best)}</span>
     </div>`).join('')}</section>
     <section class="record"><h3>${ico('cup')}${ties>1?'Jaettu kärkisija':'Kisan isoin'}</h3>
-      ${k&&photo(k)?`<img class="photo" src="${photo(k)}" alt="${esc(k.species)}">`:
+      ${k&&photo(k,c)?catchImage(c,k,true):
         k&&k.species!=='Hauki'?`<div class="art"><svg viewBox="0 0 24 24" width="130" height="130" stroke="#92ceb8" stroke-width="0.7" fill="none" aria-hidden="true"><path d="${paths.fish}"/></svg></div>`:
         '<div class="art"><img src="./hauki.svg" alt=""></div>'}
       ${k?`<div class="top"><strong class="big">${best(c,k)}</strong><span>${esc(k.species)}${k.mm&&k.grams?' · '+(c.metric==='length'?weight(k):lengthOf(k)):''}</span></div>
@@ -139,8 +152,8 @@ function catchList(c){
   return `<section class="panel"><div class="top"><h3>${ico('fish')}Kaikki saaliit (${entries.length})</h3><span class="small">Uusin ensin</span></div>
   ${entries.map(k=>{
     const p=c.players.find(person=>person.id===k.user);
-    return `<div class="catch">${photo(k)?`<img loading="lazy" src="${photo(k)}" alt="">`:avatar(p)}
-      <div><strong>${esc(p.username)} · ${esc(k.species)}</strong><small>${time(k.created)} · ${k.image?'Saalisvirrasta':'Oma ilmoitus'}</small></div>
+    return `<div class="catch">${photo(k,c)?catchImage(c,k):avatar(p)}
+      <div><strong>${esc(p.username)} · ${esc(k.species)}</strong><small>${time(k.created)} · ${k.image?'Saalisvirrasta':k.hasPhoto?'Kisakuva':'Oma ilmoitus'}</small></div>
       <span class="value">${details(k)}</span>${(c.me===c.owner||c.me===k.user)?tool('remove','Poista kisasta','bin',k.id):''}
     </div>`;
   }).join('') || '<p class="empty">Kisaan ei ole vielä kirjattu saaliita.</p>'}</section>`;
@@ -167,7 +180,11 @@ async function openContest(id,quiet=false){
     const c=await request('/'+id);
     if(turn!==epoch || (quiet&&modal.open))return;
     if(c.me!==user?.id){location.reload();return;}
+    const unchanged=quiet && contest && Math.floor(c.now/60000)===Math.floor(contest.now/60000) &&
+      c.invite===contest.invite && JSON.stringify(c.players)===JSON.stringify(contest.players) &&
+      JSON.stringify(c.catches)===JSON.stringify(contest.catches);
     offset=c.now-Date.now();
+    if(unchanged && active(c)===(contest.ends>contest.now)){warn();return;}
     contest=c;
     warn();
     renderBoard();
@@ -197,7 +214,7 @@ async function load(){
     user=session.user;
     renderAccount();
     if(key && !validRoute(key))throw new Error('Virheellinen kutsulinkki. Pyydä järjestäjältä uusi linkki.');
-    if(!user){ home(); if(key)needAccount(key); return; }
+    if(!user){ home(); if(key==='liity')joinBox(); else if(key)needAccount(key); return; }
     const result=await request();
     if(turn!==epoch)return;
     fish=result.species;
@@ -255,9 +272,42 @@ function addBox(c){
     <form id="add"><label for="sp">Kalalaji</label><select id="sp" name="species" required>${!c.species?'<option value="">Valitse laji</option>':''}${options(c)}</select>
     <div class="fields"><div><label for="cm">Pituus (cm)${length?' *':''}</label><input id="cm" name="cm" inputmode="decimal" maxlength="6" ${length?'required':''}></div>
     <div><label for="kg">Paino (kg)${length?'':' *'}</label><input id="kg" name="kg" inputmode="decimal" maxlength="7" ${length?'':'required'}></div></div>
-    <p class="note">${ico('lock')}Ilmoita mitat esimerkiksi 87,5 cm ja 4,25 kg. Kirjaa vain kisan aikana saatu kala. Tämä kirjaus näkyy vain kisassa.</p>
+    <p class="sub">Esim. 87,5 cm ja 4,25 kg. Kirjaa vain kisan aikana saatu kala.</p>
+    <div class="picker">
+      <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-describedby="photo-note">
+      <label for="image" class="choose">${ico('camera')}<span id="choose-text">Lisää kuva</span> <small>(valinnainen)</small></label>
+      <div id="preview" hidden>
+        <img id="preview-image" alt="Valitun saaliskuvan esikatselu">
+        <div class="top"><small class="truncate" id="photo-name"></small>${action('clear-image','Poista kuva','bin','plain')}</div>
+      </div>
+    </div>
+    <p class="note" id="photo-note">${ico('lock')}Vain kisaporukalle. Valitse kuva, jossa kala näkyy selvästi. Enintään 8 Mt. Sijaintitiedot poistetaan.</p>
+    <p id="upload-status" role="status" class="sub" hidden></p>
     <div class="stack"><button>Kirjaa saalis</button>${action('posts','Valitse Saalisvirrasta','camera','ghost')}</div></form>`);
 }
+function updatePreview(){
+  clearPreview();
+  const field=byId('image'), file=field.files[0], img=byId('preview-image');
+  const error=content.querySelector('.err');
+  error.textContent='';
+  img.removeAttribute('src');
+  byId('preview').hidden=true;
+  byId('choose-text').textContent='Lisää kuva';
+  if(!file)return;
+  if(file.size>8*1024*1024 || !file.size || (!/^image\/(?:jpeg|png|webp|heic|heif)$/i.test(file.type) && !/\.hei[cf]$/i.test(file.name))){
+    error.textContent='Valitse enintään 8 Mt:n JPG-, PNG-, WebP- tai HEIC-kuva.';
+    field.value='';
+    return;
+  }
+  byId('preview').hidden=false;
+  byId('choose-text').textContent='Vaihda kuva';
+  byId('photo-name').textContent=file.name;
+  img.hidden=false;
+  const url=previewURL=URL.createObjectURL(file);
+  img.onerror=()=>{if(url===previewURL){img.hidden=true;byId('photo-name').textContent='Esikatselu ei ole saatavilla.';}};
+  img.src=url;
+}
+content.addEventListener('change',e=>{if(e.target.id==='image')updatePreview();});
 function settings(c){
   const owner=c.owner===c.me;
   openBox('Kisan asetukset',`<h3>${esc(c.name)}</h3><p class="sub">Järjestäjä on ${esc(c.players.find(p=>p.id===c.owner).username)}. ${rules(c)}.</p>
@@ -305,7 +355,7 @@ content.addEventListener('submit',e=>{
       if(!isInvite(key)){
         try {
           const u=new URL(key);
-          if(u.origin!==location.origin||!/^\/kisa\/?$/.test(u.pathname))throw new Error();
+          if(u.origin!==location.origin||!/^\/kisa(?:\/(?:omat\.html|index\.html)?)?$/.test(u.pathname))throw new Error();
           key=u.hash.slice(1);
         }catch{throw new Error('Liitä kokonainen FastFishingin kisakutsu.');}
       }
@@ -319,7 +369,18 @@ content.addEventListener('submit',e=>{
           throw new Error('Anna mitta väliltä 0–500. Pituuteen voi merkitä yhden desimaalin ja painoon kolme.');
         return Number(val);
       }
-      await saveEntry(contest,{species:data.species,cm:parse(data.cm,1),kg:parse(data.kg,3)});
+      const entry={species:data.species,cm:parse(data.cm,1),kg:parse(data.kg,3)};
+      if (!data.image?.name) return saveEntry(contest,entry);
+      const body=new FormData();
+      for(const [key,val] of Object.entries(entry))if(val!==null)body.set(key,String(val));
+      body.set('image',data.image,'saalis');
+      const status=byId('upload-status');
+      status.textContent='Kuvaa lähetetään ja tarkistetaan…';
+      status.hidden=false;
+      const fields=[...e.target.querySelectorAll('input,select')];
+      fields.forEach(node=>node.disabled=true);
+      try{await saveEntry(contest,body);}
+      finally{status.hidden=true;fields.forEach(node=>node.disabled=false);}
     }
   });
 });
@@ -328,7 +389,7 @@ async function click(id,value){
   switch(id){
     case 'help':return openBox('Pelisäännöt',`<div class="rules"><h3>1. Luo kisa</h3><p>Valitse kesto, kalalaji sekä pituus tai paino. Kisa alkaa heti ja mukaan mahtuu 40 kalastajaa.</p>
       <h3>2. Jaa kutsu</h3><p>Lähetä linkki kavereille. Kaikki käyttävät omia FastFishing-tunnuksiaan. Järjestäjä voi vaihtaa linkin.</p>
-      <h3>3. Kirjaa omat kalat</h3><p>Ilmoita mitat itse tai valitse oma kisan aikana julkaistu saalis. Mukaan lasketaan vain ennen määräaikaa kirjatut kalat, enintään 50 kalaa per osallistuja.</p>
+      <h3>3. Kirjaa omat kalat</h3><p>Voit liittää saaliiseen kuvan, joka näkyy vain kisaporukalle. Voit myös tuoda oman julkisen saaliisi Saalisvirrasta. Mukaan lasketaan vain ennen määräaikaa kirjatut kalat, enintään 50 kalaa per osallistuja.</p>
       <h3>4. Paras saalis ratkaisee</h3><p>Tasatuloksella sija jaetaan. Voit poistaa oman virheellisen tuloksesi Saaliit-välilehdeltä. Järjestäjä voi poistaa muidenkin virheellisiä kirjauksia. Kun alkuperäinen julkaisu poistetaan, siitä tuotu tulos poistuu kisastakin.</p></div>`);
     case 'close':return modal.close();
     case 'home':return goTo();
@@ -347,6 +408,16 @@ async function click(id,value){
       try{await navigator.share({title:c.name,text:'Tuu mukaan kalakisaan – '+c.name,url:codeLink(c)});}
       catch(e){if(e.name!=='AbortError')byId('copied').textContent='Kopioi kutsulinkki ja jaa se viestillä.';}
       return;
+    case 'clear-image':
+      byId('image').value=''; updatePreview(); byId('image').focus(); return;
+    case 'photo':{
+      const k=c.catches.find(item=>item.id===Number(value));
+      if(!k || !photo(k,c))return;
+      const p=c.players.find(person=>person.id===k.user);
+      openBox(k.species+' · '+details(k),`<img class="zoom" ${k.hasPhoto?'crossorigin="use-credentials"':''} src="${photo(k,c)}" alt="${esc(k.species)}"><p class="sub">${esc(p.username)} · ${time(k.created)}</p>`);
+      modal.classList.add('viewer');
+      return;
+    }
     case 'add':return addBox(c);
     case 'catches':case 'board':tab=id;return renderBoard();
     case 'posts':return mutate(async()=>{
@@ -373,6 +444,7 @@ document.addEventListener('click',e=>{
 });
 modal.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
 modal.addEventListener('close',()=>{
+  if (!modal.open) clearPreview();
   if(!modal.open && !contest && modal.dataset.route===route() && (isInvite(route())||['uusi','liity'].includes(route()))){
     history.replaceState(null,'',location.pathname); renderAccount();
   }
@@ -380,8 +452,12 @@ modal.addEventListener('close',()=>{
 function update(){
   if(!document.hidden && !modal.open && !busy && contest)openContest(contest.id,true);
 }
+if(document.body.dataset.public==='true'){
+  home();
+} else {
 window.addEventListener('hashchange',load);
 window.addEventListener('pageshow',e=>{if(e.persisted)load();});
 document.addEventListener('visibilitychange',update);
 setInterval(update,20000);
 load();
+}

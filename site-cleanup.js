@@ -17,6 +17,10 @@ function relabelPrimaryButtons(nav) {
   nav.querySelectorAll('.tab-btn[data-page]').forEach(btn => {
     if (labels[btn.dataset.page]) btn.textContent = labels[btn.dataset.page];
   });
+  const cup = document.querySelector('.ff-cup-link span');
+  if (cup) cup.textContent = currentLang() === 'en' ? 'Fishing contest' : 'Kalakisa';
+  const mobileCup = document.querySelector('.ff-mobile-cup span');
+  if (mobileCup) mobileCup.textContent = currentLang() === 'en' ? 'Contest' : 'Kisa';
   const moreBtn = nav.querySelector('.ff-more-btn');
   if (moreBtn) moreBtn.textContent = labels.more;
   nav.querySelectorAll('.ff-more-title').forEach((title, index) => {
@@ -154,6 +158,12 @@ function simplifyMobileNav() {
     if (btn) nav.appendChild(btn);
   });
 
+  const shortcut = document.querySelector('.ff-cup-link')?.cloneNode(true);
+  if (shortcut) {
+    shortcut.className='mobile-nav-item ff-mobile-cup';
+    shortcut.querySelector('span').textContent=currentLang()==='en'?'Contest':'Kisa';
+    nav.querySelector('[data-page="feedi"]')?.after(shortcut);
+  }
   const more = document.createElement('button');
   more.type = 'button';
   more.className = 'mobile-nav-item ff-mobile-more-trigger';

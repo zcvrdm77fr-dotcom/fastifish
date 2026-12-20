@@ -24,7 +24,7 @@ Palvelussa on tällä hetkellä mm.:
 ## Kalakisa
 Avaa [Kalakisa](https://fastfishin.com/kisa/) Saaliit-tunnuksella. Luo kisa, valitse laji, mittari ja kesto ja jaa kutsu omalle porukalle. Vain jäsenet näkevät tulokset. Kisa alkaa luonnista. Enintään 40 osallistujaa ja 50 kirjausta osallistujaa kohden. Oma paras ratkaisee, tasatuloksilla sijoitus jaetaan.
 
-Käsin kirjatut mitat ovat ilmoittajan vastuulla. Saalisvirrasta voi tuoda vain oman, kisan aikana julkaistun, mitatun saaliin. Kutsu on linkin fragmentissa. Vaihtamalla linkin järjestäjä voi estää vanhalla kutsulla liittymisen. Tietokannan migraatio 7 lisää kolme taulua, eikä muuta vanhoja saaliita. Käyttöönotossa päivitä API ennen kisalinkin jakamista.
+Käsin kirjatut mitat ovat ilmoittajan vastuulla. Saalisvirrasta voi tuoda vain oman, kisan aikana julkaistun, mitatun saaliin. Kutsu on linkin fragmentissa. Vaihtamalla linkin järjestäjä voi estää vanhalla kutsulla liittymisen. Migraatio 7 lisää kolme kisataulua. Migraatio 8 lisää erillisen taulun kisakuville. Vapaaehtoinen kuva (enintään 8 Mt) tarkistetaan, käännetään oikein ja tallennetaan ilman EXIF-tietoja enintään 200 KiB:n JPEG-kuvana. Kuvaa saa pyytää vain jäsenen istunnolla, ja se poistuu saaliin mukana. Julkinen /kisa/ käyttää sivuston AdSense-koodia. Kutsut ja kisan yksityiset tiedot avautuvat /kisa/omat.html-sivulla ilman mainoskoodia. Käyttöönotossa päivitä API ennen kisalinkin jakamista.
 
 ## Demo
 

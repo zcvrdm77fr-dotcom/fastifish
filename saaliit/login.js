@@ -57,7 +57,7 @@ form.addEventListener('submit', async event => {
       return;
     }
     const route = location.hash.match(/^#kisa(=([a-f0-9]{32}|[1-9]\d{0,14}|uusi|liity))?$/);
-    location.replace(route ? '/kisa/' + (route[2] ? '#' + route[2] : '') : '/#saaliit');
+    location.replace(route ? '/kisa/omat.html' + (route[2] ? '#' + route[2] : '') : '/#saaliit');
   } catch (error) {
     const text = error.constructor === Error ? error.message : 'Yhteys katkesi. Yritä hetken kuluttua uudelleen.';
     showError((created ? 'Tili luotiin. ' : '') + text);
