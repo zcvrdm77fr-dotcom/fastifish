@@ -578,6 +578,12 @@ main { padding-bottom: 70px; }
 }
 .feed-post-card:hover { border-color: color-mix(in srgb, var(--lake) 34%, var(--line)); box-shadow: 0 12px 36px color-mix(in srgb, var(--ink) 9%, transparent); }
 .feed-post-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.feed-expiry { color:var(--ink-soft); font-size:.75rem; line-height:1.35; }
+.feed-expiry.is-pinned { font-weight:800; color:var(--lake-deep); }
+.feed-post-card:has(.is-pinned) { border-color:var(--lake); }
+.feed-post-header .feed-pin-btn { flex:none; margin-left:auto; background:var(--mist); color:var(--lake-deep); }
+.feed-post-header .feed-pin-btn[aria-pressed="true"] { background:#ffc276; color:#372206; }
+@media (max-width:390px){.feed-post-header {gap:8px;padding:12px}.feed-post-header .feed-pin-btn {gap:4px;padding-inline:7px}}
 .feed-post-avatar {
   flex: 0 0 auto; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%;
   background: var(--mist); color: var(--lake-deep); font-size: .95rem; font-weight: 800; text-transform: uppercase;
@@ -2176,7 +2182,7 @@ body.device-phone .columns {
     <div class="section-head">
       <h2>Saaliit</h2>
       <a class="ff-cup-banner" href="/kisa/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0V4ZM6 6H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-4 1h8"/></svg><span><strong>Kalakisa kavereille</strong><small>Jaa kutsu ja kisaa porukan isoimmasta kalasta.</small></span><b aria-hidden="true">→</b></a>
-      <p>Kirjaudu sisään ja jaa saaliskuvasi muiden kalastajien nähtäväksi. Julkaise vain kuvia, joissa kala näkyy selvästi. Kuvat ja käyttäjänimet tarkistetaan automaattisesti ennen julkaisua.</p>
+      <p>Kirjaudu sisään ja jaa saaliskuvasi muiden kalastajien nähtäväksi. Julkaise vain kuvia, joissa kala näkyy selvästi. Kuvat ja käyttäjänimet tarkistetaan automaattisesti ennen julkaisua. Kuvat poistuvat 7 vuorokaudessa, ellei ylläpito kiinnitä niitä.</p>
     </div>
     <div class="feed-toolbar" aria-label="Saalisfeedin haku ja suodatus">
       <div class="feed-toolbar-title">
@@ -2241,7 +2247,7 @@ body.device-phone .columns {
   <p id="ffShareStatus" role="status"></p>
 </dialog>
 <script defer src="/feed-config.js?v=4"></script>
-<script defer src="/app.js?v=27"></script>
+<script defer src="/app.js?v=28"></script>
 <script type="module" src="/site-cleanup.js"></script>
 <script type="module" src="/adsense-quality.js"></script>
 <script type="module" src="/next-features.js"></script>

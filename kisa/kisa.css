@@ -219,3 +219,9 @@ dialog.viewer{width:min(980px,94%)}
 .zoom{display:block;width:100%;max-height:68dvh;object-fit:contain;background:#061519;border-radius:12px}
 @media(max-width:775px){.guide>div{grid-template-columns:1fr;gap:20px}}
 @media(max-width:375px){.copy .actions .button{padding:10px 8px;gap:5px}.copy .actions .button .glyph{display:none}}
+
+.photo-pin,.photo-expiry{display:block;margin-top:4px}
+.photo-pin{display:flex;align-items:center;gap:4px;color:var(--hot);font-weight:700}
+.photo-pin .glyph{width:15px;height:15px}
+.record .photo-pin,.record .photo-expiry{margin:-6px 0 12px}
+.viewer .photo-pin,.viewer .photo-expiry{margin:8px 0}

@@ -24,19 +24,19 @@ router.get('/:username', (req, res) => {
       COALESCE(MAX(weight_g), 0) AS max_weight_g,
       COALESCE(MAX(length_cm), 0) AS max_length_cm,
       COUNT(DISTINCT CASE WHEN species IS NOT NULL AND species != '' THEN species END) AS species_count
-    FROM posts
+    FROM visible_posts
     WHERE user_id = ? AND status = 'published'
   `).get(user.id);
 
   const social = db.prepare(`
     SELECT
-      (SELECT COUNT(*) FROM likes JOIN posts ON posts.id = likes.post_id WHERE posts.user_id = ? AND posts.status = 'published') AS likes_received,
-      (SELECT COUNT(*) FROM comments JOIN posts ON posts.id = comments.post_id WHERE posts.user_id = ? AND posts.status = 'published') AS comments_received
+      (SELECT COUNT(*) FROM likes JOIN visible_posts AS posts ON posts.id = likes.post_id WHERE posts.user_id = ? AND posts.status = 'published') AS likes_received,
+      (SELECT COUNT(*) FROM comments JOIN visible_posts AS posts ON posts.id = comments.post_id WHERE posts.user_id = ? AND posts.status = 'published') AS comments_received
   `).get(user.id, user.id);
 
   const topSpecies = db.prepare(`
     SELECT species, COUNT(*) AS catches
-    FROM posts
+    FROM visible_posts
     WHERE user_id = ? AND status = 'published' AND species IS NOT NULL AND species != ''
     GROUP BY species
     ORDER BY catches DESC, species ASC
@@ -45,7 +45,7 @@ router.get('/:username', (req, res) => {
 
   const topLures = db.prepare(`
     SELECT lure, COUNT(*) AS catches
-    FROM posts
+    FROM visible_posts
     WHERE user_id = ? AND status = 'published' AND lure IS NOT NULL AND lure != ''
     GROUP BY lure
     ORDER BY catches DESC, lure ASC
@@ -54,7 +54,7 @@ router.get('/:username', (req, res) => {
 
   const recentPosts = db.prepare(`
     SELECT id, caption, species, weight_g, length_cm, catch_location, lure, image_path, created_at
-    FROM posts
+    FROM visible_posts
     WHERE user_id = ? AND status = 'published'
     ORDER BY id DESC
     LIMIT 12

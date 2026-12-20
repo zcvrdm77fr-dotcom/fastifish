@@ -14,7 +14,7 @@ function route(operation, status = 200) {
   const write = db.transaction(operation);
   return (req,res,next) => {
     try {
-      const args = [req.user.id, Number(req.params.id), req.body || {}, Number(req.params.entry), req.catchJpeg];
+      const args = [req.user.id, Number(req.params.id), req.body || {}, Number(req.params.entry), req.catchJpeg,req.user.isAdmin];
       const result = ['GET','HEAD'].includes(req.method) ? operation(...args) : write.immediate(...args);
       res.status(status).json(result ?? { ok:true });
     } catch (error) {
@@ -41,6 +41,12 @@ router.get('/:id/catches/:entry/photo', (req,res,next) => {
     next(error);
   }
 });
+router.post('/:id/catches/:entry/photo/pin', writeLimit, route((uid,id,body,entry,_,admin) => {
+  if (typeof body.pinned !== 'boolean') throw new ContestError(400,'Tarkista kiinnitys.');
+  return store.managePhoto(uid,id,entry,admin,body.pinned);
+}));
+router.delete('/:id/catches/:entry/photo', writeLimit,
+  route((uid,id,body,entry,_,admin) => store.managePhoto(uid,id,entry,admin,null)));
 router.delete('/:id/catches/:entry', writeLimit, route((uid,id,_,entry) => store.remove(uid,id,entry)));
 router.post('/:id/rotate', writeLimit, route((uid,id) => store.rotate(uid,id)));
 router.delete('/:id/membership', writeLimit, route((uid,id) => store.leave(uid,id)));

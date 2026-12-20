@@ -80,20 +80,20 @@ const upload = multer({
 
 const router = express.Router();
 
-function selectPosts({ before, limit, myUserId }){
+function selectPosts({ before, beforePinned, limit, myUserId }){
+  const cursor = Number.isSafeInteger(before);
   const sql = `
     SELECT posts.id, posts.caption, posts.created_at, posts.image_path, posts.user_id,
       posts.species, posts.weight_g, posts.length_cm, posts.catch_location, posts.lure,
-      users.username,
+      posts.photo_pinned, posts.photo_expires, users.username,
       (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS like_count,
       (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
       EXISTS(SELECT 1 FROM likes WHERE likes.post_id = posts.id AND likes.user_id = ?) AS liked_by_me
-    FROM posts JOIN users ON users.id = posts.user_id
-    WHERE posts.status = 'published' ${Number.isInteger(before) ? 'AND posts.id < ?' : ''}
-    ORDER BY posts.id DESC LIMIT ?
+    FROM visible_posts AS posts JOIN users ON users.id = posts.user_id
+    ${cursor ? 'WHERE (posts.photo_pinned, posts.id) < (?, ?)' : ''}
+    ORDER BY posts.photo_pinned DESC, posts.id DESC LIMIT ?
   `;
-  const params = Number.isInteger(before) ? [myUserId || 0, before, limit] : [myUserId || 0, limit];
-  return db.prepare(sql).all(...params);
+  return db.prepare(sql).all(myUserId || 0,...(cursor ? [beforePinned, before] : []),limit);
 }
 
 function serializePost(r, myUserId, myIsAdmin){
@@ -111,15 +111,18 @@ function serializePost(r, myUserId, myIsAdmin){
     likeCount: r.like_count,
     commentCount: r.comment_count,
     likedByMe: !!r.liked_by_me,
-    canDelete: !!myUserId && (myUserId === r.user_id || myIsAdmin)
+    pinned: !!r.photo_pinned,
+    expiresAt: r.photo_expires,
+    canPin: !!myIsAdmin,
+    canDelete: !!myIsAdmin || (!!myUserId && myUserId === r.user_id && !r.photo_pinned)
   };
 }
 
 router.get('/', (req, res) => {
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
   const before = parseInt(req.query.before, 10);
-  const rows = selectPosts({ before: Number.isInteger(before) ? before : undefined, limit, myUserId: req.user && req.user.id });
-  res.json({ posts: rows.map(r => serializePost(r, req.user && req.user.id, req.user && req.user.isAdmin)) });
+  const rows = selectPosts({ before, beforePinned:req.query.beforePinned === '1' ? 1 : 0, limit, myUserId: req.user && req.user.id });
+  res.json({ now: Date.now(), posts: rows.map(r => serializePost(r, req.user && req.user.id, req.user && req.user.isAdmin)) });
 });
 
 router.post('/', requireAuth, uploadLimiter, reserveUpload, upload.single('image'), asyncHandler(async (req, res) => {
@@ -220,13 +223,26 @@ function positiveId(raw) {
 
 function findPostOr404(req, res){
   const id = positiveId(req.params.id);
-  const post = Number.isInteger(id) ? db.prepare('SELECT * FROM posts WHERE id = ?').get(id) : null;
+  const post = Number.isInteger(id) ? db.prepare('SELECT * FROM visible_posts WHERE id = ?').get(id) : null;
   if (!post || post.status !== 'published') {
     res.status(404).json({ error: 'Julkaisua ei löytynyt.' });
     return null;
   }
   return post;
 }
+
+router.post('/:id/pin', requireAuth, (req,res) => {
+  if (!req.user.isAdmin) return res.status(403).json({error:'Vain ylläpitäjä voi kiinnittää kuvia.'});
+  const pinned = req.body?.pinned;
+  if (typeof pinned !== 'boolean') return res.status(400).json({error:'Tarkista kiinnitys.'});
+  const post = findPostOr404(req,res);
+  if (!post) return;
+  const result = db.prepare(`UPDATE posts SET photo_pinned=?
+    WHERE id=? AND status='published' AND (photo_expires IS NULL OR photo_expires>unixepoch('subsec')*1000)
+    RETURNING photo_pinned, photo_expires`).get(Number(pinned),post.id);
+  if (!result) return res.status(409).json({error:'Viikko on kulunut. Kiinnitetyn kuvan voi poistaa Poista-painikkeesta.'});
+  res.json({id:post.id,pinned:!!result.photo_pinned,expiresAt:result.photo_expires});
+});
 
 router.post('/:id/like', requireAuth, (req, res) => {
   const post = findPostOr404(req, res);
@@ -316,11 +332,12 @@ async function removePostImage(post) {
 async function deletePostHandler(req, res) {
   const post = findPostOr404(req, res);
   if (!post) return;
-  if (post.user_id !== req.user.id && !req.user.isAdmin) {
+  if ((post.photo_pinned || post.user_id !== req.user.id) && !req.user.isAdmin) {
     return res.status(403).json({ error: 'Et voi poistaa tätä julkaisua.' });
   }
 
-  db.prepare('DELETE FROM posts WHERE id = ?').run(post.id);
+  const deleted = db.prepare('DELETE FROM posts WHERE id = ? AND (photo_pinned = 0 OR ? = 1)').run(post.id,Number(!!req.user.isAdmin));
+  if (!deleted.changes) return res.status(409).json({error:'Päivitä Saalisvirta.'});
   await removePostImage(post);
   res.json({ ok: true, id: post.id });
 }

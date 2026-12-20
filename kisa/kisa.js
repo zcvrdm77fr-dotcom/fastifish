@@ -13,6 +13,7 @@ const paths = {
   lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   gear:'M3 7h6m4 0h8M3 17h12m4 0h2M9 7a2 2 0 1 1 4 0 2 2 0 0 1-4 0ZM15 17a2 2 0 1 1 4 0 2 2 0 0 1-4 0Z',
   copy:'M9 9h12v12H9zM5 15H3V3h12v2', share:'M8 11l8-5M8 13l8 5M3 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M16 5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M16 19a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+  pin:'M8 3h8l-1 7 4 4v1H5v-1l4-4-1-7ZM12 15v7',
   bin:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   refresh:'M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4',
   user:'M7 8a5 5 0 1 0 10 0A5 5 0 1 0 7 8ZM3 21a9 7 0 0 1 18 0',
@@ -30,10 +31,14 @@ const lengthOf = k => num(k.mm/10)+' cm';
 const best = (c,k) => !k ? '–' : c.metric==='length' ? lengthOf(k) : weight(k);
 const details = k => [k.mm && lengthOf(k),k.grams && weight(k)].filter(Boolean).join(' · ');
 const photo = (k,c) => k.hasPhoto && c ? root+'/api/competitions/'+c.id+'/catches/'+k.id+'/photo' : /^[a-f0-9]{32}\.jpg$/.test(k.image) ? root+'/uploads/'+k.image : '';
+function photoStatus(k){
+  if(k.photoPinned)return `<small class="photo-pin">${ico('pin')}Kiinnitetty</small>`;
+  return k.photoExpires?`<small class="photo-expiry">Poistuu ${time(k.photoExpires)}</small>`:'';
+}
 function catchImage(c,k,large=false) {
   return `<button type="button" class="view-photo" data-do="photo" data-val="${k.id}" aria-label="Avaa saaliskuva, ${esc(k.species)}">
     <img class="${large?'photo':'thumb'}" ${k.hasPhoto?'crossorigin="use-credentials"':''} loading="${large?'eager':'lazy'}" src="${photo(k,c)}" alt="${esc(k.species)}">
-    </button>`;
+    </button>${large?photoStatus(k):''}`;
 }
 const avatar = p => `<span class="avatar a${p.id%5}" aria-hidden="true">${esc(p.username[0].toUpperCase())}</span>`;
 const tag = (text,done=false) => `<span class="pill${done?' end':''}">${ico('clock')}${text}</span>`;
@@ -65,8 +70,9 @@ function warn(msg=''){
   output.hidden=!msg;
   output.textContent=msg;
 }
-let previewURL = '';
+let previewURL = '', photoTimer;
 function clearPreview(){
+  clearTimeout(photoTimer);
   if(previewURL)URL.revokeObjectURL(previewURL);
   previewURL='';
 }
@@ -148,13 +154,13 @@ function home(items=[]){
   </button>`).join('');
 }
 function catchList(c){
-  const entries=[...c.catches].sort((a,b)=>b.id-a.id);
-  return `<section class="panel"><div class="top"><h3>${ico('fish')}Kaikki saaliit (${entries.length})</h3><span class="small">Uusin ensin</span></div>
+  const entries=[...c.catches].sort((a,b)=>(b.photoPinned||0)-(a.photoPinned||0)||b.id-a.id);
+  return `<section class="panel"><div class="top"><h3>${ico('fish')}Kaikki saaliit (${entries.length})</h3><span class="small">${entries[0]?.photoPinned?'Kiinnitetyt ensin':'Uusin ensin'}</span></div>
   ${entries.map(k=>{
     const p=c.players.find(person=>person.id===k.user);
     return `<div class="catch">${photo(k,c)?catchImage(c,k):avatar(p)}
-      <div><strong>${esc(p.username)} · ${esc(k.species)}</strong><small>${time(k.created)} · ${k.image?'Saalisvirrasta':k.hasPhoto?'Kisakuva':'Oma ilmoitus'}</small></div>
-      <span class="value">${details(k)}</span>${(c.me===c.owner||c.me===k.user)?tool('remove','Poista kisasta','bin',k.id):''}
+      <div><strong>${esc(p.username)} · ${esc(k.species)}</strong><small>${time(k.created)} · ${k.image?'Saalisvirrasta':k.hasPhoto?'Kisakuva':'Oma ilmoitus'}</small>${photo(k,c)?photoStatus(k):''}</div>
+      <span class="value">${details(k)}</span>${!(k.hasPhoto&&k.photoPinned)&&(c.me===c.owner||c.me===k.user)?tool('remove','Poista kisasta','bin',k.id):''}
     </div>`;
   }).join('') || '<p class="empty">Kisaan ei ole vielä kirjattu saaliita.</p>'}</section>`;
 }
@@ -282,6 +288,7 @@ function addBox(c){
       </div>
     </div>
     <p class="note" id="photo-note">${ico('lock')}Vain kisaporukalle. Valitse kuva, jossa kala näkyy selvästi. Enintään 8 Mt. Sijaintitiedot poistetaan.</p>
+    <p class="sub">Kuva poistuu 7 vuorokauden kuluttua. Tulos säilyy. Ylläpidon kiinnittämä kuva säilyy, kunnes ylläpito poistaa sen.</p>
     <p id="upload-status" role="status" class="sub" hidden></p>
     <div class="stack"><button>Kirjaa saalis</button>${action('posts','Valitse Saalisvirrasta','camera','ghost')}</div></form>`);
 }
@@ -317,6 +324,7 @@ function settings(c){
 }
 function confirmBox(id,value){
   const [title,description]={
+    'delete-photo':['Poista kuva','Kuva poistuu pysyvästi. Mitat ja sijoitus säilyvät.'],
     remove:['Poista saalis','Tulos poistuu kisasta ja sijoitukset lasketaan uudelleen. Mahdollinen julkaisu jää Saalisvirtaan.'],
     rotate:['Vaihda kutsulinkki','Vanha kutsu lakkaa toimimasta. Jo liittyneet pysyvät mukana.'],
     leave:['Poistu kisasta','Kaikki omat tuloksesi poistuvat tästä kisasta.'],
@@ -390,7 +398,7 @@ async function click(id,value){
     case 'help':return openBox('Pelisäännöt',`<div class="rules"><h3>1. Luo kisa</h3><p>Valitse kesto, kalalaji sekä pituus tai paino. Kisa alkaa heti ja mukaan mahtuu 40 kalastajaa.</p>
       <h3>2. Jaa kutsu</h3><p>Lähetä linkki kavereille. Kaikki käyttävät omia FastFishing-tunnuksiaan. Järjestäjä voi vaihtaa linkin.</p>
       <h3>3. Kirjaa omat kalat</h3><p>Voit liittää saaliiseen kuvan, joka näkyy vain kisaporukalle. Voit myös tuoda oman julkisen saaliisi Saalisvirrasta. Mukaan lasketaan vain ennen määräaikaa kirjatut kalat, enintään 50 kalaa per osallistuja.</p>
-      <h3>4. Paras saalis ratkaisee</h3><p>Tasatuloksella sija jaetaan. Voit poistaa oman virheellisen tuloksesi Saaliit-välilehdeltä. Järjestäjä voi poistaa muidenkin virheellisiä kirjauksia. Kun alkuperäinen julkaisu poistetaan, siitä tuotu tulos poistuu kisastakin.</p></div>`);
+      <h3>4. Paras saalis ratkaisee</h3><p>Tasatuloksella sija jaetaan. Voit poistaa oman virheellisen tuloksesi Saaliit-välilehdeltä. Järjestäjä voi poistaa muidenkin virheellisiä kirjauksia. Kuvat poistuvat 7 vuorokauden kuluttua alkuperäisestä julkaisusta. Mitat ja sijoitukset säilyvät. Jos poistat Saalisvirran julkaisun itse, myös siitä tuotu tulos poistuu.</p><p>Vain ylläpitäjä voi kiinnittää kuvan tai poistaa kiinnitetyn kuvan. Jos kuva on kiinnitetty suoraan kisassa, ylläpitäjän pitää ensin vapauttaa tai poistaa se ennen kuin siihen liittyvän kirjauksen, jäsenyyden tai kisan voi poistaa.</p></div>`);
     case 'close':return modal.close();
     case 'home':return goTo();
     case 'open':return goTo(value);
@@ -414,10 +422,26 @@ async function click(id,value){
       const k=c.catches.find(item=>item.id===Number(value));
       if(!k || !photo(k,c))return;
       const p=c.players.find(person=>person.id===k.user);
-      openBox(k.species+' · '+details(k),`<img class="zoom" ${k.hasPhoto?'crossorigin="use-credentials"':''} src="${photo(k,c)}" alt="${esc(k.species)}"><p class="sub">${esc(p.username)} · ${time(k.created)}</p>`);
+      const manage=user?.isAdmin && k.hasPhoto;
+      const pin=manage && (!k.photoPinned || k.photoExpires>now());
+      openBox(k.species+' · '+details(k),`<img class="zoom" ${k.hasPhoto?'crossorigin="use-credentials"':''} src="${photo(k,c)}" alt="${esc(k.species)}"><p class="sub">${esc(p.username)} · ${time(k.created)}</p>
+        ${photoStatus(k)}
+        ${manage?`<div class="actions">${pin?action('pin-photo',k.photoPinned?'Vapauta':'Kiinnitä','pin','',k.id):''}${action('delete-photo','Poista kuva','bin','danger',k.id)}</div>`:''}
+        ${user?.isAdmin&&k.image?'<p class="sub">Hallitse tämän kuvan kiinnitystä <a href="/#saaliit">Saalisvirrassa</a>.</p>':''}`);
       modal.classList.add('viewer');
+      if(!k.photoPinned && k.photoExpires)photoTimer=setTimeout(()=>{
+        modal.close();
+        update();
+      },Math.max(0,k.photoExpires-now()));
       return;
     }
+    case 'pin-photo':return mutate(async()=>{
+      const k=c.catches.find(item=>item.id===Number(value));
+      await request('/'+c.id+'/catches/'+value+'/photo/pin',{pinned:!k.photoPinned});
+      modal.close();
+      await openContest(c.id);
+      toast(k.photoPinned?'Kiinnitys poistettu.':'Kuva kiinnitetty.');
+    });
     case 'add':return addBox(c);
     case 'catches':case 'board':tab=id;return renderBoard();
     case 'posts':return mutate(async()=>{
@@ -426,10 +450,10 @@ async function click(id,value){
         <div class="stack">${rows.map(k=>action('post',`${photo(k)?`<img src="${photo(k)}" alt="">`:''}<span>${esc(k.species)}<small>${[k.cm&&num(k.cm)+' cm',k.kg&&num(k.kg,3)+' kg'].filter(Boolean).join(' · ')}</small></span>`,'','ghost post',k.id)).join('')}${action('add','Kirjaa käsin','plus','ghost')}</div>`);
     });
     case 'post':return mutate(()=>saveEntry(c,{post:Number(value)}));
-    case 'remove':case 'rotate':case 'leave':case 'destroy':return confirmBox(id,value);
+    case 'delete-photo':case 'remove':case 'rotate':case 'leave':case 'destroy':return confirmBox(id,value);
     case 'confirm':return mutate(async()=>{
       const [type,entry]=value.split(':');
-      const path={remove:'/catches/'+entry,rotate:'/rotate',leave:'/membership',destroy:''}[type];
+      const path={'delete-photo':'/catches/'+entry+'/photo',remove:'/catches/'+entry,rotate:'/rotate',leave:'/membership',destroy:''}[type];
       await request('/'+c.id+path,undefined,type==='rotate'?'POST':'DELETE');
       modal.close();
       if(type==='destroy'||type==='leave')return goTo();

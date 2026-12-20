@@ -186,3 +186,38 @@ applyMigration(8, 'private catch photos', () => {
     )
   `);
 });
+
+applyMigration(9, 'photo retention and administrator pins', () => {
+  db.exec(`
+    ALTER TABLE posts ADD COLUMN photo_pinned INTEGER NOT NULL DEFAULT 0 CHECK(photo_pinned IN (0,1));
+    ALTER TABLE posts ADD COLUMN photo_expires INTEGER;
+    ALTER TABLE competition_photos ADD COLUMN photo_pinned INTEGER NOT NULL DEFAULT 0 CHECK(photo_pinned IN (0,1));
+    ALTER TABLE competition_photos ADD COLUMN photo_expires INTEGER;
+
+    -- Expire existing pictures on their original schedule, including already overdue ones.
+    UPDATE posts SET photo_expires=CAST(unixepoch(created_at,'subsec')*1000 AS INTEGER)+604800000;
+    UPDATE competition_photos SET photo_expires=604800000+
+      (SELECT created FROM competition_catches WHERE id=competition_photos.catch_id);
+
+    CREATE TRIGGER post_photo_deadline AFTER INSERT ON posts
+    WHEN NEW.photo_expires IS NULL
+    BEGIN
+      UPDATE posts SET photo_expires=CAST(COALESCE(unixepoch(NEW.created_at,'subsec'),unixepoch('subsec'))*1000 AS INTEGER)+604800000
+        WHERE id=NEW.id;
+    END;
+    CREATE TRIGGER contest_photo_deadline AFTER INSERT ON competition_photos
+    WHEN NEW.photo_expires IS NULL
+    BEGIN
+      UPDATE competition_photos SET photo_expires=604800000+
+        (SELECT created FROM competition_catches WHERE id=NEW.catch_id)
+        WHERE catch_id=NEW.catch_id;
+    END;
+
+    CREATE INDEX idx_feed_pinned ON posts(status,photo_pinned DESC,id DESC);
+    CREATE INDEX idx_feed_photo_expires ON posts(photo_expires) WHERE status='published' AND photo_pinned=0;
+    CREATE INDEX idx_contest_photo_expires ON competition_photos(photo_expires) WHERE photo_pinned=0;
+    CREATE VIEW visible_posts AS
+      SELECT * FROM posts WHERE status='published'
+        AND (photo_pinned=1 OR photo_expires IS NULL OR photo_expires>unixepoch('subsec')*1000);
+  `);
+});

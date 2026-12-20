@@ -26,6 +26,12 @@ Avaa [Kalakisa](https://fastfishin.com/kisa/) Saaliit-tunnuksella. Luo kisa, val
 
 Käsin kirjatut mitat ovat ilmoittajan vastuulla. Saalisvirrasta voi tuoda vain oman, kisan aikana julkaistun, mitatun saaliin. Kutsu on linkin fragmentissa. Vaihtamalla linkin järjestäjä voi estää vanhalla kutsulla liittymisen. Migraatio 7 lisää kolme kisataulua. Migraatio 8 lisää erillisen taulun kisakuville. Vapaaehtoinen kuva (enintään 8 Mt) tarkistetaan, käännetään oikein ja tallennetaan ilman EXIF-tietoja enintään 200 KiB:n JPEG-kuvana. Kuvaa saa pyytää vain jäsenen istunnolla, ja se poistuu saaliin mukana. Julkinen /kisa/ käyttää sivuston AdSense-koodia. Kutsut ja kisan yksityiset tiedot avautuvat /kisa/omat.html-sivulla ilman mainoskoodia. Käyttöönotossa päivitä API ennen kisalinkin jakamista.
 
+## Saaliskuvien säilytys
+
+Migraatio 9 laskee myös vanhojen Saalisvirran ja kalakisan kuvien poistoajan alkuperäisestä lähetysajasta (7 × 24 h). Aikaraja koskee myös kuvalinkkejä. Palvelin tarkistaa vanhentuneet kuvat käynnistyksessä ja minuutin välein. Se piilottaa julkaisun, jonottaa tiedoston poistettavaksi pysyvään poistojonoon ja poistaa vanhentuneen yksityisen kuvan kisataulusta. Kisan mitat ja sijoitukset säilyvät.
+
+Ylläpitäjä voi valita Saalisvirrassa tai kisan avatussa kuvassa **Kiinnitä**. Saalisvirrasta tuotua kuvaa hallitaan alkuperäisessä julkaisussa. Yksityistä kuvaa hallitaan vain kisan jäsenenä. **Vapauta** palauttaa alkuperäisen määräajan ennen viikon täyttymistä. Sen jälkeen kiinnitetty kuva poistetaan erikseen. Kiinnitetty kisakuva on vapautettava tai poistettava ennen siihen liittyvän kirjauksen, jäsenyyden tai kisan poistamista.
+
 ## Demo
 
 Tuotantoversio: **https://fastfishin.com**

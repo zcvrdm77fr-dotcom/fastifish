@@ -3889,7 +3889,10 @@ if (nearbyToggleBtn) {
 let feedUser = null;
 let feedAuthMode = 'login'; // 'login' | 'signup'
 let feedAuthExpanded = false;
-let feedCursor = null;      // pienin tähän mennessä ladattu postauksen id (sivutus)
+let feedCursor = null; // Kiinnitystila ja id muodostavat yhdessä sivutusavaimen.
+let feedExpiryTimer;
+let feedClockOffset = 0;
+const feedNow = () => Date.now() + feedClockOffset;
 let feedHasMore = true;
 let feedLoading = false;
 let feedPosts = [];
@@ -4026,6 +4029,7 @@ function renderFeedAuth(){
       </div>
       <div class="feed-field">
         <label for="feedPostImage">Kuva (JPEG/PNG/WebP, enintään 8 Mt)</label>
+        <p class="feed-expiry">Kuva poistuu 7 vuorokauden kuluttua. Ylläpidon kiinnittämä kuva säilyy, kunnes ylläpito poistaa sen.</p>
         <input type="file" id="feedPostImage" accept="image/*">
         <img id="feedPostPreview" class="feed-post-preview" alt="Saaliskuvan esikatselu">
       </div>
@@ -4577,6 +4581,48 @@ function openFeedImage(url, alt, trigger){
   closeBtn.focus();
 }
 
+function feedDeadline(timestamp) {
+  return new Date(timestamp).toLocaleString('fi-FI',{
+    timeZone:'Europe/Helsinki', day:'numeric', month:'numeric',hour:'2-digit',minute:'2-digit'
+  });
+}
+
+async function changeFeedPin(post,button) {
+  if (button.disabled || !post.canPin) return;
+  if (post.pinned && !confirm('Vapautetaanko kuva? Se poistuu alkuperäisen viikon määräajan päättyessä.')) return;
+  button.disabled = true;
+  try {
+    await feedApi('/api/posts/'+post.id+'/pin', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({pinned:!post.pinned})
+    });
+    await loadFeed(true);
+  } catch (error) {
+    alert(error.message || 'Kuvan kiinnitystä ei voitu muuttaa.');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function scheduleFeedExpiry() {
+  clearTimeout(feedExpiryTimer);
+  const next = feedPosts.reduce((t,p)=>!p.pinned && p.expiresAt ? Math.min(t,p.expiresAt) : t, Infinity);
+  if (!Number.isFinite(next)) return;
+  feedExpiryTimer=setTimeout(()=>{
+    const expired=feedPosts.filter(p=>!p.pinned && p.expiresAt && p.expiresAt<=feedNow());
+    if (!expired.length) return scheduleFeedExpiry();
+    const modal=document.querySelector('.feed-image-modal');
+    const src=modal?.querySelector('img')?.src;
+    if(src && expired.some(p=>src.split('?')[0]===new URL(feedAssetUrl(p.imageUrl),location.href).href)){
+      modal.querySelector('.feed-image-modal-close')?.click();
+    }
+    feedPosts=feedPosts.filter(p=>!expired.includes(p));
+    renderFeedPosts();
+    // A different administrator may have pinned a picture while this tab was open.
+    if (!feedLoading && document.getElementById('feedi')?.classList.contains('active')) loadFeed(true);
+  }, Math.max(50, Math.min(604800000,next-feedNow()+20)));
+}
+
 function renderPostCard(post, index = 0){
   const card = document.createElement('article');
   card.className = 'feed-post-card';
@@ -4601,7 +4647,24 @@ function renderPostCard(post, index = 0){
   timeSpan.textContent = formatFeedTime(post.createdAt);
 
   meta.append(userSpan, timeSpan);
+  if (post.pinned || post.expiresAt) {
+    const status = document.createElement('span');
+    status.className = 'feed-expiry' + (post.pinned ? ' is-pinned' : '');
+    status.textContent = post.pinned ? 'Kiinnitetty' : 'Poistuu ' + feedDeadline(post.expiresAt);
+    meta.appendChild(status);
+  }
   header.append(avatar, meta);
+  if (post.canPin && (!post.pinned || post.expiresAt > feedNow())) {
+    const pin = document.createElement('button');
+    pin.type = 'button';
+    pin.className = 'feed-action-btn feed-pin-btn';
+    pin.setAttribute('aria-pressed',String(!!post.pinned));
+    pin.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-1 7 4 4v1H5v-1l4-4zM12 15v6"/></svg>';
+    pin.append(document.createTextNode(post.pinned ? 'Vapauta' : 'Kiinnitä'));
+    pin.title=post.pinned?'Palauta alkuperäinen määräaika':'Säilytä kuva ylläpidon poistoon asti';
+    pin.addEventListener('click',()=>changeFeedPin(post,pin));
+    header.appendChild(pin);
+  }
   card.appendChild(header);
 
   const imageUrl = feedAssetUrl(post.imageUrl);
@@ -4776,6 +4839,7 @@ function renderFeedPosts(){
 
   const query = String(searchEl && searchEl.value || '').trim().toLocaleLowerCase('fi-FI');
   const species = String(speciesEl && speciesEl.value || '');
+  scheduleFeedExpiry();
   const visible = feedPosts.filter(post => {
     if (species && post.species !== species) return false;
     return !query || feedSearchText(post).includes(query);
@@ -4830,8 +4894,9 @@ async function loadFeed(reset){
   }
 
   try {
-    const qs = feedCursor ? `?before=${feedCursor}&limit=20` : '?limit=20';
+    const qs = feedCursor ? `?before=${feedCursor.id}&beforePinned=${feedCursor.pinned ? 1 : 0}&limit=20` : '?limit=20';
     const data = await feedApi('/api/posts' + qs);
+    if (Number.isFinite(data.now)) feedClockOffset=data.now-Date.now();
     const posts = data.posts || [];
     const knownIds = new Set(feedPosts.map(post => post.id));
     posts.forEach(post => {
@@ -4840,7 +4905,7 @@ async function loadFeed(reset){
       feedPosts.push(post);
     });
     feedHasMore = posts.length === 20;
-    if (posts.length) feedCursor = posts[posts.length - 1].id;
+    if (posts.length) feedCursor = posts[posts.length - 1];
     feedLoading = false;
     renderFeedPosts();
     if (moreBtn) moreBtn.hidden = !feedHasMore;
