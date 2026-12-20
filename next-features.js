@@ -15,14 +15,14 @@ async function loadWeeklyInsights(){
   if (!section || document.getElementById('ffWeeklyInsights')) return;
   const card = document.createElement('section');
   card.id = 'ffWeeklyInsights'; card.className='ff-next-card ff-next-insights';
-  card.innerHTML = '<h2>📈 Tällä viikolla toimii</h2><p class="ff-next-muted">Ladataan Saalisvirran havaintoja…</p>';
-  section.prepend(card);
+  card.innerHTML = '<h2>Viikon saaliit</h2><p class="ff-next-muted">Ladataan Saalisvirran havaintoja…</p>';
+  document.getElementById('feedFilters').append(card);
   try {
     const data = await api('/api/insights/weekly');
     const species = data.topSpecies?.length ? data.topSpecies.map(x=>`<span class="ff-next-chip">${escapeHtml(x.name)} · ${x.catches}</span>`).join('') : '<span class="ff-next-muted">Lajihavaintoja ei vielä tarpeeksi.</span>';
     const lures = data.topLures?.length ? data.topLures.map(x=>`<span class="ff-next-chip">${escapeHtml(x.name)} · ${x.catches}</span>`).join('') : '<span class="ff-next-muted">Viehehavaintoja ei vielä tarpeeksi.</span>';
-    card.innerHTML = `<h2>📈 Tällä viikolla toimii</h2><p><strong>${data.totalCatches}</strong> saalishavaintoa viimeisen 7 päivän aikana.</p><h3>Lajit</h3><div class="ff-next-chips">${species}</div><h3>Vieheet / syötit</h3><div class="ff-next-chips">${lures}</div>${data.busiestHour ? `<p class="ff-next-muted">Eniten julkaisuja noin klo ${String(data.busiestHour.hour).padStart(2,'0')}:00.</p>`:''}`;
-  } catch { card.innerHTML = '<h2>📈 Tällä viikolla toimii</h2><p class="ff-next-muted">Trendit eivät ole juuri nyt saatavilla.</p>'; }
+    card.innerHTML = `<h2>Viikon saaliit</h2><p><strong>${data.totalCatches}</strong> saalishavaintoa viimeisen 7 päivän aikana.</p><h3>Lajit</h3><div class="ff-next-chips">${species}</div><h3>Vieheet / syötit</h3><div class="ff-next-chips">${lures}</div>${data.busiestHour ? `<p class="ff-next-muted">Eniten julkaisuja noin klo ${String(data.busiestHour.hour).padStart(2,'0')}:00.</p>`:''}`;
+  } catch { card.innerHTML = '<h2>Viikon saaliit</h2><p class="ff-next-muted">Trendit eivät ole juuri nyt saatavilla.</p>'; }
 }
 
 function profileModal(){
@@ -58,8 +58,7 @@ function decorateProfiles(root){
 }
 
 function init(){
-  document.querySelectorAll('[data-page="feedi"]').forEach(btn=>btn.addEventListener('click',loadWeeklyInsights,{once:true}));
-  if (document.getElementById('feedi')?.classList.contains('active')) loadWeeklyInsights();
+  document.getElementById('feedFilters')?.addEventListener('toggle', loadWeeklyInsights, { once: true });
   const feed = document.getElementById('feedi');
   if (!feed) return;
   decorateProfiles(feed);

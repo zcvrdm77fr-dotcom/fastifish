@@ -4012,7 +4012,7 @@ function renderFeedAuth(){
     const link = document.createElement('a');
     link.className = 'btn primary';
     link.href = window.FASTFISH_ACCOUNT_URL;
-    link.textContent = currentLang === 'fi' ? 'Kirjaudu tai julkaise saalis' : 'Sign in or share a catch';
+    link.textContent = currentLang === 'fi' ? 'Lisää saalis · kirjaudu' : 'Sign in or share a catch';
     card.replaceChildren(link);
     return;
   }
@@ -4027,30 +4027,21 @@ function renderFeedAuth(){
         <button class="btn" type="button" id="feedLogoutBtn">Kirjaudu ulos</button>
       </div>
       <p class="feed-error" id="feedLogoutError" role="alert" hidden></p>
-      <div class="feed-composer-prompt">
-        <div class="feed-composer-copy">
-          <strong>Jaa uusi saalis</strong>
-          <span>Valitse saaliskuva, jossa kala näkyy selvästi. Saalistiedot ovat vapaaehtoisia.</span>
-        </div>
-        <button class="btn primary feed-composer-toggle" type="button" id="feedComposerToggle" aria-expanded="false">＋ Lisää julkaisu</button>
-      </div>
+      <button class="btn primary feed-composer-toggle" type="button" id="feedComposerToggle" aria-controls="feedComposerForm" aria-expanded="false">Lisää saalis</button>
       <div class="feed-composer-form" id="feedComposerForm" hidden>
-      <div class="feed-field">
-        <label for="feedPostCaption">Uusi saalis</label>
-        <textarea id="feedPostCaption" maxlength="280"></textarea>
-      </div>
       <div class="feed-field">
         <label for="feedPostImage">Kuva (JPEG/PNG/WebP, enintään 8 Mt)</label>
         <p class="feed-expiry">Kuva poistuu 7 vuorokauden kuluttua. Ylläpidon kiinnittämä kuva säilyy, kunnes ylläpito poistaa sen.</p>
-        <input type="file" id="feedPostImage" accept="image/*">
+        <input type="file" id="feedPostImage" required accept="image/*">
         <img id="feedPostPreview" class="feed-post-preview" alt="Saaliskuvan esikatselu">
       </div>
-      <details class="feed-catch-details" open>
-        <summary>
-          <span>Saalistiedot</span>
-          <span class="feed-catch-optional">Vapaaehtoiset</span>
-        </summary>
+      <details class="feed-catch-details">
+        <summary>Lisää tietoja</summary>
         <div class="feed-catch-grid">
+          <div class="feed-field feed-catch-wide">
+            <label for="feedPostCaption">Kuvaus</label>
+            <textarea id="feedPostCaption" maxlength="280"></textarea>
+          </div>
           <div class="feed-field feed-catch-wide">
             <label for="feedPostSpecies">Kalalaji</label>
             <select id="feedPostSpecies">
@@ -4105,8 +4096,8 @@ function renderFeedAuth(){
       const willOpen = composerForm.hidden;
       composerForm.hidden = !willOpen;
       composerToggle.setAttribute('aria-expanded', String(willOpen));
-      composerToggle.textContent = willOpen ? '− Sulje julkaisija' : '＋ Lisää julkaisu';
-      if (willOpen) document.getElementById('feedPostCaption').focus();
+      composerToggle.textContent = willOpen ? 'Sulje lomake' : 'Lisää saalis';
+      if (willOpen) document.getElementById('feedPostImage').focus();
     });
     document.getElementById('feedLogoutBtn').addEventListener('click', handleFeedLogout);
     document.getElementById('feedPostSubmitBtn').addEventListener('click', handleFeedNewPost);
@@ -4646,12 +4637,16 @@ function scheduleFeedExpiry() {
   }, Math.max(50, Math.min(604800000,next-feedNow()+20)));
 }
 
-function renderPostCard(post, index = 0){
+function renderPostCard(post){
   const card = document.createElement('article');
   card.className = 'feed-post-card';
 
   const header = document.createElement('header');
   header.className = 'feed-post-header';
+  const extra = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'Tiedot ja kommentit';
+  extra.append(summary);
 
   const avatar = document.createElement('span');
   avatar.className = 'feed-post-avatar';
@@ -4674,7 +4669,7 @@ function renderPostCard(post, index = 0){
     const status = document.createElement('span');
     status.className = 'feed-expiry' + (post.pinned ? ' is-pinned' : '');
     status.textContent = post.pinned ? 'Kiinnitetty' : 'Poistuu ' + feedDeadline(post.expiresAt);
-    meta.appendChild(status);
+    extra.append(status);
   }
   header.append(avatar, meta);
   if (post.canPin && (!post.pinned || post.expiresAt > feedNow())) {
@@ -4686,7 +4681,7 @@ function renderPostCard(post, index = 0){
     pin.append(document.createTextNode(post.pinned ? 'Vapauta' : 'Kiinnitä'));
     pin.title=post.pinned?'Palauta alkuperäinen määräaika':'Säilytä kuva ylläpidon poistoon asti';
     pin.addEventListener('click',()=>changeFeedPin(post,pin));
-    header.appendChild(pin);
+    extra.append(pin);
   }
   card.appendChild(header);
 
@@ -4699,7 +4694,7 @@ function renderPostCard(post, index = 0){
 
   const img = document.createElement('img');
   img.className = 'feed-post-image';
-  img.loading = index < 6 ? 'eager' : 'lazy';
+  img.loading = 'lazy';
   img.decoding = 'async';
   img.alt = 'Saaliskuva käyttäjältä ' + post.username;
 
@@ -4752,46 +4747,22 @@ function renderPostCard(post, index = 0){
   const body = document.createElement('div');
   body.className = 'feed-post-body';
 
-  if (post.caption) {
-    const p = document.createElement('p');
-    p.className = 'feed-post-caption';
-    p.textContent = post.caption;
-    body.appendChild(p);
+  const heading = document.createElement('h3');
+  const measures = [post.species || 'Saalis'];
+  if (post.weightKg > 0) measures.push(Number(post.weightKg).toLocaleString('fi-FI') + ' kg');
+  if (post.lengthCm > 0) measures.push(Number(post.lengthCm).toLocaleString('fi-FI') + ' cm');
+  heading.textContent = measures.join(' · ');
+  body.append(heading);
+  if (post.catchLocation) {
+    const place = document.createElement('div');
+    place.textContent = post.catchLocation;
+    body.append(place);
   }
-
-  const catchDetails = [
-    post.species ? { label: 'Kalalaji', value: post.species } : null,
-    Number(post.weightKg) > 0 ? {
-      label: 'Paino',
-      value: Number(post.weightKg).toLocaleString('fi-FI', { maximumFractionDigits: 3 }) + ' kg'
-    } : null,
-    Number(post.lengthCm) > 0 ? {
-      label: 'Pituus',
-      value: Number(post.lengthCm).toLocaleString('fi-FI', { maximumFractionDigits: 1 }) + ' cm'
-    } : null,
-    post.catchLocation ? { label: 'Saantipaikka', value: post.catchLocation, wide: true } : null,
-    post.lure ? { label: 'Viehe / syötti', value: post.lure, wide: true } : null
-  ].filter(Boolean);
-
-  if (catchDetails.length) {
-    const catchMeta = document.createElement('div');
-    catchMeta.className = 'feed-catch-meta';
-    catchDetails.forEach(detail => {
-      const item = document.createElement('div');
-      item.className = 'feed-catch-stat' + (detail.wide ? ' feed-catch-stat-wide' : '');
-
-      const label = document.createElement('span');
-      label.className = 'feed-catch-stat-label';
-      label.textContent = detail.label;
-
-      const value = document.createElement('span');
-      value.className = 'feed-catch-stat-value';
-      value.textContent = detail.value;
-
-      item.append(label, value);
-      catchMeta.appendChild(item);
-    });
-    body.appendChild(catchMeta);
+  for (const text of [post.caption, post.lure && 'Viehe tai syötti: ' + post.lure]) {
+    if (!text) continue;
+    const line = document.createElement('p');
+    line.textContent = text;
+    extra.append(line);
   }
 
   const actions = document.createElement('div');
@@ -4802,7 +4773,7 @@ function renderPostCard(post, index = 0){
   likeBtn.className = 'feed-action-btn feed-like-btn' + (post.likedByMe ? ' liked' : '');
   likeBtn.setAttribute('aria-label', 'Tykkää');
   likeBtn.innerHTML = feedHeartIcon() + '<span class="feed-like-count">' + (post.likeCount || 0) + '</span>';
-  body.appendChild(actions);
+  extra.append(actions);
   actions.appendChild(likeBtn);
 
   const commentsWrap = document.createElement('div');
@@ -4837,7 +4808,8 @@ function renderPostCard(post, index = 0){
     actions.appendChild(delBtn);
   }
 
-  body.appendChild(commentsWrap);
+  extra.append(commentsWrap);
+  body.append(extra);
   card.appendChild(body);
   return card;
 }
@@ -4868,8 +4840,7 @@ function renderFeedPosts(){
     return !query || feedSearchText(post).includes(query);
   });
 
-  listEl.innerHTML = '';
-  visible.forEach((post, index) => listEl.appendChild(renderPostCard(post, index)));
+  listEl.replaceChildren(...visible.map(renderPostCard));
   if (countEl) countEl.textContent = feedPosts.length
     ? visible.length + ' / ' + feedPosts.length + ' ladatusta julkaisusta'
     : '';

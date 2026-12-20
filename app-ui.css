@@ -390,3 +390,29 @@ html[data-theme="dark"] .ff-ice-link:hover { background: #2a5069; }
   .topbar .nav { flex-wrap: wrap; row-gap: 0; padding-top: 5px; }
   .topbar .tabs { order: 1; flex-basis: 100%; min-height: 42px; }
 }
+
+#feedi .feed-toolbar { position: static; gap: 8px; padding-block: 0 8px; }
+#feedi h2, #feedi h3 { margin: 0; }
+#feedi .feed-toolbar:has(details[open]) { display: block; }
+#feedi :is(button, input:not([type=checkbox]), select, .btn, summary, .feed-location-share, .ff-next-profile-trigger) {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+}
+#feedi summary { cursor: pointer; line-height: 44px; font-weight: 650; color: var(--lake-deep); }
+#feedi .feed-post-card { content-visibility: auto; contain-intrinsic-size: auto 480px; overflow-wrap: anywhere; }
+#feedi .feed-post-actions, #feedi .feed-user-bar { flex-wrap: wrap; }
+#feedi .feed-post-header { padding-block: 8px; }
+#feedi .feed-post-body { padding-block: 12px 4px; }
+#feedi .feed-post-body details { margin-top: 8px; border-top: 1px solid var(--line); }
+#feedi .feed-post-body h3 { font-size: 1.15rem; line-height: 1.45; }
+#feedi .feed-expiry { display: block; }
+#feedi .feed-post-meta { min-width: 0; }
+#feedi .feed-auth-card:empty { display: none; }
+@media (max-width: 700px) {
+  #feedi .feed-toolbar { flex-direction: row; align-items: center; }
+  #feedi .feed-toolbar-controls { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #feedi .feed-toolbar-controls > * { width: 100%; }
+  #feedi .feed-auth-card { padding: 12px; }
+  #feedi .feed-auth-card > a { display: flex; justify-content: center; }
+}

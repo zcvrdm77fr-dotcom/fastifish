@@ -2179,18 +2179,12 @@ body.device-phone .columns {
   </section>
 
   <section id="feedi" class="page">
-    <div class="section-head">
-      <h2>Saaliit</h2>
-      <a class="ff-cup-banner" href="/kisa/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0V4ZM6 6H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-4 1h8"/></svg><span><strong>Kalakisa kavereille</strong><small>Jaa kutsu ja kisaa porukan isoimmasta kalasta.</small></span><b aria-hidden="true">→</b></a>
-      <p>Kirjaudu sisään ja jaa saaliskuvasi muiden kalastajien nähtäväksi. Julkaise vain kuvia, joissa kala näkyy selvästi. Kuvat ja käyttäjänimet tarkistetaan automaattisesti ennen julkaisua. Kuvat poistuvat 7 vuorokaudessa, ellei ylläpito kiinnitä niitä.</p>
-    </div>
-    <div class="feed-toolbar" aria-label="Saalisfeedin haku ja suodatus">
-      <div class="feed-toolbar-title">
-        <span class="feed-toolbar-kicker">Yhteisö</span>
-        <strong>Saalisvirta</strong>
+    <div class="feed-toolbar">
+      <h2>Saalisvirta</h2>
+      <details id="feedFilters">
+        <summary>Haku ja viikkotiedot</summary>
         <span class="feed-visible-count" id="feedVisibleCount"></span>
-      </div>
-      <div class="feed-toolbar-controls">
+        <div class="feed-toolbar-controls">
         <input class="feed-search" id="feedSearchInput" type="search" aria-label="Hae saaliita">
         <select class="feed-filter" id="feedSpeciesFilter" aria-label="Suodata kalalajin mukaan">
           <option value="">Kaikki lajit</option>
@@ -2201,6 +2195,7 @@ body.device-phone .columns {
           <option>Karppi</option><option>Kiiski</option><option>Salakka</option><option>Muu kala</option>
         </select>
       </div>
+      </details>
     </div>
     <div class="content-card feed-auth-card" id="feedAuthCard"></div>
     <div class="feed-list" id="feedList"></div>
