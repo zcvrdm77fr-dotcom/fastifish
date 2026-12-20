@@ -376,6 +376,7 @@ html[data-theme="dark"] .section-head { padding-top: 10px; }
 #feedi .feed-post-body h3 { font-size: 1.15rem; line-height: 1.45; }
 #feedi .feed-expiry { display: block; }
 #feedi .feed-post-meta { min-width: 0; }
+#feedi .ff-next-profile-trigger { display: inline-flex; align-items: center; }
 #feedi .feed-auth-card:empty { display: none; }
 @media (max-width: 700px) {
   #feedi .feed-toolbar { flex-direction: row; align-items: center; }

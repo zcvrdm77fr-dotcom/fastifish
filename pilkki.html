@@ -2,7 +2,7 @@
 <html lang="fi" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-sXwZ6+wzSGhV04isgRfDo2BXbVlmj8SD7v3kpzzXTes=' 'sha256-tGC/NIJDn3biYgeXb7zaTSz3yEZEhiS/JcmZ9zheO4s=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://api.open-meteo.com https://opendata.fmi.fi https://marine-api.open-meteo.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-sXwZ6+wzSGhV04isgRfDo2BXbVlmj8SD7v3kpzzXTes=' 'sha256-tGC/NIJDn3biYgeXb7zaTSz3yEZEhiS/JcmZ9zheO4s=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://api.open-meteo.com https://opendata.fmi.fi https://marine-api.open-meteo.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://paikkatiedot.ymparisto.fi https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
   <script>
   try {
     const theme = localStorage.getItem('color_theme') || document.cookie.match(/(?:^|; )color_theme=(dark|light)/)?.[1];
@@ -139,6 +139,7 @@
           <details id="ice-score-info" hidden>
             <summary data-ice="scoreInfo">Kalakelin perusteet ja syöntiajat</summary>
             <p data-ice="scoreNote"></p>
+            <a href="/metodologia.html#pilkki" data-ice="scoreMethod">Miten arvio lasketaan?</a>
             <p id="ice-factors"></p>
             <strong id="ice-best"></strong>
             <ul id="ice-hours"></ul>
@@ -166,12 +167,33 @@
     </section>
 
     <section class="ice-panel" id="kartta" aria-labelledby="ice-map-title">
-      <div class="ice-heading"><div><p class="ice-kicker" data-ice="onIce">Reissun aikana</p><h2 id="ice-map-title" tabindex="-1" data-ice="map">Reikäkartta</h2><p data-ice="mapIntro">Tallenna reiän paikka, veden syvyys ja omat muistiinpanot.</p></div></div>
+      <div class="ice-heading"><div><p class="ice-kicker" data-ice="onIce">Reissun aikana</p><h2 id="ice-map-title" tabindex="-1" data-ice="map">Reikäkartta</h2></div></div>
       <div class="ice-card ice-map-card">
+        <p class="ice-map-warning" data-ice="mapWarning">Sovellus ei kerro jään paksuutta tai kantavuutta eikä takaa jään turvallisuutta.</p>
+        <div class="ice-map-tools">
+          <label class="ice-layer-label"><span data-ice="mapLayers">Karttataso</span>
+            <select id="ice-depth-layer">
+              <option value="base" data-ice="mapBase">Peruskartta</option>
+              <option value="lakes" data-ice="mapLakes">Järvien syvyydet</option>
+              <option value="sea" data-ice="mapSea">Meren syvyydet</option>
+            </select>
+          </label>
+          <button type="button" class="ice-btn ice-secondary" id="ice-expand-map" aria-pressed="false" data-ice="mapExpand">Suuri kartta</button>
+        </div>
         <div class="ice-map-wrap">
           <div id="ice-map" tabindex="0" role="region" aria-label="Pilkkireikien kartta" data-ice-label="mapLabel"></div>
           <span class="ice-crosshair" aria-hidden="true"></span>
         </div>
+        <div class="ice-navigation">
+          <button type="button" class="ice-btn ice-secondary" id="ice-locate" data-ice="locate">Oma sijainti</button>
+          <button type="button" class="ice-btn ice-primary" id="ice-navigate" data-ice="navigate">Suunta pisteeseen</button>
+          <button type="button" class="ice-btn ice-primary" id="ice-stop" hidden data-ice="stopNav">Lopeta seuranta</button>
+        </div>
+        <div id="ice-trip" hidden>
+          <output id="ice-distance"></output>
+          <p data-ice="lineNote"></p>
+        </div>
+        <p id="ice-map-status" class="ice-muted ice-status" role="status"></p>
         <div class="ice-map-controls">
           <div><p class="ice-muted" data-ice="mapHelp">Siirrä karttaa tai napauta kohtaa. Ristikko näyttää tallennettavan pisteen.</p><output id="ice-coordinates" class="ice-coordinates"></output></div>
           <div class="ice-actions">
@@ -180,8 +202,19 @@
           </div>
         </div>
         <div class="ice-map-extra">
+          <p class="ice-muted ice-status" id="ice-depth-status" role="status"></p>
+          <button type="button" class="ice-btn ice-quiet" id="ice-depth-check" hidden data-ice="depthCheck">Syvyys kartan pisteessä</button>
+          <p class="ice-depth-reading ice-status" id="ice-depth-reading" role="status"></p>
           <button type="button" class="ice-btn ice-quiet" id="ice-map-weather" data-ice="mapWeather">Sää tähän pisteeseen</button>
-          <p class="ice-muted ice-status" id="ice-map-status" role="status"></p>
+          <details class="ice-shore-tools">
+            <summary data-ice="shores">Rannat ja lähtöpaikat</summary>
+            <p data-ice="shoreInfo"></p>
+            <div class="ice-actions">
+              <button type="button" class="ice-btn ice-secondary" id="ice-save-shore" data-ice="saveShore">Tallenna lähtöpaikka</button>
+              <button type="button" class="ice-btn ice-secondary" id="ice-shores" data-ice="findShores">Hae rannat</button>
+            </div>
+            <p class="ice-muted ice-status" id="ice-shore-status" role="status"></p>
+          </details>
         </div>
       </div>
       <section class="ice-list-section" aria-labelledby="ice-holes-title">
@@ -220,14 +253,14 @@
     <form id="ice-hole-form">
       <div class="ice-dialog-head"><h2 id="ice-hole-heading" data-ice="newHole">Uusi reikä</h2><button type="button" class="ice-icon-btn" data-close aria-label="Sulje" data-ice-label="close"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div>
       <p class="ice-coordinates" id="ice-hole-position"></p>
-      <label><span data-ice="holeName">Reiän nimi</span><input id="ice-hole-name" required maxlength="48" autofocus></label>
+      <label><span id="ice-point-label" data-ice="holeName">Reiän nimi</span><input id="ice-hole-name" required maxlength="48" autofocus></label>
       <div class="ice-field-row">
         <label><span data-ice="depth">Veden syvyys (m)</span><input id="ice-hole-depth" type="number" inputmode="decimal" min="0.1" max="500" step="0.1"></label>
         <label><span data-ice="thickness">Oma jäämittaus (cm)</span><input id="ice-hole-thickness" type="number" inputmode="decimal" min="0" max="300" step="0.1" aria-describedby="ice-thickness-note"></label>
       </div>
       <p class="ice-muted" id="ice-thickness-note" data-ice="measurementField">Syötä vain itse mitattu arvo. Mittaus ei kerro reitin kantavuudesta.</p>
       <label><span data-ice="notes">Muistiinpanot</span><textarea id="ice-hole-notes" rows="2" maxlength="280"></textarea></label>
-      <div class="ice-dialog-actions"><button type="button" class="ice-btn ice-danger" id="ice-delete-hole" hidden data-ice="remove">Poista</button><button type="submit" class="ice-btn ice-primary" data-ice="saveHole">Tallenna reikä</button></div>
+      <div class="ice-dialog-actions"><button type="button" class="ice-btn ice-danger" id="ice-delete-hole" hidden data-ice="remove">Poista</button><button id="ice-save-point" type="submit" class="ice-btn ice-primary" data-ice="saveHole">Tallenna reikä</button></div>
     </form>
   </dialog>
 

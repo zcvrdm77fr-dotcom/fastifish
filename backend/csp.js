@@ -88,7 +88,8 @@ export function pagePolicy(html, hosted = false) {
     // Karttalaatat ja mainosten kuvat tulevat lukuisista isännistä, joten kuvat
     // sallitaan laajasti. Kuvalähde ei voi suorittaa koodia.
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
-    'connect-src': ["'self'", ...OPEN_DATA_CONNECT, ...(hosted ? [] : GOOGLE_ADS_CONNECT)],
+    'connect-src': ["'self'", ...OPEN_DATA_CONNECT,
+      ...(html.includes('id="ice-map"') ? ['https://paikkatiedot.ymparisto.fi'] : []), ...(hosted ? [] : GOOGLE_ADS_CONNECT)],
     'frame-src': hosted ? ["'none'"] : ["'self'", ...GOOGLE_ADS_FRAMES],
     'worker-src': ["'self'"],
     'manifest-src': ["'self'"],
