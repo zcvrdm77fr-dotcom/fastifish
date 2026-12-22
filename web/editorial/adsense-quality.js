@@ -29,30 +29,9 @@ function suspendAffiliatePromoDuringReview(){
   if (promoGrid) promoGrid.remove();
 }
 
-function strengthenFooter(){
-  const footer = document.querySelector('body > footer, footer');
-  if (!footer || document.getElementById('ffEditorialFooter')) return;
-  const block = document.createElement('div');
-  block.id = 'ffEditorialFooter';
-  block.className = 'ff-editorial-footer';
-  block.innerHTML = `
-    <strong>FastFishing on yhden harrastuskalastajan ylläpitämä riippumaton palvelu.</strong>
-    <span>Kalakelipiste on suuntaa-antava heuristiikka, ei saalistakuu.</span>
-    <span class="ff-editorial-footer-links">
-      <a href="kalareissun-suunnittelu.html">Reissusuunnittelu</a>
-      <a href="kalastusoppaat.html">Oppaat</a>
-      <a href="tietoa-meista.html" rel="author">Tekijä</a>
-      <a href="toimitusperiaatteet.html">Toimitusperiaatteet</a>
-      <a href="metodologia.html">Metodologia</a>
-      <a href="tietosuoja.html">Tietosuoja</a>
-    </span>`;
-  footer.prepend(block);
-}
-
 function init(){
   suspendAffiliatePromoDuringReview();
   injectGuideHub();
-  strengthenFooter();
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once:true });

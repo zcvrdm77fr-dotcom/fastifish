@@ -62,7 +62,7 @@ function applyDeviceView() {
 function renderDeviceSelector() {
   let overlay = document.getElementById("deviceSelectorOverlay");
   if (!overlay) {
-    overlay = document.createElement("div");
+    overlay = document.createElement("dialog");
     overlay.id = "deviceSelectorOverlay";
     overlay.className = "device-overlay";
     document.body.appendChild(overlay);
@@ -75,16 +75,16 @@ function renderDeviceSelector() {
     ? "Optimoi näkymä laitteellesi parhaan käyttökokemuksen takaamiseksi. Voit muuttaa valintaa myöhemmin sivun alalaidasta."
     : "Optimize the view for your device to ensure the best experience. You can switch this choice anytime in the footer.";
 
-  const phoneTitle = isFi ? "📱 Puhelin" : "📱 Phone";
+  const phoneTitle = isFi ? "Puhelin" : "Phone";
   const phoneTag = isFi ? "Suositellaan mobiiliin" : "Recommended";
   const phoneDesc = isFi
     ? "Helposti peukalolla saavutettava alanavigaatio, kompaktit sääpaneelit ja isommat kosketusalueet ilman turhaa vieritystä."
     : "Thumb-friendly bottom navigation, compact weather panels, and larger touch targets for easy scrolling.";
 
-  const desktopTitle = isFi ? "💻 Tietokone" : "💻 Computer";
-  const desktopTag = isFi ? "Alkuperäinen tyyli" : "Original styling";
+  const desktopTitle = isFi ? "Tietokone" : "Computer";
+  const desktopTag = isFi ? "Ylävalikko" : "Top menu";
   const desktopDesc = isFi
-    ? "Alkuperäinen työpöytäasettelu runsaalla negatiivisella tilalla, laajoilla sarakkeilla ja perinteisellä ylänavigaatiolla."
+    ? "Valikko näkyy sivun yläreunassa."
     : "Original desktop layout with spacious padding, wide columns, and classic top navigation.";
 
   overlay.innerHTML = `
@@ -113,6 +113,7 @@ function renderDeviceSelector() {
     </div>
   `;
 
+  overlay.showModal();
   document.getElementById("deviceChoosePhone").addEventListener("click", () => {
     storage.setItem('device_view', 'phone');
     applyDeviceView();

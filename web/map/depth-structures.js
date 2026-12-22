@@ -187,45 +187,8 @@ function updateQualityLabels() {
   }
 }
 
-function installMapPolish() {
-  if (document.getElementById('ff-map-polish')) return;
-  const style = document.createElement('style');
-  style.id = 'ff-map-polish';
-  style.textContent = `
-#seaChartWrap.sea-chart-full-wrap{height:clamp(560px,68vh,780px);border-radius:22px;box-shadow:0 18px 50px rgba(23,52,47,.16);isolation:isolate}
-#seaChartMap{cursor:grab;outline:none;touch-action:pan-x pan-y}
-#seaChartMap:active{cursor:grabbing}
-#seaChartMap:focus-visible{outline:3px solid var(--orange);outline-offset:-3px}
-.sea-chart-activate-overlay{inset:auto 12px 12px auto;background:transparent;pointer-events:none;align-items:flex-end;justify-content:flex-end}
-.sea-chart-activate-overlay .sea-chart-activate-btn{pointer-events:auto;min-height:44px;padding:0 15px;border-radius:999px;font-size:.82rem;box-shadow:0 8px 26px rgba(0,0,0,.28);backdrop-filter:blur(12px)}
-.sea-chart-toolbar{left:12px;right:auto;width:min(390px,calc(100% - 24px));max-height:min(390px,52%);overflow:auto;overscroll-behavior:contain;border-radius:18px;padding:10px;scrollbar-width:thin}
-.sea-chart-toolbar .btn{min-height:40px}.sea-chart-toggle{min-height:36px}
-.sea-chart-hud{gap:6px;max-width:calc(100% - 24px)}.sea-chart-hud .condition-chip{min-width:0;min-height:38px;padding:6px 9px}
-.potential-results-panel{box-shadow:0 16px 45px rgba(0,0,0,.2);backdrop-filter:blur(16px)}
-.leaflet-popup-content-wrapper{border-radius:16px;box-shadow:0 14px 38px rgba(0,0,0,.22)}
-.leaflet-popup-content{margin:14px 16px;max-width:min(310px,72vw)}
-.leaflet-control-attribution{font-size:10px!important;background:rgba(255,255,255,.76)!important;backdrop-filter:blur(6px)}
-html[data-theme="dark"] .leaflet-control-attribution{background:rgba(13,26,22,.78)!important;color:#d7e5df}
-.sea-chart-maximized .sea-chart-activate-overlay{display:none!important}
-@media(max-width:680px){
- #merikartta.shell,#merikartta{padding-left:8px;padding-right:8px}
- .sea-chart-compact-head{padding-inline:4px;margin-bottom:10px}.sea-chart-compact-head p{font-size:.88rem;line-height:1.35}
- #seaChartWrap.sea-chart-full-wrap{height:clamp(470px,calc(100svh - 150px),720px)!important;min-height:0!important;border-radius:18px!important;margin-inline:0}
- .sea-chart-toolbar{top:44px;left:8px;right:8px;width:auto;max-height:31svh;padding:8px;border-radius:15px}
- .sea-chart-toolbar .btn{min-height:42px;padding-inline:10px}.sea-toolbar-row2{gap:7px;margin-top:5px;padding-top:5px}
- .sea-chart-activate-overlay{right:8px;bottom:58px}.sea-chart-activate-overlay .sea-chart-activate-btn{min-height:46px;max-width:190px;white-space:normal;line-height:1.1}
- .sea-chart-top-actions{top:8px;right:8px}
- .potential-results-panel{left:8px!important;right:8px!important;bottom:62px!important;max-height:44%!important;border-radius:15px!important}
- .sea-chart-hud{left:8px!important;right:8px!important;bottom:8px!important;max-width:none!important;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
- .sea-chart-hud .condition-chip{flex:0 0 auto;min-height:42px}.leaflet-popup-content{max-width:76vw;margin:12px 14px}
-}
-@media(min-width:681px){.sea-chart-maximized .sea-chart-toolbar{max-height:calc(100svh - 110px)}}`;
-  document.head.appendChild(style);
-}
-
 function polishMapInstance() {
   if (typeof seaChartMap === 'undefined' || !seaChartMap) return false;
-  installMapPolish();
   const wrap = document.getElementById('seaChartWrap');
   const container = seaChartMap.getContainer?.();
   if (!wrap || !container) return false;
@@ -269,7 +232,6 @@ function polishMapInstance() {
 function attach() {
   patchClassifier();
   updateQualityLabels();
-  installMapPolish();
   if (typeof seaChartMap === 'undefined' || !seaChartMap || typeof renderPotentialSpotMarkers !== 'function') return false;
   polishMapInstance();
   if (depth.map === seaChartMap) return true;
@@ -284,7 +246,6 @@ function attach() {
 }
 
 window.FastFishingDepthDiagnostics = () => depth.lastDiag;
-installMapPolish();
 let tries = 0;
 const boot = setInterval(() => {
   tries += 1;

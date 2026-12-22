@@ -61,7 +61,8 @@ function simplifyDesktopNav() {
     moreBtn.setAttribute('aria-expanded', 'false');
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !menu.hidden) {
+      moreBtn.focus();
       menu.hidden = true;
       moreBtn.setAttribute('aria-expanded', 'false');
     }
@@ -79,11 +80,11 @@ function mobileMoreSheet() {
   let backdrop = document.getElementById('ffMobileMoreBackdrop');
   if (backdrop) return backdrop;
 
-  backdrop = document.createElement('div');
+  backdrop = document.createElement('dialog');
   backdrop.id = 'ffMobileMoreBackdrop';
   backdrop.className = 'ff-mobile-more-backdrop';
-  backdrop.hidden = true;
-  backdrop.innerHTML = '<div class="ff-mobile-more-sheet" role="dialog" aria-modal="true" aria-label="Lisää FastFishingin toimintoja"><div class="ff-mobile-more-head"><strong>Lisää</strong><button type="button" class="ff-mobile-more-close" aria-label="Sulje">×</button></div><div class="ff-mobile-more-content"></div></div>';
+  backdrop.setAttribute('aria-labelledby', 'menuHeading');
+  backdrop.innerHTML = '<div class="ff-mobile-more-sheet" ><div class="ff-mobile-more-head"><strong id="menuHeading">Lisää</strong><button type="button" class="ff-mobile-more-close" aria-label="Sulje">×</button></div><div class="ff-mobile-more-content"></div></div>';
   document.body.appendChild(backdrop);
 
   const content = backdrop.querySelector('.ff-mobile-more-content');
@@ -98,7 +99,7 @@ function mobileMoreSheet() {
       button.className = 'ff-mobile-more-link';
       button.dataset.page = page;
       button.addEventListener('click', () => {
-        backdrop.hidden = true;
+        backdrop.close();
         document.body.classList.remove('ff-menu-open');
         secondaryButton(page)?.click();
       });
@@ -115,13 +116,13 @@ function mobileMoreSheet() {
     content.appendChild(section);
   });
 
-  const close = () => {
-    backdrop.hidden = true;
+  const close = () => backdrop.close();
+  backdrop.addEventListener('close', () => {
     document.body.classList.remove('ff-menu-open');
-  };
+    document.querySelector('.ff-mobile-more-trigger')?.setAttribute('aria-expanded', 'false');
+  });
   backdrop.querySelector('.ff-mobile-more-close').addEventListener('click', close);
   backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
   return backdrop;
 }
 
@@ -148,12 +149,15 @@ function simplifyMobileNav() {
   PRIMARY_PAGES.forEach(page => nav.appendChild(nav.querySelector(`[data-page="${page}"]`)));
   const more = document.createElement('button');
   more.type = 'button';
+  more.setAttribute('aria-haspopup', 'dialog');
+  more.setAttribute('aria-expanded', 'false');
   more.className = 'mobile-nav-item ff-mobile-more-trigger';
   more.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1" fill="currentColor"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle><circle cx="19" cy="12" r="1" fill="currentColor"></circle></svg><span class="m-nav-label">Lisää</span>';
   more.addEventListener('click', () => {
     const sheet = mobileMoreSheet();
     relabelMobileMore();
-    sheet.hidden = false;
+    sheet.showModal();
+    more.setAttribute('aria-expanded', 'true');
     document.body.classList.add('ff-menu-open');
   });
   nav.appendChild(more);
@@ -171,6 +175,10 @@ function refreshLanguageDependentUi() {
   if (nav) relabelPrimaryButtons(nav);
   simplifyMobileNav();
   relabelMobileMore();
+  const labels = PAGE_LABELS[currentLang()];
+  document.querySelectorAll('.mobile-nav-item').forEach(button => {
+    button.querySelector('span').textContent = labels[button.dataset.page] || labels.more;
+  });
 }
 
 function init() {

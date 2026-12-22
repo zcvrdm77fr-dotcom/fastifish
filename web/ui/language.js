@@ -14,7 +14,10 @@ import { updateMobileNavLabels, renderDeviceSelector } from './devices.js';
 import { renderConsentBanner, openGooglePrivacyChoices } from './privacy.js';
 
 function translateNavigation(lang, trans) {
-  // Update nav buttons
+  document.querySelectorAll('[data-en]').forEach(node => {
+    node.dataset.fi ??= node.textContent;
+    node.textContent = node.dataset[lang];
+  });
   const tabMap = {
     "kelimittari": trans.tab_kelimittari,
     "uistimet": trans.tab_uistimet,
@@ -164,7 +167,30 @@ function translateFooter(lang, trans) {
   if (footerShell) {
     const changeViewLabel = lang === 'fi' ? 'Vaihda laitenäkymää' : 'Switch device view';
     const changeConsentLabel = lang === 'fi' ? 'Tietosuoja- ja evästeasetukset' : 'Privacy & cookie settings';
-    footerShell.innerHTML = `${trans.footer_text} <a href="tietosuoja.html" style="color:inherit; text-decoration:underline;">${trans.footer_privacy}</a> · <a href="tietoa-meista.html" style="color:inherit; text-decoration:underline;">${trans.footer_about}</a> · <button id="switchDeviceViewBtn" style="background:none; border:none; color:inherit; text-decoration:underline; font-weight:bold; cursor:pointer; padding:0; font-size:inherit; font-family:inherit;">${changeViewLabel}</button> · <button id="changeConsentBtn" style="background:none; border:none; color:inherit; text-decoration:underline; font-weight:bold; cursor:pointer; padding:0; font-size:inherit; font-family:inherit;">${changeConsentLabel}</button>`;
+    const fi = lang === 'fi';
+    footerShell.innerHTML = `
+      <div>
+        <strong>FastFishing</strong>
+        <p>${fi ? 'Riippumaton palvelu, jota ylläpitää yksi harrastuskalastaja. Kalakelipiste on suuntaa antava arvio.' : 'An independent service run by a recreational angler. Fishing scores are estimates.'}</p>
+      </div>
+      <div>
+        <strong>${fi ? 'Oppaat' : 'Guides'}</strong>
+        <a href="kalareissun-suunnittelu.html">${fi ? 'Reissusuunnittelu' : 'Trip planning'}</a>
+        <a href="kalastusoppaat.html">${fi ? 'Kalastusoppaat' : 'Fishing guides'}</a>
+        <a href="metodologia.html">${fi ? 'Metodologia' : 'Methodology'}</a>
+      </div>
+      <div>
+        <strong>${fi ? 'Palvelu' : 'Service'}</strong>
+        <a href="tietoa-meista.html" rel="author">${trans.footer_about}</a>
+        <a href="toimitusperiaatteet.html">${fi ? 'Toimitusperiaatteet' : 'Editorial policy'}</a>
+        <a href="tietosuoja.html">${trans.footer_privacy}</a>
+      </div>
+      <div>
+        <strong>${fi ? 'Asetukset' : 'Settings'}</strong>
+        <button id="switchDeviceViewBtn">${changeViewLabel}</button>
+        <button id="changeConsentBtn">${changeConsentLabel}</button>
+      </div>
+      <p class="sources">${trans.footer_text}</p>`;
 
     const btnSwitch = document.getElementById("switchDeviceViewBtn");
     if (btnSwitch) {

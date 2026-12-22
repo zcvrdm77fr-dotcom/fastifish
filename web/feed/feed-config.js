@@ -4,11 +4,3 @@ window.FASTFISH_API_BASE = location.pathname === '/saaliit' ? location.origin : 
 if (['fastfishin.com', 'www.fastfishin.com'].includes(location.hostname)) {
   window.FASTFISH_ACCOUNT_URL = '/saaliit/';
 }
-
-// Anna selaimen piirtää sisältö järjestelmäfontilla verkkofonttien latautuessa.
-const homeFonts = document.getElementById('homeFonts');
-if (homeFonts) {
-  const showFonts = () => { homeFonts.media = 'all'; };
-  homeFonts.addEventListener('load', showFonts, { once: true });
-  if (homeFonts.sheet) showFonts();
-}

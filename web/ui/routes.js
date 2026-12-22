@@ -42,8 +42,12 @@ function showPage(id, fromHistory = false, compose = false) {
   }
   const tabId = id === "uistinDetail" ? "uistimet" : id;
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
-  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===tabId));
-  document.querySelectorAll(".mobile-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===tabId));
+  document.querySelectorAll('.tab-btn,.mobile-nav-item').forEach(button => {
+    const active = button.dataset.page === tabId;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   const hero = document.querySelector(".hero");
   hero.classList.toggle("hero-solo", id!=="kelimittari");
   hero.classList.toggle("hero-feed-hidden", id==="feedi");
