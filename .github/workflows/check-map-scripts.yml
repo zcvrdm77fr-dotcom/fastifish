@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'web/map/fishing-structures.js'
+      - 'web/map/structure-labels.js'
       - 'web/map/depth-structures.js'
       - 'web/map/depth-wfs-utils.js'
       - 'web/map/gtk-substrate.js'
@@ -19,6 +20,7 @@ on:
   pull_request:
     paths:
       - 'web/map/fishing-structures.js'
+      - 'web/map/structure-labels.js'
       - 'web/map/depth-structures.js'
       - 'web/map/depth-wfs-utils.js'
       - 'web/map/gtk-substrate.js'
@@ -45,6 +47,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check web/map/fishing-structures.js
+          node --check web/map/structure-labels.js
           node --check web/map/depth-structures.js
           node --check web/map/depth-wfs-utils.js
           node --check web/map/gtk-substrate.js

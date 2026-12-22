@@ -1,10 +1,10 @@
 let leafletLoadPromise=null;
 const MAP_ANALYSIS_SCRIPTS = [
-  '/web/map/fishing-structures.js?v=13',
-  '/web/map/depth-structures.js?v=13',
-  '/web/map/gtk-substrate.js?v=13',
-  '/web/map/gtk-habitats.js?v=13',
-  '/web/map/velmu-fish.js?v=13',
+  '/web/map/fishing-structures.js?v=14',
+  '/web/map/depth-structures.js?v=14',
+  '/web/map/gtk-substrate.js?v=14',
+  '/web/map/gtk-habitats.js?v=14',
+  '/web/map/velmu-fish.js?v=14',
 ];
 let mapAnalysisLoadPromise=null;
 
@@ -12,7 +12,7 @@ function loadOptionalScript(src){
   return new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src=src;
-    if (src.includes('/depth-structures.js')) script.type = 'module';
+    if (src.includes('-structures.js')) script.type = 'module';
     script.async=false;
     script.onload=resolve;
     script.onerror=()=>reject(new Error(`Valinnaisen kartta-aineiston lataus epäonnistui: ${src}`));

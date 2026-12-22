@@ -83,11 +83,12 @@ async function loadFeed(reset){
   const statusEl = document.getElementById('feedListStatus');
   const moreBtn = document.getElementById('feedLoadMoreBtn');
 
+  let skeletonTimer;
   if (reset) {
     session.feedCursor = null;
     session.feedHasMore = true;
     session.feedPosts = [];
-    showFeedSkeleton();
+    skeletonTimer = setTimeout(showFeedSkeleton, 150);
   }
   if (statusEl) statusEl.textContent = '';
   if (moreBtn) {
@@ -124,6 +125,7 @@ async function loadFeed(reset){
     }
     if (e.offline) actions.renderFeedAuth();
   } finally {
+    clearTimeout(skeletonTimer);
     session.feedLoading = false;
     if (moreBtn) moreBtn.disabled = false;
   }

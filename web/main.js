@@ -43,4 +43,5 @@ function openRoute() {
   }
 }
 openRoute();
+delete document.documentElement.dataset.entry;
 window.addEventListener('hashchange', openRoute);

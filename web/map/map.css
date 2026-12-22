@@ -373,3 +373,8 @@ html[data-theme="dark"] .leaflet-control-attribution{background:rgba(13,26,22,.7
  .sea-chart-hud .condition-chip{flex:0 0 auto;min-height:42px}.leaflet-popup-content{max-width:76vw;margin:12px 14px}
 }
 @media(min-width:681px){.sea-chart-maximized .sea-chart-toolbar{max-height:calc(100svh - 110px)}}
+.potential-mini-legend span:nth-child(1) i{background:#2f6f73}
+.potential-mini-legend span:nth-child(2) i{background:var(--lake-leaf)}
+.potential-mini-legend span:nth-child(3) i{background:#6e7772}
+.potential-mini-legend span:nth-child(4) i{background:white;border:2px solid #2f6f73}
+.leaflet-container .leaflet-popup-content-wrapper,.leaflet-container .leaflet-popup-tip{color:var(--ink);background:var(--surface)}

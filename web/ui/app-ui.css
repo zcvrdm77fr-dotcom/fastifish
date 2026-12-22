@@ -56,3 +56,10 @@
   .home-link{padding-inline:8px;gap:4px}
 }
 body:has(dialog[open]){overflow:hidden}
+/* Reserve the initial route before modules bind the controls. */
+:root:is([data-entry=keli],[data-entry=saaliit],[data-entry=uusi-saalis],:has(.page:target:not(#alku)))[data-entry] #alku{display:none}
+[data-entry=keli] :is(#kelimittari,.hero-solo),[data-entry] .page:target{display:block}
+#feedi{min-height:calc(100svh - 148px);align-content:start}
+#nearbyWaterNote,#uistinDetail .fish-hero{margin-top:16px}
+#conditionsBar,#lureGrid{margin-top:24px}
+#lureRulesHead,#realLureHead,#waterVariantsHead,#fishSeasonsHead{margin-top:40px}

@@ -82,8 +82,9 @@ html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: 
 .ice-nav a:hover, .ice-nav a[aria-current] { border-color: var(--ice-line); background: var(--ice-sub); color: var(--ice-blue); }
 .ice-nav svg { width: 20px; height: 20px; flex: none; }
 .ice-panel { scroll-margin-top: 14px; }
-body:not(.ice-enhanced):has(.ice-panel:target) .ice-panel:not(:target),
-body:not(.ice-enhanced):has(.ice-panel:target:not(#suunnittele)) .ice-hero {display:none}
+[data-ice-start][data-entry=kartta] :is(.ice-hero,.ice-panel:not(#kartta)),
+[data-ice-start][data-entry=vinkit] :is(.ice-hero,.ice-panel:not(#vinkit)),
+[data-ice-start][data-entry=saaliit] :is(.ice-hero,.ice-panel:not(#saaliit)){display:none}
 .ice-enhanced:not([data-ice-view="suunnittele"]) .ice-hero { display: none; }
 .ice-heading { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin-bottom: 19px; }
 .ice-heading h2 { margin-top: 3px; font-size: clamp(1.85rem, 5.7vw, 2.6rem); font-weight: 830; letter-spacing: -.055em; line-height: 1.06; }
@@ -248,7 +249,7 @@ body:not(.ice-enhanced):has(.ice-panel:target:not(#suunnittele)) .ice-hero {disp
   .ice-top-actions, .crumb { gap: 7px; }
   .ice-back { display: none; }
   .ice-nav { margin: 11px 0 20px; }
-  .ice-enhanced .ice-nav {
+  :is([data-ice-start],.ice-enhanced) .ice-nav {
     position: fixed;
     z-index: 10;
     inset: auto 0 0;
@@ -260,7 +261,7 @@ body:not(.ice-enhanced):has(.ice-panel:target:not(#suunnittele)) .ice-hero {disp
     box-shadow: 0 -8px 25px #07141e29;
   }
   .ice-nav a { flex-direction: column; gap: 1px; min-height: 51px; font-size: clamp(.64rem, 2.5vw, .79rem); }
-  .ice-enhanced .ice-panel { margin-top: 18px; }
+  :is([data-ice-start],.ice-enhanced) .ice-panel { margin-top: 18px; }
   .ice-heading { align-items: start; flex-direction: column; gap: 11px; margin-bottom: 13px; }
   .ice-gear-list, .ice-guide-picks { grid-template-columns: 1fr; }
 }

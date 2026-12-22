@@ -136,7 +136,7 @@ function renderFeedAuth(){
   const isSignup = session.feedAuthMode === 'signup';
   card.innerHTML = `
     <div class="feed-guest-intro">
-      <span class="feed-guest-icon" aria-hidden="true">↗</span>
+      <span class="feed-guest-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21q0-7 8-7t8 7"/></svg></span>
       <div class="feed-guest-copy">
         <strong>Jaa oma saaliisi</strong>
         <span>Julkaise kuva, tykkää ja kommentoi muiden saaliita.</span>

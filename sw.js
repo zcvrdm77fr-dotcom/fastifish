@@ -84,6 +84,7 @@ const STATIC_ASSETS = [
   '/web/ice/ice-score.js',
   '/web/ice/ice-data.js',
   '/web/ui/static-theme.js',
+  '/web/ui/entry.js',
   '/vendor/leaflet/leaflet.css',
   '/vendor/leaflet/leaflet.js',
   '/web/feed/feed-config.js',

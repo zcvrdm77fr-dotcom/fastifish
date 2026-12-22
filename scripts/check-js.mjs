@@ -5,9 +5,10 @@ import { spawnSync } from 'node:child_process';
 const root = process.cwd();
 function scriptsIn(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-    if (['.git', 'vendor', 'node_modules', 'data', 'uploads', 'backups', 'coverage', 'dist', 'build',
+    if (['.git', 'vendor', 'node_modules', 'uploads', 'backups', 'coverage', 'dist', 'build',
       'playwright-report', 'test-results', 'inland-depth'].includes(entry.name)) return [];
     const file = path.join(directory, entry.name);
+    if (directory === root && entry.name === 'data') return [];
     if (entry.isDirectory()) return scriptsIn(file);
     return /\.m?js$/.test(entry.name) ? [file] : [];
   });

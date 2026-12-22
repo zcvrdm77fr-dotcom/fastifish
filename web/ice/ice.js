@@ -164,4 +164,5 @@ document.body.classList.add('ice-enhanced');
 showPanel(Boolean(location.hash));
 updateLanguage();
 updateConnection();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+delete document.documentElement.dataset.iceStart;
+delete document.documentElement.dataset.entry;

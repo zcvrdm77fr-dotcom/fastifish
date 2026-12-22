@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  border: 1px solid #9dbbb0;
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
   padding: 10px 16px;
   font:
@@ -17,23 +17,23 @@
 }
 .ff-share-trigger {
   margin-top: 12px;
-  background: #224e47;
-  color: white;
+  background: var(--accent);
+  color: var(--text-on-accent);
 }
 .ff-share-dialog {
   width: min(92vw, 37rem);
   max-height: 88dvh;
   overflow: auto;
   box-sizing: border-box;
-  border: 1px solid #739b90;
+  border: 1px solid var(--border-default);
   border-radius: 20px;
   padding: clamp(16px, 4vw, 28px);
-  background: #102e31;
-  color: #f6faf3;
+  background: var(--surface);
+  color: var(--ink);
   text-align: left;
 }
 .ff-share-dialog::backdrop {
-  background: rgb(8 22 24/0.72);
+  background: var(--overlay);
 }
 .ff-share-dialog [hidden],
 #ffSharedInvite[hidden] {
@@ -68,21 +68,22 @@
   margin: 6px 0 10px;
   padding: 9px;
   font-size: 16px;
-  border: 1px solid #9dbbb0;
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   background: var(--lake-surface);
-  color: #152e32;
+  color: var(--ink);
 }
 .ff-share-dialog a,
 .ff-share-dialog button {
-  background: #e8f4e5;
-  color: #163637;
+  background: var(--surface-elevated);
+  color: var(--ink);
 }
 .ff-share-dialog button:disabled {
   opacity: 0.55;
 }
 .ff-share-dialog #ffShareWhatsapp {
-  background: #bfe985;
+  background: var(--accent);
+  color: var(--text-on-accent);
 }
 .ff-share-dialog canvas {
   display: block;
@@ -93,17 +94,17 @@
   border-radius: 7px;
 }
 .ff-share-dialog p {
-  color: #ebf1e8;
+  color: var(--text-secondary);
   margin: 10px 0;
   line-height: 1.45;
 }
 .ff-share-dialog :focus-visible,
 .ff-share-trigger:focus-visible {
-  outline: 3px solid #faaf42;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 #ffSharedInvite {
   padding: 10px 16px;
-  border-inline-start: 4px solid #699947;
+  border-inline-start: 4px solid var(--accent);
   font-weight: 600;
 }

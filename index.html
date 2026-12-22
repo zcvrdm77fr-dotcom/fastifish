@@ -2,15 +2,9 @@
 <html lang="fi">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-7RAK54kyJ1R6Wyl4RLTug3/1SCSptvCQ+7mYtDJZwxQ=' 'sha256-eTjY0EcRv+E5Q77wMFUiDlrLuUUD0TK32/RqE8tshzM=' 'sha256-qD6SJx84s4BwcEU8st1TQsSLqd31bYmtztDEeKsmsRw=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://api.open-meteo.com https://opendata.fmi.fi https://marine-api.open-meteo.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-eTjY0EcRv+E5Q77wMFUiDlrLuUUD0TK32/RqE8tshzM=' 'sha256-qD6SJx84s4BwcEU8st1TQsSLqd31bYmtztDEeKsmsRw=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://api.open-meteo.com https://opendata.fmi.fi https://marine-api.open-meteo.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <script src="/web/ui/static-theme.js"></script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('/sw.js').catch(function () {});
-  });
-}
-</script>
+<script src="/web/ui/entry.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-adsense-account" content="ca-pub-7506133239289138">
 <title>FastFishing - kalakelien mittari ja vieheopas</title>
@@ -167,7 +161,7 @@ if ('serviceWorker' in navigator) {
 <link rel="stylesheet" href="/web/forecast/dashboard.css">
 <link rel="stylesheet" href="/web/map/map.css">
 <link rel="stylesheet" href="/web/feed/feed.css">
-<link rel="stylesheet" href="/web/ui/app-ui.css?v=5">
+<link rel="stylesheet" href="/web/ui/app-ui.css?v=6">
 <!-- Saalisfeedin palvelimen osoite. Muokkaa web/feed/feed-config.js:ää, älä tätä riviä. -->
 <link rel="stylesheet" href="/web/feed/profiles.css">
 <link rel="stylesheet" href="/web/ui/navigation.css">
@@ -255,7 +249,7 @@ if ('serviceWorker' in navigator) {
   </div>
   <div class="nearby-map-wrap is-empty" id="nearbyMapWrap"><div id="nearbyMap"></div></div>
   <div class="grid" id="nearbyGrid"></div>
-  <p class="place-count" id="nearbyWaterNote" style="margin-top:14px">Kalalajit ja vesityyppi ovat yleistä arviota paikan nimen perusteella. Nimetyt kalapaikat suurimmilla kaupunkiseuduilla ovat oikeasti tunnettuja, julkisilta kalastussivustoilta koottuja paikkoja - ei taattu tulos, mutta oikea lähtökohta.</p>
+  <p class="place-count" id="nearbyWaterNote">Kalalajit ja vesityyppi ovat yleistä arviota paikan nimen perusteella. Nimetyt kalapaikat suurimmilla kaupunkiseuduilla ovat oikeasti tunnettuja, julkisilta kalastussivustoilta koottuja paikkoja - ei taattu tulos, mutta oikea lähtökohta.</p>
 </section>
 
 <main class="shell" id="main" tabindex="-1">
@@ -361,7 +355,7 @@ if ('serviceWorker' in navigator) {
     <p><a href="/viehelabra.html">Avaa Viehelabra 3D ja vertaile vieheiden uintia</a></p>
     <div class="lure-picker-grid" id="lureSpeciesButtons"></div>
 
-    <div class="section-head" style="margin-top:40px" id="lureRulesHead">
+    <div class="section-head" id="lureRulesHead">
       <h2>Nyrkkisäännöt</h2>
       <p>Näillä pääsee alkuun, vaikka järvi tai joki olisi uusi.</p>
     </div>
@@ -371,24 +365,24 @@ if ('serviceWorker' in navigator) {
   <section id="uistinDetail" class="page">
     <button class="lure-back-btn" id="lureBackBtn" type="button">← Takaisin kaikkiin kaloihin</button>
 
-    <div class="fish-hero" style="margin-top:14px">
+    <div class="fish-hero">
       <article class="fish-card large">
         <div class="fish-visual" aria-hidden="true" id="detailFishVisual"></div>
         <div class="fish-body" id="detailFishInfo"></div>
       </article>
     </div>
 
-    <div class="conditions-bar" id="conditionsBar" style="margin-top:26px"></div>
+    <div class="conditions-bar" id="conditionsBar"></div>
 
-    <div class="grid" id="lureGrid" style="margin-top:26px"></div>
+    <div class="grid" id="lureGrid"></div>
 
-    <div class="section-head" style="margin-top:40px" id="realLureHead">
+    <div class="section-head" id="realLureHead">
       <h2 id="realLureTitle">Oikeat uistinehdotukset</h2>
       <p id="realLureDesc">Konkreettisia merkkejä ja malleja, joilla pääset heti liikkeelle.</p>
     </div>
     <div class="grid" id="realLureGrid"></div>
 
-    <div class="section-head" style="margin-top:40px" id="waterVariantsHead">
+    <div class="section-head" id="waterVariantsHead">
       <h2 id="waterVariantsTitle">Vaihtoehdot veden mukaan</h2>
       <p id="waterVariantsDesc">Jos vesi ei juuri nyt ole mitatun kaltaista, kokeile jotain näistä.</p>
     </div>
@@ -407,7 +401,7 @@ if ('serviceWorker' in navigator) {
         <div class="fish-body" id="fishInfo"></div>
       </article>
     </div>
-    <div class="section-head" style="margin-top:40px" id="fishSeasonsHead">
+    <div class="section-head" id="fishSeasonsHead">
       <h2 id="fishSeasonsTitle">Vuodenajat ja olosuhteet</h2>
       <p id="fishSeasonsDesc">Miten sää, veden lämpötila ja vuodenaika muuttavat kalan käytöstä ja mitä kannattaa kokeilla.</p>
     </div>
@@ -694,10 +688,10 @@ if ('serviceWorker' in navigator) {
               </label>
             </div>
             <div class="potential-mini-legend" id="potentialMiniLegend" aria-label="Pisteiden selite">
-              <span><i class="potential-legend-dot" style="background:#2f6f73"></i> 85+ erittäin lupaava</span>
-              <span><i class="potential-legend-dot" style="background:var(--lake-leaf)"></i> 70–84 hyvä</span>
-              <span><i class="potential-legend-dot" style="background:#6e7772"></i> tutkittava</span>
-              <span><i class="potential-legend-dot" style="background:#fff;border:2px solid #2f6f73"></i> valkoinen kehä = keli mukana</span>
+              <span><i class="potential-legend-dot"></i> 85+ erittäin lupaava</span>
+              <span><i class="potential-legend-dot"></i> 70–84 hyvä</span>
+              <span><i class="potential-legend-dot"></i> tutkittava</span>
+              <span><i class="potential-legend-dot"></i> valkoinen kehä = keli mukana</span>
             </div>
           </details>
         </div>
@@ -779,10 +773,10 @@ if ('serviceWorker' in navigator) {
 <footer>
   <div class="shell">
     Sääaineisto: nimettyjen vesistöjen kelimittari ja jaetut kortit käyttävät <a href="https://www.ilmatieteenlaitos.fi/avoin-data-lisenssi">Ilmatieteen laitoksen avointa piste-ennustetta (CC BY 4.0)</a>. Muissa säähauissa lähteenä on Open-Meteo. Kuun vaihe lasketaan selaimessa. Pisteytys on suuntaa-antava: kalastuspaikka, veden lämpö, ravintokalojen liike ja paikallinen paine voivat ratkaista enemmän kuin mikään yksittäinen mittari.
-    <a href="tietosuoja.html" style="color:inherit; text-decoration:underline;">Tietosuojaseloste</a>
-    · <a href="tietoa-meista.html" style="color:inherit; text-decoration:underline;">Tietoa meistä</a>
-    · <a href="metodologia.html" style="color:inherit; text-decoration:underline;">Kelimittarin metodologia</a>
-    · <a href="toimitusperiaatteet.html" style="color:inherit; text-decoration:underline;">Toimitusperiaatteet</a>
+    <a href="tietosuoja.html">Tietosuojaseloste</a>
+    · <a href="tietoa-meista.html">Tietoa meistä</a>
+    · <a href="metodologia.html">Kelimittarin metodologia</a>
+    · <a href="toimitusperiaatteet.html">Toimitusperiaatteet</a>
   </div>
 </footer>
 
@@ -808,7 +802,7 @@ if ('serviceWorker' in navigator) {
 <script defer src="/web/shared/client.js"></script>
 <script defer src="/web/feed/feed-config.js?v=4"></script>
 <script defer src="/web/ui/fishing-gauge.js"></script>
-<script defer src="/app.js?v=32"></script>
+<script defer src="/app.js?v=33"></script>
 <script type="module" src="/web/main.js"></script>
 <script type="module" src="/web/ui/navigation.js"></script>
 <script type="module" src="/web/editorial/adsense-quality.js"></script>
