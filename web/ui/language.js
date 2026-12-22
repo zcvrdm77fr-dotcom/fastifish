@@ -1,0 +1,249 @@
+import { actions } from '../actions.js';
+import { UI_TRANS } from '../data/labels.js';
+import { LURES_TRANS } from '../data/lures.js';
+import { FISH_INFO_TRANS, FISH_SEASONS_TRANS } from '../data/seasons.js';
+import { renderDailyForecast } from '../forecast/days.js';
+import { renderTips, renderLinks, renderGearPromo } from '../guides.js';
+import { renderRules, renderDetailFishInfo, renderFishInfo } from '../lures/recommend.js';
+import { renderNearbySpots, renderGeoLocationOptIn } from '../places/nearby.js';
+import { locSel, spSel, DYNAMIC_LOCATIONS } from '../places/select.js';
+import { country, getSpeciesForCountry } from '../places/species.js';
+import { storage } from '../shared/storage.js';
+import { selection } from '../state.js';
+import { updateMobileNavLabels, renderDeviceSelector } from './devices.js';
+import { renderConsentBanner, openGooglePrivacyChoices } from './privacy.js';
+
+function translateNavigation(lang, trans) {
+  // Update nav buttons
+  const tabMap = {
+    "kelimittari": trans.tab_kelimittari,
+    "uistimet": trans.tab_uistimet,
+    "kalalajit": trans.tab_kalalajit,
+    "varusteet": trans.tab_varusteet,
+    "merikartta": trans.tab_merikartta,
+    "oppaat": trans.tab_oppaat,
+    "linkit": trans.tab_linkit
+  };
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    const pageId = btn.dataset.page;
+    if (tabMap[pageId]) btn.textContent = tabMap[pageId];
+  });
+
+  const iceModeLabel = document.querySelector('#iceModeLink span');
+  if (iceModeLabel) iceModeLabel.textContent = lang === 'en' ? 'Ice Fishing' : 'Pilkkitila';
+
+  // Hero translation
+  const heroEyebrow = document.querySelector(".hero .eyebrow");
+  if (heroEyebrow) heroEyebrow.textContent = trans.hero_eyebrow;
+  const heroLead = document.querySelector(".hero .lead");
+  if (heroLead) heroLead.textContent = trans.hero_lead;
+  const heroBtnCheck = document.querySelector(".hero .btn[data-go='kelimittari']");
+  if (heroBtnCheck) heroBtnCheck.textContent = trans.hero_btn_check;
+  const heroBtnLure = document.querySelector(".hero .btn[data-go='uistimet']");
+  if (heroBtnLure) heroBtnLure.textContent = trans.hero_btn_lure;
+}
+
+function translateControls(trans) {
+  // Panel translation
+  const panelTitle = document.querySelector(".hero-panel .panel-title strong");
+  if (panelTitle) panelTitle.textContent = trans.panel_title;
+  const panelPill = document.querySelector(".hero-panel .panel-title .pill");
+  if (panelPill) panelPill.textContent = trans.panel_pill;
+
+  const labelSearch = document.querySelector("label[for='locationSearch']");
+  if (labelSearch) labelSearch.textContent = trans.label_search;
+  const searchHint = document.getElementById('locationSearchHint');
+  if (searchHint) searchHint.textContent = trans.placeholder_search;
+
+  const labelSelected = document.querySelector("label[for='locationSelect']");
+  if (labelSelected) labelSelected.textContent = trans.label_selected;
+  const labelSpecies = document.querySelector("label[for='speciesSelect']");
+  if (labelSpecies) labelSpecies.textContent = trans.label_species;
+
+  const btnRefresh = document.getElementById("refreshBtn");
+  if (btnRefresh) btnRefresh.textContent = trans.btn_refresh;
+}
+
+function translateTitles(trans) {
+  // Page headers
+  const pageHeaderMap = {
+    "kelimittari": { h2: trans.page_kelimittari_title, p: trans.page_kelimittari_desc },
+    "uistimet": { h2: trans.page_uistimet_title, p: trans.page_uistimet_desc },
+    "kalalajit": { h2: trans.page_kalalajit_title, p: trans.page_kalalajit_desc },
+    "varusteet": { h2: trans.page_varusteet_title, p: trans.page_varusteet_desc },
+    "merikartta": { h2: trans.page_merikartta_title, p: trans.page_merikartta_desc },
+    "oppaat": { h2: trans.page_oppaat_title, p: trans.page_oppaat_desc },
+    "linkit": { h2: trans.page_linkit_title, p: trans.page_linkit_desc }
+  };
+  Object.keys(pageHeaderMap).forEach(pageId => {
+    const pageSection = document.getElementById(pageId);
+    if (pageSection) {
+      const h2 = pageSection.querySelector(".section-head h1, .section-head h2");
+      if (h2) h2.textContent = pageHeaderMap[pageId].h2;
+      const p = pageSection.querySelector(".section-head p");
+      if (p) p.textContent = pageHeaderMap[pageId].p;
+    }
+  });
+}
+
+function translateLures(trans) {
+  // Lure rules header
+  const lureRulesSection = document.getElementById("lureRulesHead");
+  if (lureRulesSection) {
+    const h2 = lureRulesSection.querySelector("h2");
+    if (h2) h2.textContent = trans.lure_rules_title;
+    const p = lureRulesSection.querySelector("p");
+    if (p) p.textContent = trans.lure_rules_desc;
+  }
+
+  const realLureTitle = document.getElementById("realLureTitle");
+  if (realLureTitle) realLureTitle.textContent = trans.real_lure_title;
+  const realLureDesc = document.getElementById("realLureDesc");
+  if (realLureDesc) realLureDesc.textContent = trans.real_lure_desc;
+  const waterVariantsTitle = document.getElementById("waterVariantsTitle");
+  if (waterVariantsTitle) waterVariantsTitle.textContent = trans.water_variants_title;
+  const fishSeasonsTitle = document.getElementById("fishSeasonsTitle");
+  if (fishSeasonsTitle) fishSeasonsTitle.textContent = trans.fish_seasons_title;
+  const fishSeasonsDesc = document.getElementById("fishSeasonsDesc");
+  if (fishSeasonsDesc) fishSeasonsDesc.textContent = trans.fish_seasons_desc;
+  const waterVariantsDesc = document.getElementById("waterVariantsDesc");
+  if (waterVariantsDesc) waterVariantsDesc.textContent = trans.water_variants_desc;
+  const lureBackBtn = document.getElementById("lureBackBtn");
+  if (lureBackBtn) lureBackBtn.textContent = trans.lure_back;
+}
+
+function translateManual(trans) {
+  // Manual form
+  const labelPD = document.querySelector("label[for='mPressureDelta']");
+  if (labelPD) labelPD.textContent = trans.label_pressure_delta;
+  const labelWind = document.querySelector("label[for='mWind']");
+  if (labelWind) labelWind.textContent = trans.label_wind;
+  const labelTemp = document.querySelector("label[for='mTemp']");
+  if (labelTemp) labelTemp.textContent = trans.label_temp;
+  const labelCloud = document.querySelector("label[for='mCloud']");
+  if (labelCloud) {
+    const cloudVal = document.getElementById("mCloudVal")?.textContent || "50";
+    labelCloud.innerHTML = `${trans.label_cloud} <span id="mCloudVal">${cloudVal}</span>%`;
+  }
+  const labelPrime = document.querySelector(".checkline-label");
+  if (labelPrime) labelPrime.textContent = trans.label_prime;
+  const mCalcBtn = document.getElementById("mCalcBtn");
+  if (mCalcBtn) mCalcBtn.textContent = trans.btn_manual_calc;
+
+  const dailyForecastTitle = document.getElementById("dailyForecastTitle");
+  if (dailyForecastTitle) dailyForecastTitle.textContent = trans.daily_forecast_title;
+  const dailyForecastSub = document.getElementById("dailyForecastSub");
+  if (dailyForecastSub) dailyForecastSub.textContent = trans.daily_forecast_sub;
+  if (selection.lastDailySummaries) renderDailyForecast(selection.lastDailySummaries, selection.selectedDayKey);
+}
+
+function translatePage(lang, trans) {
+  translateNavigation(lang, trans);
+  translateControls(trans);
+  translateTitles(trans);
+  translateLures(trans);
+  translateManual(trans);
+  // Nearby section header
+  const nearbyTitle = document.querySelector("#nearbySection h2");
+  if (nearbyTitle) nearbyTitle.textContent = trans.nearby_title;
+  const nearbyWaterNote = document.getElementById("nearbyWaterNote");
+  if (nearbyWaterNote) {
+    nearbyWaterNote.textContent = lang === 'fi'
+      ? "Kalalajit ja vesityyppi ovat yleistä arviota paikan nimen perusteella. Nimetyt kalapaikat suurimmilla kaupunkiseuduilla ovat oikeasti tunnettuja, julkisilta kalastussivustoilta koottuja paikkoja - ei taattu tulos, mutta oikea lähtökohta."
+      : "Fish species and water type are a general estimate based on the place name. Named fishing spots for major cities are real, known locations gathered from public fishing sites - not a guaranteed catch, but a genuine starting point.";
+  }
+  // Päivitetään jo renderöityjen korttien vesistötiedot uudelle kielelle
+  renderNearbySpots.lastSpots && renderNearbySpots(renderNearbySpots.lastSpots, renderNearbySpots.lastLat, renderNearbySpots.lastLon);
+  if (!renderNearbySpots.lastSpots && document.getElementById('nearbyLocationBtn')) renderGeoLocationOptIn();
+  document.dispatchEvent(new Event('ff-language'));
+}
+
+function translateFooter(lang, trans) {
+  // Footer
+  const footerShell = document.querySelector("footer .shell");
+  if (footerShell) {
+    const changeViewLabel = lang === 'fi' ? 'Vaihda laitenäkymää' : 'Switch device view';
+    const changeConsentLabel = lang === 'fi' ? 'Tietosuoja- ja evästeasetukset' : 'Privacy & cookie settings';
+    footerShell.innerHTML = `${trans.footer_text} <a href="tietosuoja.html" style="color:inherit; text-decoration:underline;">${trans.footer_privacy}</a> · <a href="tietoa-meista.html" style="color:inherit; text-decoration:underline;">${trans.footer_about}</a> · <button id="switchDeviceViewBtn" style="background:none; border:none; color:inherit; text-decoration:underline; font-weight:bold; cursor:pointer; padding:0; font-size:inherit; font-family:inherit;">${changeViewLabel}</button> · <button id="changeConsentBtn" style="background:none; border:none; color:inherit; text-decoration:underline; font-weight:bold; cursor:pointer; padding:0; font-size:inherit; font-family:inherit;">${changeConsentLabel}</button>`;
+
+    const btnSwitch = document.getElementById("switchDeviceViewBtn");
+    if (btnSwitch) {
+      btnSwitch.addEventListener("click", (e) => {
+        e.preventDefault();
+        storage.removeItem('device_view');
+        renderDeviceSelector();
+      });
+    }
+
+    const btnConsent = document.getElementById("changeConsentBtn");
+    if (btnConsent) {
+      btnConsent.addEventListener("click", (e) => {
+        e.preventDefault();
+        openGooglePrivacyChoices();
+      });
+    }
+  }
+}
+
+function setLanguage(lang, saveToLocalStorage = true) {
+  selection.currentLang = lang;
+  document.documentElement.lang = lang;
+  if (saveToLocalStorage) {
+    storage.setItem('user_language', lang);
+  }
+
+  selection.SPECIES = getSpeciesForCountry(lang, country.detectedCountryCode);
+  selection.LURES = LURES_TRANS[lang];
+  selection.FISH_INFO = FISH_INFO_TRANS[lang];
+  selection.FISH_SEASONS = FISH_SEASONS_TRANS[lang];
+
+  // Re-initialize select elements
+  const currentFishId = spSel.value;
+  spSel.innerHTML = "";
+  selection.SPECIES.forEach(s => spSel.add(new Option(s.name, s.id)));
+  if (currentFishId) spSel.value = currentFishId;
+
+  const trans = UI_TRANS[lang];
+  document.title = trans.title;
+
+  translatePage(lang, trans);
+  translateFooter(lang, trans);
+  updateMobileNavLabels();
+
+  // Update dynamic location labels if they are "Oma sijaintisi" or "Your Location"
+  Object.keys(DYNAMIC_LOCATIONS).forEach(key => {
+    const l = DYNAMIC_LOCATIONS[key];
+    if (l.name === "Oma sijaintisi" || l.name === "Your Location") {
+      l.name = lang === 'fi' ? "Oma sijaintisi" : "Your Location";
+      const opt = locSel.querySelector(`option[value="${key}"]`);
+      if (opt) opt.text = l.name;
+    }
+  });
+
+  // Update language selector buttons active state
+  document.querySelectorAll(".lang-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.lang === lang);
+  });
+
+  // Redraw lists
+  renderRules();
+  renderTips();
+  renderLinks();
+  renderGearPromo();
+  renderFishInfo(spSel.value);
+  renderDetailFishInfo(spSel.value);
+
+  // Update consent banner language
+  renderConsentBanner(lang);
+
+  if (document.querySelector('#kelimittari.active, #uistinDetail.active')) actions.refresh();
+}
+
+// Bind language switching buttons
+document.querySelectorAll(".lang-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    setLanguage(btn.dataset.lang);
+  });
+});
+
+export { setLanguage };

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v31';
+const CACHE_VERSION = 'v32';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -19,6 +19,48 @@ const STATIC_ASSETS = [
   '/jarvi.webp',
   '/404.html',
   '/app.js',
+  '/web/actions.js',
+  '/web/data/city-spots.js',
+  '/web/data/guides.js',
+  '/web/data/labels.js',
+  '/web/data/locations.js',
+  '/web/data/lures.js',
+  '/web/data/seasons.js',
+  '/web/data/species.js',
+  '/web/forecast/days.js',
+  '/web/forecast/meter.js',
+  '/web/forecast/score-calibration.js',
+  '/web/forecast/score.js',
+  '/web/forecast/share.js',
+  '/web/guides.js',
+  '/web/ice/actions.js',
+  '/web/ice/controls.js',
+  '/web/ice/gear.js',
+  '/web/ice/journal.js',
+  '/web/ice/location.js',
+  '/web/ice/map.js',
+  '/web/ice/navigation.js',
+  '/web/ice/session.js',
+  '/web/ice/weather.js',
+  '/web/lures/recommend.js',
+  '/web/main.js',
+  '/web/places/details.js',
+  '/web/places/distance.js',
+  '/web/places/markers.js',
+  '/web/places/nearby.js',
+  '/web/places/search.js',
+  '/web/places/select.js',
+  '/web/places/species.js',
+  '/web/places/waters.js',
+  '/web/places/weather.js',
+  '/web/shared/html.js',
+  '/web/shared/storage.js',
+  '/web/state.js',
+  '/web/ui/devices.js',
+  '/web/ui/language.js',
+  '/web/ui/privacy.js',
+  '/web/ui/routes.js',
+
   '/web/shared/client.js',
   '/web/forecast/weather-share.js',
   '/web/forecast/weather-share.css',
@@ -143,7 +185,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (STATIC_ASSETS.includes(url.pathname)) {
+  if (STATIC_ASSETS.includes(url.pathname) || /^\/web\/[a-z/-]+\.(js|css)$/.test(url.pathname)) {
     event.respondWith(
       fetch(request)
         .then(response => {
