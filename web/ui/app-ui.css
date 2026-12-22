@@ -58,7 +58,7 @@
 body:has(dialog[open]){overflow:hidden}
 /* Reserve the initial route before modules bind the controls. */
 [data-entry] #alku{display:none}
-[data-entry] main{min-height:calc(100svh - 96px)}
+[data-entry]:not([data-entry=linkit]) main{min-height:calc(100svh - 96px)}
 [data-entry=oppaat] #oppaat,[data-entry=uistimet] #uistimet,[data-entry=kalalajit] #kalalajit,
 [data-entry=varusteet] #varusteet,[data-entry=linkit] #linkit,[data-entry=merikartta] #merikartta,
 [data-entry=keli] :is(#kelimittari,.hero-solo),[data-entry] .page:target{display:block}

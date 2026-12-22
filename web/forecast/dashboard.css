@@ -116,3 +116,7 @@
 @media(max-width:639px){
   #speciesButtons:empty{min-height:96px}
 }
+#locationCount{min-height:1.6em}
+@media(min-width:640px) and (max-width:1023px){
+  .hero-panel .updated{display:block;min-height:1.6em;margin-right:0}
+}
