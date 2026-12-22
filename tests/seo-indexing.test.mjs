@@ -44,8 +44,8 @@ test('sitemap covers every canonical HTML page without a duplicate index.html ho
     }
 
     if (/id=["']themeToggle(?:Fab)?["']/.test(html)) {
-      const hasThemeHandler = html.includes('content-pages.js') ||
-        html.includes('static-theme.js') ||
+      const hasThemeHandler = html.includes('web/ui/content-pages.js') ||
+        html.includes('web/ui/static-theme.js') ||
         /getElementById\(['"]themeToggle(?:Fab)?['"]\)/.test(html);
       assert.ok(hasThemeHandler, `${file}: theme toggle has no JavaScript handler`);
     }

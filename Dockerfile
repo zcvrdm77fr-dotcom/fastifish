@@ -14,12 +14,12 @@ COPY scripts/prepare-fish-model.mjs ./scripts/
 RUN npm run model:prepare
 
 COPY . .
-RUN chmod 0755 /app/docker-entrypoint.sh
+RUN chmod 0755 /app/scripts/docker-entrypoint.sh
 
 ENV DATA_DIR=/var/data
 ENV NODE_ENV=production
 ENV PORT=3000
 EXPOSE 3000
 
-ENTRYPOINT ["/app/docker-entrypoint.sh"]
+ENTRYPOINT ["/app/scripts/docker-entrypoint.sh"]
 CMD ["node", "server.js"]

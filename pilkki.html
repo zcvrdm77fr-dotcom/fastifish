@@ -2,13 +2,9 @@
 <html lang="fi" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-sXwZ6+wzSGhV04isgRfDo2BXbVlmj8SD7v3kpzzXTes=' 'sha256-tGC/NIJDn3biYgeXb7zaTSz3yEZEhiS/JcmZ9zheO4s=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://api.open-meteo.com https://opendata.fmi.fi https://marine-api.open-meteo.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://paikkatiedot.ymparisto.fi https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
-  <script>
-  try {
-    const theme = localStorage.getItem('color_theme') || document.cookie.match(/(?:^|; )color_theme=(dark|light)/)?.[1];
-    if (theme === 'light') document.documentElement.dataset.theme = theme;
-  } catch {}
-  </script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-tGC/NIJDn3biYgeXb7zaTSz3yEZEhiS/JcmZ9zheO4s=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://api.open-meteo.com https://opendata.fmi.fi https://marine-api.open-meteo.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://paikkatiedot.ymparisto.fi https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+  <script src="/web/ui/static-theme.js"></script>
+  <script src="/web/ui/entry.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1925">
   <meta name="google-adsense-account" content="ca-pub-7506133239289138">
@@ -39,10 +35,9 @@
   }
   </script>
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="/ice.css">
+  <link rel="stylesheet" href="/web/ice/ice.css">
   <script defer src="/vendor/leaflet/leaflet.js"></script>
-  <script defer src="/static-theme.js"></script>
-  <script type="module" src="/ice.js"></script>
+    <script type="module" src="/web/ice/ice.js"></script>
   <link rel="stylesheet" href="/placements.css">
   <script defer src="/placements.js"></script>
   <script>
@@ -57,7 +52,7 @@
     });
   </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7506133239289138" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="/lake.css">
+<link rel="stylesheet" href="/web/ui/lake.css">
 </head>
 <body>
   <svg class="ice-icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

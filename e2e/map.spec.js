@@ -41,7 +41,10 @@ test('fishing map is usable inline before fullscreen', async ({ page }, testInfo
 });
 
 test('map toolbar stays inside the viewport on mobile', async ({ page }, testInfo) => {
-  test.skip(!testInfo.project.name.includes('mobile'), 'Mobile layout assertion');
+  if (!testInfo.project.name.includes('mobile')) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => localStorage.setItem('device_view', 'phone'));
+  }
   await page.goto('/');
   await page.locator('.mobile-nav-item[data-page="merikartta"]').click();
   const toolbar = page.locator('#seaChartToolbar');

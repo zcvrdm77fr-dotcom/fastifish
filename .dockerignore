@@ -1,6 +1,9 @@
 .git
 .github
 node_modules
+dist
+build
+.cache
 *.map
 data
 uploads
@@ -18,8 +21,7 @@ test-results
 *.sqlite*
 *.log
 README.md
-CONTRIBUTING.md
-DEPLOY.md
+docs
 .railway
 .gcp-service-account.json
 *.pem

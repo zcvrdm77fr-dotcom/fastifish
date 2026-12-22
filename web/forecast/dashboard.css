@@ -1,0 +1,131 @@
+.verdict { min-height: 52px; margin: 14px auto 0; color: var(--ink-soft); font-size: 1.05rem; }
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+.stat { min-width: 0; padding: 15px; border-radius: 14px; background: var(--mist); }
+.stat .label, .hbar-time { color: var(--ink-soft); font: 700 .75rem/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.stat .value { margin-top: 7px; font-family: var(--ui-font); font-size: 1.55rem; line-height: 1; }
+.stat .sub { margin-top: 5px; color: var(--ink-soft); font-size: .76rem; }
+.best-window { margin: 16px 0; padding: 16px 18px; border-left: 4px solid var(--orange); border-radius: 0 12px 12px 0; background: var(--tan); min-height: 26px; }
+#hourlyHost { min-height: 195px; }
+.hbar-chart { display: grid; grid-template-columns: repeat(12, minmax(34px, 1fr)); gap: 5px; min-height: 155px; margin: 20px 0; overflow-x: auto; }
+.hbar-col { display: grid; grid-template-rows: 1fr auto; gap: 7px; min-width: 34px; text-align: center; }
+.hbar { width: 72%; min-height: 5px; margin: auto auto 0; border-radius: 6px 6px 2px 2px; background: var(--lake); transition: transform .2s; transform-origin: bottom; }
+.hbar-col:hover .hbar { transform: scaleX(1.15); }
+.daily-forecast-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin: 22px 0 12px; padding-top: 20px; border-top: 1px dashed var(--line); }
+.daily-forecast-head h3 { font-family: var(--ui-font); font-size: 1.18rem; font-weight: 650; }
+.daily-forecast-head p { margin: 0; color: var(--ink-soft); font-size: .8rem; }
+.daily-forecast-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+.day-card { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 12px 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper-bright); cursor: pointer; text-align: center; transition: transform .15s, box-shadow .15s, border-color .15s, background .15s; }
+.day-card:hover { transform: translateY(-2px); box-shadow: none; }
+.day-card.active { border-color: var(--orange); background:var(--accent-soft); }
+.day-card .day-name { font: 700 .75rem/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
+.day-card .day-date { font-size: .72rem; color: var(--ink-soft); }
+.day-card .day-score { display: grid; place-items: center; width: 38px; height: 38px; margin: 2px 0; border-radius: 50%; color: var(--lake-surface); font: 700 1rem/1 var(--mono); }
+.day-card .day-label { font-size: .75rem; font-weight: 700; }
+.day-card .day-best { font-size: .75rem; color: var(--ink-soft); line-height: 1.25; }
+.manual-form:not(.show) { display:none }
+.manual-form.show { display:grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--line); }
+.manual-form .full { grid-column: 1 / -1; }
+.checkline { display: flex; align-items: center; gap: 10px; color: var(--ink-soft); }
+.conditions-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+.condition-chip { display: flex; flex-direction: column; gap: 2px; padding: 10px 16px; border-radius: 14px; background: var(--paper-bright); border: 1px solid var(--line); box-shadow: none; min-width: 128px; }
+.condition-chip .cc-label { font: 700 .75rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.condition-chip .cc-value { font-family: var(--ui-font); font-size: 1.05rem; letter-spacing: .01em; color: var(--ink); }
+.lure-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 8px; }
+.lure-pick-card { display: flex; flex-direction: column; gap: 10px; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--paper-bright); overflow: hidden; text-align: left; cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.lure-pick-card:hover, .lure-pick-card:focus-visible { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--orange); }
+.lure-pick-visual { width: 100%; aspect-ratio: 16/10; background: var(--mist); overflow: hidden; }
+.lure-pick-visual img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; display: block; }
+.lure-pick-body { padding: 4px 18px 18px; }
+.lure-pick-body h3 { margin: 6px 0 6px; font-family: var(--ui-font); font-size: 1.35rem; font-weight: 400; }
+.lure-pick-body p { margin: 0; color: var(--ink-soft); font-size: .9rem; }
+.lure-pick-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--orange-dark); font: 700 .74rem/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+
+.lure-back-btn { display: inline-flex; align-items: center; border: 0; background: none; padding: 6px 0; color: var(--ink-soft); font-weight: 700; cursor: pointer; text-decoration: underline; }
+.lure-back-btn:hover { color: var(--orange-dark); }
+
+.lure-product-card { display: flex; flex-direction: column; gap: 6px; }
+.lure-product-brand { font: 700 .75rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--orange-dark); }
+.lure-product-model { font-family: var(--ui-font); font-size: 1.25rem; margin: 2px 0 2px; }
+.lure-product-type { display: inline-flex; width: fit-content; padding: 4px 10px; border-radius: 999px; background: var(--mist); color: var(--lake-deep); font: 700 .75rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.mini-link { min-height: 38px; padding: 7px 12px; font-size: .78rem; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.fish-card { overflow: hidden; border-radius: var(--lg); }
+.fish-hero { display: block; }
+.fish-card.large { display: grid; grid-template-columns: minmax(230px, 360px) 1fr; align-items: stretch; }
+.fish-body { padding: 28px; display: flex; flex-direction: column; justify-content: center; }
+.fish-visual { width: 100%; aspect-ratio: 21 / 9; background: var(--mist); overflow: hidden; }
+.fish-card.large .fish-visual { height: 100%; aspect-ratio: auto; min-height: 260px; }
+.fish-visual img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; display: block; }
+.checklist { display: grid; gap: 12px; padding: 0 0 4px; }
+.check { display: grid; grid-template-columns: 24px 1fr; gap: 10px; color: var(--ink-soft); }
+.check::before { content: ""; width: 9px; height: 9px; margin-top: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 5px var(--tan); }
+.check b { color: var(--ink); }
+.hero-panel{background:var(--surface);padding:clamp(16px,2.2vw,32px);border-radius:var(--lg)}
+.panel-title{font-size:var(--h3);letter-spacing:-.02em;margin-bottom:16px}
+.controls{display:grid;grid-template-columns:1fr 1.3fr 1fr auto;align-items:start;gap:12px}
+.field,.forecast-overview{min-width:0}
+.controls .refresh{margin-top:26px;min-height:46px}
+.place-count,.updated{font-size:var(--caption);margin-block:4px}
+.updated{margin-top:12px;display:inline-block;margin-right:16px}
+.ff-nearby-toggle{background:none;border:none;padding:8px 0;color:var(--accent)}
+.dashboard{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2.4fr);gap:20px;align-items:start}
+.gauge-card{text-align:center}
+#hourlyHost:empty,.best-window:empty{display:none}
+.species-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.species-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid article,.fish-card{background:var(--surface);border:1px solid var(--border-subtle);border-radius:var(--lg);min-width:0}
+.grid article{display:flex;flex-direction:column;align-items:flex-start;padding:24px;gap:12px}
+.grid article p,.check{color:var(--text-secondary)}
+.grid article > a:last-child{margin-top:auto;padding-top:8px}
+.grid .tag,.fish-body .tag{align-self:flex-start;line-height:1.35}
+.tip-card-now{grid-column:1/-1}
+.now-badge{color:var(--accent)}
+.lure-combo-tags{display:flex;flex-wrap:wrap;gap:8px}
+.fish-body{min-width:0;gap:12px}
+@media(max-width:1023px){
+  .dashboard{grid-template-columns:1fr}
+  .grid,.controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fish-card.large{grid-template-columns:1fr}
+  .fish-card.large .fish-visual{aspect-ratio:3/1;min-height:0;height:auto}
+  .fish-visual svg{max-height:100%;margin:auto;display:block}
+}
+@media(max-width:639px){
+  .columns,.grid,.controls,.manual-form.show{grid-template-columns:1fr}
+  .controls .refresh{margin:0}
+  .controls{gap:8px}
+  .strip{grid-template-columns:1fr 1fr}
+  .day-card{min-width:80px}
+  .daily-forecast-row{grid-template-columns:repeat(7,minmax(80px,1fr));overflow-x:auto;padding-block:4px}
+  .grid article,.fish-body{padding:20px}
+  .species-btn{padding-inline:12px}
+}
+:is(.lure-pick-visual,.fish-visual) svg{width:100%;height:100%;color:var(--accent)}
+.lure-pick-card{align-items:stretch;text-align:left;justify-content:flex-start;box-shadow:none}
+.lure-pick-body{display:flex;flex-direction:column;flex:1}
+.lure-pick-cta{margin-top:auto;padding-top:12px}
+.lure-pick-body h3,.fish-body h3{font-weight:650;letter-spacing:-.03em}
+.fish-body h3{font-size:var(--h2)}
+#biteGauge:not(:defined){min-height:210px}
+.ff-method-note{margin-top:24px;color:var(--text-muted);font-size:var(--caption)}
+#uistimet>p{margin-bottom:20px}
+#lureSpeciesButtons:empty{min-height:60svh}
+#kalalajit .fish-card:has(#fishInfo:empty){min-height:60svh}
+#speciesButtons:empty{min-height:44px}
+/* Reserve one row per group of links at each column count. */
+#linksGrid:empty{--row:16.75rem;min-height:var(--row)}
+@media(max-width:1023px){
+  #linksGrid:empty{min-height:calc(2 * var(--row) + var(--s4))}
+}
+@media(max-width:639px){
+  #linksGrid:empty{min-height:calc(3 * var(--row) + var(--s8))}
+}
+.card-links{margin-top:auto;display:flex;gap:12px;flex-wrap:wrap}
+.card-links .btn{font-size:var(--caption);padding:6px 12px}
+@media(max-width:639px){
+  #speciesButtons:empty{min-height:96px}
+}
+#locationCount{min-height:1.6em}
+@media(min-width:640px) and (max-width:1023px){
+  .hero-panel .updated{display:block;min-height:1.6em;margin-right:0}
+}

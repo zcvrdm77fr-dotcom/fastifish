@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calibrateFishingScore, fishingScoreBand } from '../score-calibration.js';
+import { calibrateFishingScore, fishingScoreBand } from '../web/forecast/score-calibration.js';
 
 test('vanha täydellinen raakapiste ei näytä 100/100', () => {
   assert.equal(calibrateFishingScore(100), 91);

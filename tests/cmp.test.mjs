@@ -5,9 +5,12 @@ import fs from 'node:fs';
 const root = new URL('../', import.meta.url);
 const index = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const appJs = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-const browserSource = `${index}\n${appJs}`;
+const modules = ['ui/privacy', 'ui/language', 'places/nearby'].map(name =>
+  fs.readFileSync(new URL('../web/' + name + '.js', import.meta.url), 'utf8')
+);
+const browserSource = modules.join('\n') + `${index}\n${appJs}`;
 const privacy = fs.readFileSync(new URL('../tietosuoja.html', import.meta.url), 'utf8');
-const contentPagesJs = fs.readFileSync(new URL('../content-pages.js', import.meta.url), 'utf8');
+const contentPagesJs = fs.readFileSync(new URL('../web/ui/content-pages.js', import.meta.url), 'utf8');
 const htmlFiles = fs.readdirSync(root).filter((name) => name.endsWith('.html')).sort();
 const indexableHtmlFiles = htmlFiles.filter((name) => name !== '404.html');
 const publisherMeta = /<meta\s+name=["']google-adsense-account["']\s+content=["']ca-pub-7506133239289138["']\s*\/?\s*>/i;

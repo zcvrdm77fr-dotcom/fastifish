@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": [
+    ".railway/railway.ts",
+    "backend/session-token.js",
+    "backend/public-assets.js",
+    "web/ui/prompt.js",
+    "web/forecast/score-calibration.js"
+  ]
+}

@@ -2,23 +2,8 @@
 <html lang="fi">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-Fxg+GS/pamGjr7OwQxrzCOqpwItLTxjaF9evmwG73kI=' 'sha256-umhOs6nzoOI7sYV57EX6iMRD4emhKiW7jrZyJ1mUOL8=' 'sha256-K2IGJ6xYgOeSbmeFzMMwLn2aJ5omqp3fPolX6m8/BBg=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://api.open-meteo.com https://opendata.fmi.fi https://marine-api.open-meteo.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
-<script>
-(function () {
-  try {
-    var stored = null;
-    try { stored = localStorage.getItem('color_theme'); } catch (e) {}
-    if (!stored) {
-      var m = document.cookie.match(/(?:^|; )color_theme=([^;]*)/);
-      stored = m ? decodeURIComponent(m[1]) : null;
-    }
-    var theme = (stored === 'dark' || stored === 'light')
-      ? stored
-      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.setAttribute('data-theme', theme);
-  } catch (e) {}
-})();
-</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-umhOs6nzoOI7sYV57EX6iMRD4emhKiW7jrZyJ1mUOL8=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://api.open-meteo.com https://opendata.fmi.fi https://marine-api.open-meteo.com https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<script src="/web/ui/static-theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-adsense-account" content="ca-pub-7506133239289138">
 <title>Tietoa meistä - FastFishing</title>
@@ -67,77 +52,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"AboutPage","name":"Tietoa meistä","url":"https://fastfishin.com/tietoa-meista.html","dateModified":"2026-09-03","mainEntity":{"@type":"Person","name":"FastFishingin ylläpitäjä","description":"Pitkän linjan harrastuskalastaja ja FastFishing-palvelun ylläpitäjä"}}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap"></noscript>
-<style>
-:root {
-  --ink: #17342f;
-  --ink-soft: #45645e;
-  --lake: #2f6f73;
-  --lake-deep: #24585c;
-  --mist: #d9e8e4;
-  --paper: #f4f0e5;
-  --paper-bright: var(--lake-surface);
-  --line: #c9d5cf;
-  --orange: var(--lake-leaf);
-  --orange-dark: var(--lake-primary);
-  --orange-darker: #8a4517;
-  --shadow: 0 18px 50px rgba(23, 52, 47, .12);
-  --shadow-small: 0 8px 24px rgba(23, 52, 47, .09);
-  --radius: 24px;
-}
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #eef3f0;
-  --ink-soft: #a8c2b9;
-  --lake: #59a3a7;
-  --lake-deep: #8dd0d2;
-  --mist: #17302c;
-  --paper: #0d1a16;
-  --paper-bright: #142522;
-  --line: #29423b;
-  --orange: #e2884a;
-  --shadow: 0 18px 50px rgba(0, 0, 0, .45);
-  --shadow-small: 0 8px 24px rgba(0, 0, 0, .35);
-}
-html[data-theme="light"], html:not([data-theme]) { color-scheme: light; }
-html[data-theme="dark"] .topbar { background: rgba(13, 26, 22, .88); }
-html[data-theme="dark"] .brand-mark { background: #17342f; }
-html[data-theme="dark"] .card { background: rgba(20, 37, 34, .84); }
-.theme-toggle { display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-left:14px;border:1px solid var(--line);border-radius:50%;color:var(--ink-soft);background:var(--paper-bright);cursor:pointer;transition:color .2s,background .2s,border-color .2s; }
-.theme-toggle:hover { color: var(--ink); border-color: var(--lake); }
-.theme-toggle svg { width:15px;height:15px;display:block; }
-.theme-toggle .icon-sun { display:none; }
-html[data-theme="dark"] .theme-toggle { background:rgba(20,37,34,.6); }
-html[data-theme="dark"] .theme-toggle .icon-sun { display:block; }
-html[data-theme="dark"] .theme-toggle .icon-moon { display:none; }
-* { box-sizing:border-box; }
-html { scroll-behavior:smooth; }
-body { min-width:320px;margin:0;color:var(--ink);background:radial-gradient(circle at 8% 4%,rgba(47,111,115,.14),transparent 28rem),linear-gradient(rgba(47,111,115,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(47,111,115,.035) 1px,transparent 1px),var(--paper);background-size:auto,34px 34px,34px 34px,auto;font-family:'Source Sans 3',sans-serif;font-size:17px;line-height:1.6; }
-a { color:inherit; }
-.shell { width:min(760px,calc(100% - 40px));margin-inline:auto; }
-.topbar { position:sticky;top:0;z-index:20;border-bottom:1px solid rgba(201,213,207,.8);background:var(--paper);backdrop-filter:blur(16px); }
-.nav { width:min(1180px,calc(100% - 40px));margin-inline:auto;min-height:72px;display:flex;align-items:center;gap:16px; }
-.brand { display:flex;align-items:center;gap:11px;text-decoration:none;flex:0 0 auto;font-family:'Fjalla One',sans-serif;font-size:1.35rem;letter-spacing:.04em;text-transform:uppercase;color:var(--ink); }
-.brand-mark { width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--ink); }
-.back-link { margin-left:auto;font:700 .78rem/1 'JetBrains Mono',monospace;letter-spacing:.04em;color:var(--lake-deep);text-decoration:none; }
-.back-link:hover { text-decoration:underline; }
-main { padding-block:56px 80px; }
-.eyebrow { display:inline-flex;align-items:center;gap:10px;margin-bottom:14px;color:var(--orange-dark);font:700 .77rem/1 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase; }
-.eyebrow::before { content:"";width:26px;height:2px;background:var(--orange); }
-h1 { margin:0 0 22px;font-family:'Fjalla One',sans-serif;font-size:clamp(2.6rem,6vw,3.6rem);font-weight:400;line-height:.95;letter-spacing:-.02em;text-transform:uppercase; }
-h2 { margin:40px 0 12px;font-family:'Fjalla One',sans-serif;font-size:1.5rem;font-weight:400;letter-spacing:-.01em; }
-p { margin:0 0 16px;color:var(--ink-soft); }
-.lead { font-size:1.15rem;color:var(--ink); }
-.card { margin-top:34px;padding:22px 24px;border:1px solid var(--line);border-radius:18px;background:var(--paper-bright);box-shadow:var(--shadow-small); }
-.card p:last-child { margin-bottom:0; }
-.signature { margin-top:44px;padding-top:20px;border-top:1px dashed var(--line);color:var(--ink-soft);font-size:.92rem; }
-.signature strong { display:block;color:var(--ink);font-family:'Fjalla One',sans-serif;font-size:1.05rem;font-weight:400;letter-spacing:.01em; }
-footer { margin-top:60px;padding:36px 0 44px;border-top:1px solid var(--line);color:var(--ink-soft);font-size:.82rem; }
-</style>
+
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -153,22 +68,13 @@ footer { margin-top:60px;padding:36px 0 44px;border-top:1px solid var(--line);co
 </script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-WENSSGS6RJ"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7506133239289138" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="/lake.css">
+
+<link rel="stylesheet" href="/web/ui/lake.css">
+<link rel="stylesheet" href="/web/ui/content-pages.css">
 </head>
 <body>
-<div class="topbar"><div class="nav"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none"><path d="M4 16c5.5-6.4 13.2-7.2 22-1-8.8 6.2-16.5 5.4-22 1Z" fill="#ffffff"/><path d="M24 15l4-4v10l-4-4" fill="#ffffff"/><circle cx="10.2" cy="15.2" r="1.8" fill="#75c3a5"/></svg></span><span>FastFishing</span></a><a class="back-link" href="/#keli">← Takaisin kelimittariin</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Vaihda tumma/vaalea tila" title="Tumma/vaalea tila"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></button></div></div>
-<script>
-(function () {
-  var root = document.documentElement;
-  var btn = document.getElementById('themeToggle');
-  function setStored(theme) {
-    try { localStorage.setItem('color_theme', theme); } catch (e) {}
-    try { var d = new Date(); d.setTime(d.getTime() + 365*24*60*60*1000); document.cookie = 'color_theme=' + encodeURIComponent(theme) + '; expires=' + d.toUTCString() + '; path=/; SameSite=Lax'; } catch (e) {}
-  }
-  if (btn) btn.addEventListener('click', function () { var current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; var next = current === 'dark' ? 'light' : 'dark'; root.setAttribute('data-theme', next); setStored(next); });
-})();
-</script>
-<style>.crumb{margin-bottom:18px;color:#45645e;font-size:.9rem}.crumb a{color:inherit}</style>
+<div class="topbar"><div class="nav"><a class="brand" href="/"><span>FastFishing</span></a><a class="back-link" href="/#keli">← Takaisin kelimittariin</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Vaihda tumma/vaalea tila" title="Tumma/vaalea tila"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></button></div></div>
+
 <main class="shell">
   <nav class="crumb" aria-label="Murupolku"><a href="/">Etusivu</a> → Tietoa meistä</nav>
   <div class="eyebrow">Kuka tämän tekee</div>
@@ -183,7 +89,7 @@ footer { margin-top:60px;padding:36px 0 44px;border-top:1px solid var(--line);co
   <p>Ylläpitäjä on pitkän linjan harrastuskalastaja, ei ammattiopas eikä kalabiologi. Pisteytysmalli ja vieheohjeet pohjautuvat omaan kokemukseen ja yleisesti saatavilla olevaan tietoon sään ja ilmanpaineen vaikutuksesta kalastukseen – eivät viralliseen tutkimusasemaan tai alan koulutukseen. Siksi myös epävarmuudet ja mallin rajat kerrotaan näkyvästi.</p>
 
   <div class="card">
-    <h2 style="margin-top:0">Mitä FastFishing tekee itse?</h2>
+    <h2>Mitä FastFishing tekee itse?</h2>
     <p>Kelimittari yhdistää säämuuttujat omaan dokumentoituun heuristiikkaan, lajikohtaisiin korjauksiin ja kalibroituun näyttöasteikkoon. Se ei kopioi toisen palvelun valmista “kalastusindeksiä”. <a href="metodologia.html">Kaava, painotukset, esimerkkilasku ja rajoitukset</a> ovat avoimesti luettavissa.</p>
     <p>Oppaissa yleinen taustatieto pyritään muuttamaan konkreettisiksi päätöksiksi: mistä aloittaa, mitä vaihtaa ensin ja milloin suunnitelmasta kannattaa luopua. Tavoite ei ole julkaista mahdollisimman monta hakusanaa varten tehtyä sivua, vaan rakentaa pieni kokonaisuus, jossa työkalu, kartta, metodologia ja oppaat tukevat toisiaan.</p>
   </div>
@@ -201,6 +107,6 @@ footer { margin-top:60px;padding:36px 0 44px;border-top:1px solid var(--line);co
 
   <div class="signature"><strong>FastFishing</strong>Sivuston ylläpitäjä</div>
 </main>
-<footer><div class="shell">FastFishing on riippumaton harrastusprojekti. Sääaineisto: Open-Meteo. <a href="kalastusoppaat.html" style="color:inherit;text-decoration:underline;">Kalastusoppaat</a> · <a href="metodologia.html" style="color:inherit;text-decoration:underline;">Kelimittarin metodologia</a> · <a href="toimitusperiaatteet.html" style="color:inherit;text-decoration:underline;">Toimitusperiaatteet</a> · <a href="tietosuoja.html" style="color:inherit;text-decoration:underline;">Tietosuojaseloste</a></div></footer>
+<footer><div class="shell">FastFishing on riippumaton harrastusprojekti. Sääaineisto: Open-Meteo. <a href="kalastusoppaat.html">Kalastusoppaat</a> · <a href="metodologia.html">Kelimittarin metodologia</a> · <a href="toimitusperiaatteet.html">Toimitusperiaatteet</a> · <a href="tietosuoja.html">Tietosuojaseloste</a></div></footer>
 </body>
 </html>

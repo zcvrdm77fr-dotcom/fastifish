@@ -54,8 +54,11 @@ test('winter mode saves a hole and its catch locally and reopens the journal off
   await expect(page.getByRole('heading', { name: '1 · Kaislikon reuna' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  page.once('dialog', prompt => prompt.accept());
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByText(/No holes yet/)).toBeVisible();
   await page.getByRole('link', { name: 'Journal', exact: true }).click();
   await expect(page.getByText(/Kaislikon reuna · Morripilkki/)).toBeVisible();

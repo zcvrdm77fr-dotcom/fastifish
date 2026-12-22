@@ -6,6 +6,7 @@ export function createSessionToken() {
   return crypto.randomBytes(SESSION_TOKEN_BYTES).toString('hex');
 }
 
+/** @param {string} token */
 export function hashSessionToken(token) {
   if (typeof token !== 'string' || token.length === 0) {
     throw new TypeError('Session token must be a non-empty string.');

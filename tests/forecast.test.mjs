@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createForecastClient, createForecastLoader, normalizeForecast, upcomingHours, validCoordinates, HOUR } from '../forecast.js';
+import { createForecastClient, createForecastLoader, normalizeForecast, upcomingHours, validCoordinates, HOUR } from '../web/forecast/forecast.js';
 
 const NOW = Date.parse('2026-09-05T12:30:00Z');
 function weather(start = NOW - 12.5 * HOUR, length = 100, timezone = 'Europe/Helsinki') {

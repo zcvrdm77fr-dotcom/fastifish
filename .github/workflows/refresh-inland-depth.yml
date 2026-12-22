@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -28,6 +28,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
+          cache-dependency-path: requirements-inland-depth.txt
 
       - name: Install pinned geospatial tooling
         run: python -m pip install --disable-pip-version-check -r requirements-inland-depth.txt
@@ -55,14 +56,18 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git checkout -B "$BRANCH"
+          if git ls-remote --exit-code origin "refs/heads/$BRANCH"; then
+            echo "An unmerged refresh already exists. Preserving it."
+            exit 0
+          fi
+          git switch -c "$BRANCH"
           git add inland-depth
           if git diff --cached --quiet; then
             echo 'Depth data unchanged.'
             exit 0
           fi
           git commit -m 'Refresh inland depth data'
-          git push --force-with-lease origin "$BRANCH" || git push --force origin "$BRANCH"
+          git push origin "$BRANCH"
           if [ "$(gh pr list --head "$BRANCH" --base main --state open --json number --jq 'length')" -eq 0 ]; then
             gh pr create --base main --head "$BRANCH" \
               --title 'Refresh inland depth data' \

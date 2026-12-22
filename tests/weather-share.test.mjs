@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bestPair } from "../weather-share.js";
+import { bestPair } from "../web/forecast/weather-share.js";
 const hour = 3600000;
 const point = (h, score) => ({ time: new Date(h * hour), score });
 test("share the strongest complete future pair and keep the first equal window", () => {

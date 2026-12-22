@@ -2,14 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const root = new URL('../', import.meta.url);
 const planner = fs.readFileSync(new URL('../kalareissun-suunnittelu.html', import.meta.url), 'utf8');
 const hub = fs.readFileSync(new URL('../kalastusoppaat.html', import.meta.url), 'utf8');
-const qualityJs = fs.readFileSync(new URL('../adsense-quality.js', import.meta.url), 'utf8');
-const qualityCss = fs.readFileSync(new URL('../adsense-quality.css', import.meta.url), 'utf8');
+const qualityJs = fs.readFileSync(new URL('../web/editorial/adsense-quality.js', import.meta.url), 'utf8');
+const qualityCss = fs.readFileSync(new URL('../web/editorial/adsense-quality.css', import.meta.url), 'utf8');
 const about = fs.readFileSync(new URL('../tietoa-meista.html', import.meta.url), 'utf8');
 const methodology = fs.readFileSync(new URL('../metodologia.html', import.meta.url), 'utf8');
-const contentPagesJs = fs.readFileSync(new URL('../content-pages.js', import.meta.url), 'utf8');
+const contentPagesJs = fs.readFileSync(new URL('../web/ui/content-pages.js', import.meta.url), 'utf8');
 
 function visibleText(html) {
   return html
@@ -46,7 +45,10 @@ test('commercial affiliate promo is suspended while editorial content is being s
   assert.match(qualityJs, /gearPromoGrid/);
   assert.match(qualityCss, /#gearPromoGrid\{display:none!important\}/);
   assert.match(about, /affiliate-tuoteruudukko on tällä hetkellä pois käytöstä/i);
-  assert.match(qualityJs, /kalareissun-suunnittelu\.html/);
+  const home = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const callout = home.match(/<aside[^>]*id="ffGuideHubCallout"[^>]*>([\s\S]*?)<\/aside>/);
+  assert.ok(callout, 'The guide hub must be in the first HTML response');
+  assert.match(callout[1], /href="kalareissun-suunnittelu\.html"/);
 });
 
 test('methodology is accurate in static HTML without relying on a runtime correction', () => {

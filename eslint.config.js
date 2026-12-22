@@ -16,6 +16,11 @@ export default [
       sourceType: 'module'
     },
     rules: {
+      'no-unused-vars': ['error', { caughtErrors: 'none' }],
+      'no-constant-binary-expression': 'error',
+      'no-dupe-else-if': 'error',
+      'no-fallthrough': 'error',
+      'no-self-assign': 'error',
       'no-dupe-keys': 'error',
       'no-unreachable': 'error'
     }

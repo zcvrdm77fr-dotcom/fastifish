@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { iceForecast } from '../ice-score.js';
+import { iceForecast } from '../web/ice/ice-score.js';
 
 const h = 3600000;
 const now = Date.UTC(2026, 1, 21, 12);

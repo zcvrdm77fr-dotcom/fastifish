@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v30';
+const CACHE_VERSION = 'v35';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -19,23 +19,77 @@ const STATIC_ASSETS = [
   '/jarvi.webp',
   '/404.html',
   '/app.js',
-  '/weather-share.js',
-  '/weather-share.css',
-  '/fmi-meter.js',
-  '/app-ui.css',
+  '/web/actions.js',
+  '/web/data/city-spots.js',
+  '/web/data/guides.js',
+  '/web/data/labels.js',
+  '/web/data/locations.js',
+  '/web/data/lures.js',
+  '/web/data/seasons.js',
+  '/web/data/species.js',
+  '/web/forecast/days.js',
+  '/web/forecast/meter.js',
+  '/web/forecast/score-calibration.js',
+  '/web/forecast/score.js',
+  '/web/forecast/share.js',
+  '/web/guides.js',
+  '/web/ice/actions.js',
+  '/web/ice/controls.js',
+  '/web/ice/gear.js',
+  '/web/ice/journal.js',
+  '/web/ice/location.js',
+  '/web/ice/map.js',
+  '/web/ice/navigation.js',
+  '/web/ice/session.js',
+  '/web/ice/weather.js',
+  '/web/lures/recommend.js',
+  '/web/main.js',
+  '/web/places/details.js',
+  '/web/places/distance.js',
+  '/web/places/markers.js',
+  '/web/places/nearby.js',
+  '/web/places/search.js',
+  '/web/places/select.js',
+  '/web/places/species.js',
+  '/web/places/waters.js',
+  '/web/places/weather.js',
+  '/web/shared/html.js',
+  '/web/shared/storage.js',
+  '/web/state.js',
+  '/web/ui/devices.js',
+  '/web/ui/language.js',
+  '/web/ui/navigation.js',
+  '/web/ui/privacy.js',
+  '/web/ui/routes.js',
+
+  '/web/shared/client.js',
+  '/web/forecast/weather-share.js',
+  '/web/forecast/weather-share.css',
+  '/web/forecast/fmi-meter.js',
+  '/web/map/map.css',
+  '/web/feed/feed.css',
+  '/web/forecast/dashboard.css',
+  '/web/ui/navigation.css',
+  '/web/feed/profiles.css',
+  '/web/editorial/adsense-quality.css',
+  '/web/editorial/adsense-quality.js',
+  '/web/ui/app-ui.css',
   '/pilkki.html',
-  '/ice.css',
-  '/lake.css',
-  '/fishing-gauge.js',
+  '/web/ice/ice.css',
+  '/web/ui/lake.css',
+  '/web/ui/content-pages.css',
+  '/web/ui/prompt.js',
+  '/web/ui/fishing-gauge.js',
   '/placements.css',
   '/placements.js',
-  '/ice.js',
-  '/ice-score.js',
-  '/ice-data.js',
-  '/static-theme.js',
+  '/web/ice/ice.js',
+  '/web/ice/ice-score.js',
+  '/web/ice/ice-data.js',
+  '/web/ui/static-theme.js',
+  '/web/ui/entry.js',
   '/vendor/leaflet/leaflet.css',
   '/vendor/leaflet/leaflet.js',
-  '/feed-config.js',
+  '/web/feed/feed-config.js',
   '/manifest.json',
   '/favicon.ico',
   '/icon-192.png',
@@ -86,13 +140,18 @@ async function filterFishingPlacesResponse(response) {
   }
 }
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
-      .then(() => self.skipWaiting())
-  );
-});
+// Limit concurrent requests while the browser is also loading the first page.
+// Activate only after every dependency has been cached successfully.
+async function installShell() {
+  const cache = await caches.open(CACHE_NAME);
+  const batchSize = 8;
+  for (let index = 0; index < STATIC_ASSETS.length; index += batchSize) {
+    await cache.addAll(STATIC_ASSETS.slice(index, index + batchSize));
+  }
+  await self.skipWaiting();
+}
+
+self.addEventListener('install', event => event.waitUntil(installShell()));
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -142,7 +201,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (STATIC_ASSETS.includes(url.pathname)) {
+  if (STATIC_ASSETS.includes(url.pathname) || /^\/web\/[a-z/-]+\.(js|css)$/.test(url.pathname)) {
     event.respondWith(
       fetch(request)
         .then(response => {

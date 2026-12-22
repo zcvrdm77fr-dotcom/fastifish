@@ -50,6 +50,9 @@ test('static delivery serves the application, llms.txt and custom 404 without so
     assert.equal(app.status, 200);
     assert.match(app.headers.get('content-type') || '', /^text\/javascript/);
 
+    for (const path of ['/saaliit/', '/saaliit/login.js', '/kisa/', '/fasti/', '/tutka/']) {
+      assert.equal((await fetch(baseUrl + path)).status, 200, path);
+    }
     const llms = await fetch(`${baseUrl}/llms.txt`);
     assert.equal(llms.status, 200);
     assert.match(llms.headers.get('content-type') || '', /^text\/plain/);

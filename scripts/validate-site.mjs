@@ -160,6 +160,7 @@ for (const absolute of sourceFiles) {
   if (/\.map$/i.test(relative)) fail(relative, 'tuotannon source map on kielletty');
   if (/\.(?:html|js|css)$/i.test(relative)) {
     const source = fs.readFileSync(absolute, 'utf8');
+    if (relative.startsWith('web/') && relative.endsWith('.js')) checkImageAlt(relative, source);
     if (/sourceMappingURL/i.test(source)) fail(relative, 'sourceMappingURL on kielletty tuotannossa');
     if (/\bplaceholder\s*=/i.test(source)) fail(relative, 'placeholder-teksti pitää korvata labelilla tai näkyvällä ohjeella');
     if (/\/@vite\/client|react-refresh|data-reactroot|__vite/i.test(source)) fail(relative, 'Vite/React-kehitysruntime näkyy selaimelle');

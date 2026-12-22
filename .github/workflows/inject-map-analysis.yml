@@ -6,22 +6,22 @@ on:
     paths:
       - 'app.js'
       - 'scripts/inject-map-analysis-tags.mjs'
-      - 'fishing-structures.js'
-      - 'depth-structures.js'
-      - 'gtk-substrate.js'
-      - 'gtk-habitats.js'
-      - 'velmu-fish.js'
+      - 'web/map/fishing-structures.js'
+      - 'web/map/depth-structures.js'
+      - 'web/map/gtk-substrate.js'
+      - 'web/map/gtk-habitats.js'
+      - 'web/map/velmu-fish.js'
       - '.github/workflows/inject-map-analysis.yml'
   push:
     branches: [main]
     paths:
       - 'app.js'
       - 'scripts/inject-map-analysis-tags.mjs'
-      - 'fishing-structures.js'
-      - 'depth-structures.js'
-      - 'gtk-substrate.js'
-      - 'gtk-habitats.js'
-      - 'velmu-fish.js'
+      - 'web/map/fishing-structures.js'
+      - 'web/map/depth-structures.js'
+      - 'web/map/gtk-substrate.js'
+      - 'web/map/gtk-habitats.js'
+      - 'web/map/velmu-fish.js'
       - '.github/workflows/inject-map-analysis.yml'
 
 permissions:
@@ -31,8 +31,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Regenerate lazy map module manifest

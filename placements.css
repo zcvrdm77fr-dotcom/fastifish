@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  font: 600 .6875rem/14px "Source Sans 3", sans-serif;
+  font: 600 var(--label)/1.3 var(--ui-font);
   letter-spacing: .12em;
   text-transform: uppercase;
   margin-bottom: 10px;
@@ -38,11 +38,6 @@ html:not([lang="en"]) .ff-placement-label [lang="en"] { display: none; }
   [data-ff-placement] { display: none; }
 }
 [data-ff-placement="forecast"] { margin-bottom: 0; }
-
-/* Puhelimessa oppaan teemavalitsin kulkee otsikon mukana eikä peitä mainosta. */
-@media (max-width: 1024px) {
-  .theme-toggle-fab { position: absolute; }
-}
 
 [data-ff-placement].ff-suppressed { min-height: 0; margin: 0; }
 .ff-suppressed > .ff-placement-label { display: none; }
