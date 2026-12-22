@@ -108,3 +108,6 @@
 .fish-body h3{font-size:var(--h2)}
 #biteGauge:not(:defined){min-height:210px}
 .ff-method-note{margin-top:24px;color:var(--text-muted);font-size:var(--caption)}
+#uistimet>p{margin-bottom:20px}
+#lureSpeciesButtons:empty{min-height:60svh}
+#kalalajit .fish-card:has(#fishInfo:empty){min-height:60svh}

@@ -45,7 +45,10 @@ test('commercial affiliate promo is suspended while editorial content is being s
   assert.match(qualityJs, /gearPromoGrid/);
   assert.match(qualityCss, /#gearPromoGrid\{display:none!important\}/);
   assert.match(about, /affiliate-tuoteruudukko on tällä hetkellä pois käytöstä/i);
-  assert.match(qualityJs, /kalareissun-suunnittelu\.html/);
+  const home = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const callout = home.match(/<aside[^>]*id="ffGuideHubCallout"[^>]*>([\s\S]*?)<\/aside>/);
+  assert.ok(callout, 'The guide hub must be in the first HTML response');
+  assert.match(callout[1], /href="kalareissun-suunnittelu\.html"/);
 });
 
 test('methodology is accurate in static HTML without relying on a runtime correction', () => {

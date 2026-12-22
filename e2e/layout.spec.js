@@ -87,3 +87,17 @@ test('lure model names fit below their preview', async ({ page }) => {
     )
   ).toBe(true);
 });
+
+test('automatic navigation follows a resize without losing the current route', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 800 });
+  await page.goto('/#keli');
+  await expect(page.locator('#navTabs [aria-current=page]')).toHaveAttribute('data-page', 'kelimittari');
+  await page.setViewportSize({ width: 375, height: 720 });
+  await expect(page.locator('#mobileBottomNav [aria-current=page]')).toHaveAttribute(
+    'data-page',
+    'kelimittari'
+  );
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.locator('#navTabs')).toBeVisible();
+  await expect(page.locator('#mobileBottomNav')).toHaveCount(0);
+});

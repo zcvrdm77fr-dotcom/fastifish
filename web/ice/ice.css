@@ -341,3 +341,4 @@ html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: 
   [data-ice-start] #ice-species:empty { min-height: 104px; }
   [data-ice-start] #ice-guide { min-height: 384px; }
 }
+[data-ice-start]:not([data-entry]) .ice-panel:not(#suunnittele){display:none}

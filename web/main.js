@@ -20,13 +20,11 @@ Object.assign(actions, { setLanguage, useNearbySpot, showPage, selectForecastDay
 setGauge(null, 'Ladataan');
 setLanguage(selection.currentLang, false);
 
-// Apply device views. Aiemmin tämä avasi koko sisällön peittävän valintaikkunan jokaisella
-// ensikäynnillä (myös hakukoneiden/AdSensen tarkistusroboteilla) - sisältö ei ollut lainkaan
-// näkyvissä ennen klikkausta. Nyt näkymä päätellään automaattisesti näytön leveyden perusteella,
-// ja käyttäjä voi vaihtaa sen manuaalisesti alapalkin "Vaihda näkymä" -painikkeesta.
-if (!storage.getItem('device_view')) {
-  storage.setItem('device_view', window.innerWidth < 820 ? 'phone' : 'desktop');
-}
+// Follow the viewport until the visitor chooses a persistent layout.
+const compact = window.matchMedia('(max-width: 819px)');
+compact.addEventListener('change', () => {
+  if (!storage.getItem('device_view')) applyDeviceView();
+});
 applyDeviceView();
 delete document.documentElement.dataset.compact;
 

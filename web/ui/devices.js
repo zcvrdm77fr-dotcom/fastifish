@@ -13,7 +13,7 @@ function updateMobileNavLabels() {
 }
 
 function applyDeviceView() {
-  const choice = storage.getItem('device_view');
+  const choice = storage.getItem('device_view') || (window.innerWidth < 820 ? 'phone' : 'desktop');
   if (choice === 'phone') {
     document.body.classList.add('device-phone');
     // Ensure sticky bottom nav is shown
@@ -43,6 +43,12 @@ function applyDeviceView() {
       `;
       document.body.appendChild(bottomNav);
       updateMobileNavLabels();
+      const page = document.querySelector('.page.active')?.id;
+      for (const button of bottomNav.querySelectorAll('button')) {
+        const active = button.dataset.page === page;
+        button.classList.toggle('active', active);
+        if (active) button.setAttribute('aria-current', 'page');
+      }
 
       // Bind mobile nav click actions
       bottomNav.querySelectorAll(".mobile-nav-item").forEach(item => {
