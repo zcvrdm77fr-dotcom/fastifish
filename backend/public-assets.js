@@ -30,6 +30,7 @@ const files = new Set([
   '/web/editorial/adsense-quality.js',
   '/web/ui/app-ui.css',
   '/app.js',
+  '/web/shared/client.js',
   '/apple-touch-icon.png',
   '/web/ui/content-pages.css',
   '/web/ui/content-pages.js',

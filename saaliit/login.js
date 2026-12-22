@@ -30,13 +30,10 @@ toggle.addEventListener('click', () => {
 });
 
 async function request(action, body) {
-  const response = await fetch(window.FASTFISH_API_BASE + '/api/auth/' + action, {
+  return window.fishingClient.request(window.FASTFISH_API_BASE + '/api/auth/' + action, {
     credentials: 'include', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(20000),
     ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Kirjautuminen epäonnistui.');
-  return result;
 }
 
 form.addEventListener('submit', async event => {

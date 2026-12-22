@@ -382,8 +382,8 @@ const UI_TRANS = {
     label_cloud: "Pilvisyys",
     label_prime: "Onko paras syöntiaika (aamu/ilta hämärä)?",
     btn_manual_calc: "Laske kelipisteet käsin",
-    daily_forecast_title: "7 vuorokauden syöntiennuste",
-    daily_forecast_sub: "Valitse päivä nähdäksesi sen tuntikohtaisen ennusteen",
+    daily_forecast_title: "7 vuorokauden kalakeliennuste",
+    daily_forecast_sub: "Valitse päivä nähdäksesi tuntikohtaiset kalakelipisteet",
     footer_text: "Sääaineisto: nimettyjen vesistöjen kelimittari ja jaetut kortit käyttävät <a href='https://www.ilmatieteenlaitos.fi/avoin-data-lisenssi'>Ilmatieteen laitoksen avointa piste-ennustetta (CC BY 4.0)</a>. Muissa säähauissa lähteenä on Open-Meteo. Kuun vaihe lasketaan selaimessa. Pisteytys on suuntaa-antava: kalastuspaikka, veden lämpö, ravintokalojen liike ja paikallinen paine voivat ratkaista enemmän kuin mikään yksittäinen mittari.",
     footer_privacy: "Tietosuojaseloste",
     footer_about: "Tietoa meistä",
@@ -476,8 +476,8 @@ const UI_TRANS = {
     label_cloud: "Cloud Cover",
     label_prime: "Is it prime time (dawn/dusk)?",
     btn_manual_calc: "Calculate Score Manually",
-    daily_forecast_title: "7-day bite forecast",
-    daily_forecast_sub: "Pick a day to see its hour-by-hour forecast",
+    daily_forecast_title: "7-day fishing conditions",
+    daily_forecast_sub: "Choose a day to see hourly fishing-condition scores",
     footer_text: "Weather data for named waters and shared cards: <a href='https://en.ilmatieteenlaitos.fi/open-data-licence'>Finnish Meteorological Institute, edited point forecast (CC BY 4.0)</a>. Other weather views use Open-Meteo. Moon phase calculated in the browser. Scoring is a guide: fishing spot, water temperature, prey fish movement, and local pressure can matter more than any single meter.",
     footer_privacy: "Privacy Policy",
     footer_about: "About us",
@@ -1110,7 +1110,7 @@ const LINKS_TRANS = {
   ]
 };
 
-let currentLang = storage.getItem('user_language') || 'fi';
+let currentLang = storage.getItem('user_language') === 'en' ? 'en' : 'fi';
 let SPECIES = SPECIES_TRANS[currentLang];
 let LURES = LURES_TRANS[currentLang];
 let FISH_INFO = FISH_INFO_TRANS[currentLang];
@@ -2544,12 +2544,6 @@ function potentialSpotStatus(fi, en, loading=false){
   }
 }
 
-function escapeMapHtml(value){
-  return String(value == null ? '' : value)
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-}
-
 function potentialSpeciesName(id){
   const names={
     fi:{ahven:'ahven',hauki:'hauki',kuha:'kuha',taimen:'taimen',lohi:'lohi',siika:'siika',harjus:'harjus'},
@@ -2831,12 +2825,12 @@ function renderPotentialResults(spots){
     const score=potentialRankScore(spot);
     const distance=haversineKm(center.lat,center.lng,spot.lat,spot.lon);
     return `<div class="potential-result-row">
-      <button class="potential-result-main" type="button" data-potential-jump="${escapeMapHtml(spot.id)}">
+      <button class="potential-result-main" type="button" data-potential-jump="${escapeHtml(spot.id)}">
         <span class="potential-result-rank">#${index+1}</span>
-        <span class="potential-result-copy"><span class="potential-result-name">${escapeMapHtml(spot.name)}</span><span class="potential-result-kind">${escapeMapHtml(spot.kind)}${spot.mergedCount>1?(fi?` · alue, ${spot.mergedCount} kohdetta`:` · area, ${spot.mergedCount} features`):''} · ${fmtKm(distance)}</span></span>
+        <span class="potential-result-copy"><span class="potential-result-name">${escapeHtml(spot.name)}</span><span class="potential-result-kind">${escapeHtml(spot.kind)}${spot.mergedCount>1?(fi?` · alue, ${spot.mergedCount} kohdetta`:` · area, ${spot.mergedCount} features`):''} · ${fmtKm(distance)}</span></span>
         <span class="potential-result-score" style="background:${potentialSpotColor(score)}">${score}</span>
       </button>
-      <button class="potential-result-fav" type="button" data-potential-fav="${escapeMapHtml(spot.id)}" aria-label="${fi?'Tallenna suosikiksi':'Save favorite'}">${isPotentialFavorite(spot.id)?'★':'☆'}</button>
+      <button class="potential-result-fav" type="button" data-potential-fav="${escapeHtml(spot.id)}" aria-label="${fi?'Tallenna suosikiksi':'Save favorite'}">${isPotentialFavorite(spot.id)?'★':'☆'}</button>
     </div>`;
   }).join('');
   list.querySelectorAll('[data-potential-jump]').forEach(btn=>btn.addEventListener('click',()=>focusPotentialSpot(btn.dataset.potentialJump)));
@@ -2944,14 +2938,14 @@ function drawPotentialSpotMarkers(spots){
     const favId=`potentialFav-${spot.id}-${index}`;
     const center=seaChartMap.getCenter();
     const distance=haversineKm(center.lat,center.lng,spot.lat,spot.lon);
-    const weatherSummaryLine=spot.liveWeather ? `<p class="potential-live">${escapeMapHtml(potentialWeatherSummary(spot))}</p>` : '';
+    const weatherSummaryLine=spot.liveWeather ? `<p class="potential-live">${escapeHtml(potentialWeatherSummary(spot))}</p>` : '';
     const weatherBreakdown=spot.liveWeather ? `<div class="potential-breakdown"><span>${fi?'Rakenne':'Structure'} ${spot.structureScore}</span><span>${fi?'Keli nyt':'Conditions'} ${spot.weatherScore}</span></div>` : '';
     // Popup näytti aiemmin kaiken kerralla (7-8 kappaletta tekstiä ennen toimintonappeja) - liikaa
     // luettavaa yhdellä silmäyksellä, varsinkin puhelimella. Oleellisin (mikä, missä, kuinka hyvä,
     // lyhyt varoitus) näkyy heti; syvempi perustelu ja koko lakiteksti jäävät "Lisätietoja"-taakse.
     marker.bindPopup(`<div class="nearby-popup potential-popup">
-      <span class="potential-kind">${escapeMapHtml(spot.kind)}</span>
-      <h4>${escapeMapHtml(spot.name)}</h4>
+      <span class="potential-kind">${escapeHtml(spot.kind)}</span>
+      <h4>${escapeHtml(spot.name)}</h4>
       <p class="potential-score">${spot.liveWeather?(fi?'Kokonaispotentiaali':'Overall potential'):(fi?'Rakenteen potentiaali':'Structure potential')}: ${rankScore}/100 · ${fmtKm(distance)} ${fi?'kartan keskeltä':'from map center'}</p>
       ${potentialAreaNote(spot, fi)}
       ${weatherSummaryLine}
@@ -2959,9 +2953,9 @@ function drawPotentialSpotMarkers(spots){
       <details class="potential-more">
         <summary class="sea-layer-summary">${fi?'Lisätietoja':'More info'}</summary>
         ${weatherBreakdown}
-        <p class="potential-reason"><strong>${fi?'Miksi tämä näkyy':'Why it is shown'}:</strong> ${escapeMapHtml(spot.reason)}</p>
-        <p><strong>${fi?'Mahdolliset lajit':'Potential species'}:</strong> ${escapeMapHtml(speciesText)}</p>
-        <p class="potential-warning">⚠️ ${escapeMapHtml(spot.warning)} ${fi?'Tarkista aina ajantasaiset luvat ja rajoitukset.':'Always check current permits and restrictions.'}</p>
+        <p class="potential-reason"><strong>${fi?'Miksi tämä näkyy':'Why it is shown'}:</strong> ${escapeHtml(spot.reason)}</p>
+        <p><strong>${fi?'Mahdolliset lajit':'Potential species'}:</strong> ${escapeHtml(speciesText)}</p>
+        <p class="potential-warning">⚠️ ${escapeHtml(spot.warning)} ${fi?'Tarkista aina ajantasaiset luvat ja rajoitukset.':'Always check current permits and restrictions.'}</p>
       </details>
       <p data-map-advice-status role="status"></p>
       <div class="potential-actions">
@@ -2969,7 +2963,7 @@ function drawPotentialSpotMarkers(spots){
         <button class="btn primary" type="button" id="${useId}">${fi?'Laske paikan keli':'Check conditions'}</button>
         <button class="btn" type="button" id="${favId}">${isPotentialFavorite(spot.id)?'★ '+(fi?'Suosikki':'Favorite'):'☆ '+(fi?'Tallenna':'Save')}</button>
         <a class="btn" href="https://kalastusrajoitus.fi/" target="_blank" rel="noopener">${fi?'Tarkista rajoitukset ↗':'Check restrictions ↗'}</a>
-        <a class="btn" href="${escapeMapHtml(spot.sourceUrl)}" target="_blank" rel="noopener">${fi?'Avaa lähdetieto ↗':'Open source data ↗'}</a>
+        <a class="btn" href="${escapeHtml(spot.sourceUrl)}" target="_blank" rel="noopener">${fi?'Avaa lähdetieto ↗':'Open source data ↗'}</a>
       </div>
     </div>`,{maxWidth:360});
     marker.on('popupopen',event=>{
@@ -3884,69 +3878,48 @@ let feedApiOffline = false; // tosi jos palvelinta ei ole määritetty tai se ei
 // staattisia tiedostoja, joten API ajetaan muualla (ks. web/feed/feed-config.js ja docs/DEPLOY.md). Tyhjä arvo
 // tarkoittaa samaa osoitetta - oikea asetus vain kun sivustoa ajetaan itse "npm start":lla.
 const FEED_API_BASE = String(window.FASTFISH_API_BASE || '').trim().replace(/\/+$/, '');
-function feedApiUrl(path){ return FEED_API_BASE + path; }
-// Kuvapolut tulevat palvelimelta muodossa /uploads/xxx.jpg - eri osoitteessa ajettaessa niiden
-// eteen tarvitaan palvelimen osoite, muutta kuvat haettaisiin sivuston omasta osoitteesta.
-function feedAssetUrl(url){
-  return /^\/uploads\/[a-f0-9]{32}\.jpg$/.test(url) ? FEED_API_BASE + url : '';
+function feedAssetUrl(path) {
+  return window.fishingClient.imageUrl(FEED_API_BASE, path);
 }
 
 // Istunto kulkee feedin palvelimen HttpOnly-evästeessä. Vanha
 // localStorage-bearer poistetaan heti, jotta sivun JavaScript ei säilytä käyttökelpoista
 // 30 päivän kirjautumistunnusta.
 function clearLegacyFeedToken(){
-  try { localStorage.removeItem('ff_session_token'); } catch(e) {}
+  storage.removeItem('ff_session_token');
 }
 clearLegacyFeedToken();
-function setFeedToken(){ clearLegacyFeedToken(); }
 
-function feedOfflineError(){
-  const err = new Error(FEED_API_BASE
+async function feedApi(path, options) {
+  const unavailable = FEED_API_BASE
     ? 'Saalisfeedin palvelimeen ei juuri nyt saada yhteyttä. Yritä hetken kuluttua uudelleen.'
-    : 'Saalisfeedin palvelinta ei ole vielä otettu käyttöön.');
-  err.offline = true;
-  feedApiOffline = true;
-  return err;
+    : 'Saalisfeedin palvelinta ei ole vielä otettu käyttöön.';
+  try {
+    const data = await window.fishingClient.request(FEED_API_BASE + path, options, unavailable);
+    feedApiOffline = false;
+    return data;
+  } catch (error) {
+    feedApiOffline = Boolean(error.offline);
+    if (error.status === 401) clearLegacyFeedToken();
+    throw error;
+  }
 }
 
-async function feedApi(path, options){
-  const opts = Object.assign({}, options);
-  opts.credentials = 'include';
-  opts.redirect = 'error';
-  opts.cache = 'no-store';
-
-  let res;
+// Older servers may only expose DELETE. Never retry authorization or validation failures.
+async function removeFeedItem(path) {
   try {
-    res = await fetch(feedApiUrl(path), opts);
-  } catch(e) {
-    // Verkkovirhe tai CORS-esto - palvelinta ei tavoiteta lainkaan.
-    throw feedOfflineError();
+    await feedApi(path + '/delete', { method: 'POST' });
+  } catch (error) {
+    if (error.status !== 404) throw error;
+    await feedApi(path, { method: 'DELETE' });
   }
-
-  // Staattinen tarjoilu (GitHub Pages) vastaa API-polkuunkin HTML-sivulla. Ilman tätä tarkistusta
-  // JSON-jäsennys epäonnistuisi ja käyttäjä näkisi vain "Jokin meni pieleen".
-  const contentType = res.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) {
-    throw feedOfflineError();
-  }
-
-  feedApiOffline = false;
-  let data = null;
-  try { data = await res.json(); } catch(e) { /* ei JSON-vartaloa */ }
-  if (!res.ok) {
-    if (res.status === 401) setFeedToken(''); // vanhentunut istunto - älä yritä sillä uudelleen
-    const err = new Error((data && data.error) || 'Jokin meni pieleen.');
-    err.status = res.status;
-    throw err;
-  }
-  return data;
 }
 
 async function fetchFeedUser(){
   try {
     const data = await feedApi('/api/auth/me');
     feedUser = data.user;
-    if (!feedUser) setFeedToken('');
+    if (!feedUser) clearLegacyFeedToken();
   } catch(e) {
     feedUser = null;
   }
@@ -4114,7 +4087,7 @@ function renderFeedAuth(){
     renderFeedAuth();
     if (feedAuthExpanded) document.getElementById('feedUsername').focus();
   });
-  document.getElementById('feedAuthSubmitBtn').addEventListener('click', isSignup ? handleFeedSignup : handleFeedLogin);
+  document.getElementById('feedAuthSubmitBtn').addEventListener('click', () => submitFeedAuth(isSignup ? 'signup' : 'login'));
   document.getElementById('feedSwitchModeBtn').addEventListener('click', () => {
     feedAuthMode = isSignup ? 'login' : 'signup';
     renderFeedAuth();
@@ -4130,38 +4103,17 @@ function showFeedAuthError(msg){
   if (el) { el.textContent = msg; el.hidden = !msg; }
 }
 
-async function handleFeedSignup(){
+async function submitFeedAuth(action){
   const username = document.getElementById('feedUsername').value.trim();
   const password = document.getElementById('feedPassword').value;
   showFeedAuthError('');
   setFeedAuthBusy(true);
   try {
-    const data = await feedApi('/api/auth/signup', {
+    const data = await feedApi('/api/auth/' + action, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     });
-    setFeedToken(data.token);
-    feedUser = { username: data.username };
-    renderFeedAuth();
-  } catch(e) {
-    showFeedAuthError(e.message);
-    if (e.offline) renderFeedAuth();
-  } finally {
-    setFeedAuthBusy(false);
-  }
-}
-
-async function handleFeedLogin(){
-  const username = document.getElementById('feedUsername').value.trim();
-  const password = document.getElementById('feedPassword').value;
-  showFeedAuthError('');
-  setFeedAuthBusy(true);
-  try {
-    const data = await feedApi('/api/auth/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    setFeedToken(data.token);
+    clearLegacyFeedToken();
     feedUser = { username: data.username };
     renderFeedAuth();
   } catch(e) {
@@ -4183,7 +4135,7 @@ async function handleFeedLogout(){
     }
     return;
   }
-  setFeedToken('');
+  clearLegacyFeedToken();
   feedUser = null;
   feedAuthMode = 'login';
   feedAuthExpanded = false;
@@ -4344,16 +4296,8 @@ function formatFeedTime(value) {
   }
 }
 
-const htmlEscapes = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-};
-
-function escapeHtml(value){
-  return String(value ?? '').replace(/[&<>"']/g, character => htmlEscapes[character]);
+function escapeHtml(value) {
+  return window.fishingClient.escapeHtml(value);
 }
 
 function feedHeartIcon(){
@@ -4397,18 +4341,7 @@ async function toggleLike(postId, btn){
 async function deleteComment(postId, commentId, item, countEl){
   if (!confirm('Poistetaanko tämä kommentti?')) return;
   try {
-    try {
-      await feedApi('/api/posts/' + postId + '/comments/' + commentId + '/delete', {
-        method: 'POST'
-      });
-    } catch (e) {
-      // Jos tuotannossa oleva API-versio ei tunne POST-poistoreittiä, kokeile samaa
-      // taaksepäin yhteensopivaa DELETE-reittiä automaattisesti.
-      if (e.status !== 404) throw e;
-      await feedApi('/api/posts/' + postId + '/comments/' + commentId, {
-        method: 'DELETE'
-      });
-    }
+    await removeFeedItem('/api/posts/' + postId + '/comments/' + commentId);
     item.remove();
     if (countEl) countEl.textContent = String(Math.max(0, (parseInt(countEl.textContent, 10) || 1) - 1));
     updateFeedPostCommentCount(postId, -1);
@@ -4499,19 +4432,7 @@ async function submitComment(postId, wrap, countEl){
 async function deletePost(postId){
   if (!confirm('Poistetaanko tämä saaliskuva pysyvästi?')) return;
   try {
-    try {
-      await feedApi('/api/posts/' + postId + '/delete', {
-        method: 'POST'
-      });
-    } catch (e) {
-      // Tuotannossa voi olla hetken käytössä palvelinversio, jossa on vain vanha
-      // DELETE /api/posts/:id -reitti. Jos POST-reittiä ei löydy, käytetään sitä
-      // automaattisesti, jotta kuvan poisto ei hajoa frontendin päivittyessä ensin.
-      if (e.status !== 404) throw e;
-      await feedApi('/api/posts/' + postId, {
-        method: 'DELETE'
-      });
-    }
+    await removeFeedItem('/api/posts/' + postId);
     feedPosts = feedPosts.filter(post => post.id !== postId);
     renderFeedPosts();
   } catch(e) {
@@ -5609,23 +5530,3 @@ function openRoute() {
 }
 openRoute();
 window.addEventListener('hashchange', openRoute);
-
-(function () {
-  var root = document.documentElement;
-  var btn = document.getElementById('themeToggleBtn');
-  function setStored(theme) {
-    try { localStorage.setItem('color_theme', theme); } catch (e) {}
-    try {
-      var d = new Date(); d.setTime(d.getTime() + 365 * 24 * 60 * 60 * 1000);
-      document.cookie = 'color_theme=' + encodeURIComponent(theme) + '; expires=' + d.toUTCString() + '; path=/; SameSite=Lax';
-    } catch (e) {}
-  }
-  if (btn) {
-    btn.addEventListener('click', function () {
-      var current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-      var next = current === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      setStored(next);
-    });
-  }
-})();

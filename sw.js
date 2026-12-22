@@ -19,6 +19,7 @@ const STATIC_ASSETS = [
   '/jarvi.webp',
   '/404.html',
   '/app.js',
+  '/web/shared/client.js',
   '/web/forecast/weather-share.js',
   '/web/forecast/weather-share.css',
   '/web/forecast/fmi-meter.js',

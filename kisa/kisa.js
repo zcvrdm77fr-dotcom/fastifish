@@ -21,7 +21,7 @@ const paths = {
 };
 const ico = name => `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = ico(node.dataset.icon); });
-const esc = value => String(value).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+const esc = window.fishingClient.escapeHtml;
 const metric = c => c.metric==='weight' ? 'Painavin kala' : 'Pisin kala';
 const species = c => c.species || 'Kaikki lajit';
 const time = t => new Date(t).toLocaleString('fi-FI',{day:'numeric', month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Helsinki'});
@@ -100,21 +100,15 @@ function needAccount(next){
   openBox(isInvite(next)?'Kutsu kalakisaan':'Kirjaudu kalakisaan',
     `<p>Käytä Saaliit-tunnustasi tai luo uusi tili. ${isInvite(next)?'Näet kisan säännöt ennen liittymistä.':'Palaat kirjautumisen jälkeen suoraan tänne.'}</p><div class="stack">${login(next)}</div>`);
 }
-async function request(path='',data,method,auth=false){
-  let r, result;
-  try {
-    const multipart=data instanceof FormData;
-    r=await fetch(root+'/api/'+(auth?'auth/me':'competitions'+path),{
-      method:method || (data?'POST':'GET'),credentials:'include',cache:'no-store',redirect:'error',
-      signal:AbortSignal.timeout(multipart?145000:22000),
-      ...(multipart ? {body:data} : data && {headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
-    });
-    result=await r.json();
-  } catch {
-    throw new Error('Yhteys katkesi. Päivitä tulokset ennen uutta yritystä.');
+function request(path = '', data, method, auth = false) {
+  const url = root + '/api/' + (auth ? 'auth/me' : 'competitions' + path);
+  const options = { method: method || (data ? 'POST' : 'GET') };
+  if (data instanceof FormData) options.body = data;
+  else if (data) {
+    options.headers = { 'Content-Type': 'application/json' };
+    options.body = JSON.stringify(data);
   }
-  if(!r.ok) throw Object.assign(new Error(result.error||'Pyyntö epäonnistui.'),{status:r.status});
-  return result;
+  return window.fishingClient.request(url, options, 'Yhteys katkesi. Päivitä tulokset ennen uutta yritystä.');
 }
 function renderAccount(){
   byId('account').innerHTML = user ? `<a class="account" href="/#saaliit">${avatar(user)}<b>${esc(user.username)}</b></a>` : `<a class="account" href="/saaliit/#kisa${validRoute(route())?'='+route():''}">${ico('user')}Kirjaudu</a>`;

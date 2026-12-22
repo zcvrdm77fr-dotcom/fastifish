@@ -1,14 +1,10 @@
 const API_BASE = String(window.FASTFISH_API_BASE || '').trim().replace(/\/+$/, '');
 
-function apiUrl(path){ return API_BASE + path; }
-function assetUrl(path){ return /^\/uploads\/[a-f0-9]{32}\.jpg$/.test(path) ? API_BASE + path : ''; }
-function escapeHtml(value){ const d=document.createElement('div'); d.textContent=value == null ? '' : String(value); return d.innerHTML; }
-
-async function api(path){
-  const response = await fetch(apiUrl(path), { credentials: window.FASTFISH_ACCOUNT_URL ? 'omit' : 'include', redirect: 'error', cache: 'no-store' });
-  if (!response.ok) throw new Error('Tietojen haku epäonnistui.');
-  return response.json();
-}
+const { escapeHtml, imageUrl, request } = window.fishingClient;
+const assetUrl = path => imageUrl(API_BASE, path);
+const api = path => request(API_BASE + path, {
+  credentials: window.FASTFISH_ACCOUNT_URL ? 'omit' : 'include'
+});
 
 async function loadWeeklyInsights(){
   const section = document.getElementById('feedi');

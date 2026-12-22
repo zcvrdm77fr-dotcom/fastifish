@@ -166,27 +166,15 @@ function simplifyMobileNav() {
   more.querySelector('.m-nav-label').textContent = labels.more;
 }
 
-function cleanScoreCopy() {
-  const fi = currentLang() === 'fi';
-  const dailyTitle = document.getElementById('dailyForecastTitle');
-  const dailySub = document.getElementById('dailyForecastSub');
-  if (dailyTitle) dailyTitle.textContent = fi ? '7 vuorokauden kalakeliennuste' : '7-day fishing conditions';
-  if (dailySub) dailySub.textContent = fi ? 'Valitse päivä nähdäksesi tuntikohtaiset kalakelipisteet' : 'Choose a day to see hourly fishing-condition scores';
-
-
-}
-
 function refreshLanguageDependentUi() {
   const nav = document.getElementById('navTabs');
   if (nav) relabelPrimaryButtons(nav);
   simplifyMobileNav();
   relabelMobileMore();
-  cleanScoreCopy();
 }
 
 function init() {
   simplifyDesktopNav();
-  cleanScoreCopy();
   simplifyMobileNav();
 
   document.querySelectorAll('.lang-btn').forEach(btn => {
