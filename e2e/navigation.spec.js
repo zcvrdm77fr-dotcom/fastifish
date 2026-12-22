@@ -101,3 +101,25 @@ test('public catches and the sign-in link stay on FastFishing', async ({ page, b
   await page.goBack();
   await expect(page.locator('#alku')).toBeVisible();
 });
+
+test('the first offline visit home from ice fishing includes the full menu', async ({
+  page, context, baseURL
+}) => {
+  await page.route('https://**', route => route.abort());
+  await page.goto('/pilkki.html');
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  const failures = [];
+  page.on('pageerror', error => failures.push(error.message));
+  page.on('requestfailed', request => {
+    const url = new URL(request.url());
+    if (url.origin === new URL(baseURL).origin) failures.push(url.pathname);
+  });
+  await context.setOffline(true);
+  const home = await page.goto('/');
+  expect(home.fromServiceWorker()).toBe(true);
+  expect(failures).toEqual([]);
+  await page.locator('.ff-mobile-more-trigger:visible, .ff-more-btn:visible').click();
+  await page.locator('[data-page="oppaat"]:visible').click();
+  await expect(page.locator('#oppaat')).toBeVisible();
+  expect(failures).toEqual([]);
+});

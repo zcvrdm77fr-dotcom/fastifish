@@ -35,10 +35,35 @@ test('public browser modules resolve, including lazy imports, and do not form cy
   }
 });
 
-test('service worker installation can fetch every distinct precache path', () => {
+function precachePaths() {
   const manifest = source('sw.js').match(/const STATIC_ASSETS\s*=\s*\[([^\]]+)\]/)[1];
-  const paths = Array.from(manifest.matchAll(/['"]\/([^'"]+)['"]/g), (hit) => hit[1]);
+  return Array.from(manifest.matchAll(/['"]\/([^'"]+)['"]/g), (hit) => hit[1]);
+}
+
+test('service worker installation can fetch every distinct precache path', () => {
+  const paths = precachePaths();
   ok(paths.includes('web/main.js'));
   equal(paths.length, new Set(paths).size);
   paths.forEach(assertPublished);
+});
+
+test('offline pages include their local styles and static module dependencies', () => {
+  const paths = new Set(precachePaths());
+  const visited = new Set();
+  function check(path, parent) {
+    if (visited.has(path)) return;
+    ok(paths.has(path), parent + ' needs ' + path + ' in the offline cache');
+    visited.add(path);
+    if (!path.endsWith('.js')) return;
+    // Dynamic imports intentionally load only when a visitor opens a feature.
+    const imports = /\b(?:from\s+|import\s*)['"](\.[^'"]+\.js)['"]/g;
+    for (const [, target] of source(path).matchAll(imports)) {
+      check(posix.join(posix.dirname(path), target), path);
+    }
+  }
+  for (const page of ['index.html', 'pilkki.html']) {
+    const assets =
+      /<(?:script|link)\b[^>]*\b(?:src|href)=['"]\/([^'"?]+\.(?:js|css))(?:\?[^'"]*)?['"]/gi;
+    for (const [, path] of source(page).matchAll(assets)) check(path, page);
+  }
 });
