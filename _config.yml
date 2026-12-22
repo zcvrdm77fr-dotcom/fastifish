@@ -4,6 +4,11 @@ exclude:
   - .github
   - .env.example
   - node_modules
+  - dist
+  - build
+  - coverage
+  - playwright-report
+  - test-results
   - backend
   - scripts
   - tests

@@ -1,194 +1,79 @@
 # FastFishing
 
-**Kalakeli, kalapaikkakartta, kalastusoppaat ja saalisyhteisö suomalaisille kalastajille.**
+[FastFishing](https://fastfishin.com) auttaa vertailemaan kalakeliä, etsimään kalapaikkoja ja kirjaamaan saaliita yksin tai porukalla.
 
-[🌐 Avaa FastFishing](https://fastfishin.com) · [📚 Kalastusoppaat](https://fastfishin.com/kalastusoppaat.html) · [🧪 Metodologia](https://fastfishin.com/metodologia.html)
+- **Keli** yhdistää tuntiennusteet lajikohtaiseen pisteytykseen. [Laskentatapa](https://fastfishin.com/metodologia.html) kuvaa pisteiden rajoitukset.
+- **Kartta** näyttää kalapaikkoja, syvyysrakenteita ja väyliä reissun suunnitteluun. Se ei sovellu navigointiin.
+- **Pilkkitila** tallentaa reiät ja saaliit selaimeen. Jäätilanne ja pilkkikeli näytetään erikseen.
+- **Saalisvirta ja Kalakisa** tukevat kuvia, kommentteja, profiileja ja kutsulla toimivia yksityiskisoja.
+- [Oppaat](https://fastfishin.com/kalastusoppaat.html) ja [Viehelabra](https://fastfishin.com/viehelabra.html) auttavat valitsemaan tekniikan ja vieheen.
 
-![Quality](https://github.com/zcvrdm77fr-dotcom/fastifish/actions/workflows/quality.yml/badge.svg)
+## Paikallinen käynnistys
 
-## Mikä FastFishing on?
+Käytä Node.js 22:ta tai uudempaa, npm:ää ja Gitiä. SQLite-lisäosan kääntäminen voi vaatia Pythonin, maken ja C++-kääntäjän.
 
-FastFishing on harrastusprojekti, joka kokoaa ennen kalareissua tarvittavia työkaluja yhteen palveluun. Tavoitteena on auttaa käyttäjää löytämään nopeasti **milloin kannattaa lähteä, mistä kalaa kannattaa etsiä ja millä vieheellä kannattaa aloittaa**.
-
-Palvelussa on tällä hetkellä mm.:
-
-- 🎣 Kelimittari ja seitsemän vuorokauden kalakeliennuste
-- 🗺️ kalapaikkakartta, syvyysrakenteita ja kalastuksen kannalta kiinnostavia paikkoja
-- 🐟 Saalisvirta käyttäjien saaliskuville, kommenteille ja tykkäyksille
-- 👤 kalastajaprofiilit ja viikoittaiset saalistrendit
-- 📚 omat oppaat hauelle, ahvenelle, kuhalle, jigikalastukseen, vetouisteluun ja vieheen valintaan
-- 🌦️ Open-Meteo-pohjainen säädata ja avoimesti dokumentoitu kalakelimalli
-
-> Kalakelipiste on heuristinen vertailuarvo, ei saalistodennäköisyys tai saalistakuu. Mallin laskenta ja rajoitukset on kuvattu [metodologiasivulla](https://fastfishin.com/metodologia.html).
-
-## Kalakisa
-Avaa [Kalakisa](https://fastfishin.com/kisa/) Saaliit-tunnuksella. Luo kisa, valitse laji, mittari ja kesto ja jaa kutsu omalle porukalle. Vain jäsenet näkevät tulokset. Kisa alkaa heti tai valittuna ajankohtana. Kenttä `created` kertoo kisajakson alun. Enintään 40 osallistujaa ja 50 kirjausta osallistujaa kohden. Oma paras ratkaisee, tasatuloksilla sijoitus jaetaan.
-
-Käsin kirjatut mitat ovat ilmoittajan vastuulla. Saalisvirrasta voi tuoda vain oman, kisan aikana julkaistun, mitatun saaliin. Kutsu on linkin fragmentissa. Vaihtamalla linkin järjestäjä voi estää vanhalla kutsulla liittymisen. Migraatio 7 lisää kolme kisataulua. Migraatio 8 lisää erillisen taulun kisakuville. Vapaaehtoinen kuva (enintään 8 Mt) tarkistetaan, käännetään oikein ja tallennetaan ilman EXIF-tietoja enintään 200 KiB:n JPEG-kuvana. Kuvaa saa pyytää vain jäsenen istunnolla, ja se poistuu saaliin mukana. Julkinen /kisa/ käyttää sivuston AdSense-koodia. Kutsut ja kisan yksityiset tiedot avautuvat /kisa/omat.html-sivulla ilman mainoskoodia. Käyttöönotossa päivitä API ennen kisalinkin jakamista.
-
-## Saaliskuvien säilytys
-
-Migraatio 9 laskee myös vanhojen Saalisvirran ja kalakisan kuvien poistoajan alkuperäisestä lähetysajasta (7 × 24 h). Aikaraja koskee myös kuvalinkkejä. Palvelin tarkistaa vanhentuneet kuvat käynnistyksessä ja minuutin välein. Se piilottaa julkaisun, jonottaa tiedoston poistettavaksi pysyvään poistojonoon ja poistaa vanhentuneen yksityisen kuvan kisataulusta. Kisan mitat ja sijoitukset säilyvät.
-
-Ylläpitäjä voi valita Saalisvirrassa tai kisan avatussa kuvassa **Kiinnitä**. Saalisvirrasta tuotua kuvaa hallitaan alkuperäisessä julkaisussa. Yksityistä kuvaa hallitaan vain kisan jäsenenä. **Vapauta** palauttaa alkuperäisen määräajan ennen viikon täyttymistä. Sen jälkeen kiinnitetty kuva poistetaan erikseen. Kiinnitetty kisakuva on vapautettava tai poistettava ennen siihen liittyvän kirjauksen, jäsenyyden tai kisan poistamista.
-
-## Demo
-
-Tuotantoversio: **https://fastfishin.com**
-
-API:n health check: **https://api.fastfishin.com/api/health**
-
-## Tekninen rakenne
-
-FastFishing on tarkoituksella melko kevyt kokonaisuus:
-
-- frontend: HTML, CSS ja JavaScript
-- kartta- ja kalastuslogiikka: selaimessa ajettavat JavaScript-moduulit
-- backend: Node.js + Express
-- tietokanta: SQLite / `better-sqlite3`
-- kuvat: palvelimen uploads-hakemisto, kuvien käsittely `sharp`illa
-- moderointi: paikallinen kalantunnistus (TinyCLIP) ja sopimattomien kuvien suodatus (NSFWJS)
-- sää: Open-Meteo
-- merialueiden syvyysrakenteet: Traficomin avoin WFS-data
-- staattinen frontend: GitHub Pages
-- API: erillinen Node-palvelu osoitteessa `api.fastfishin.com`
-
-## Paikallinen kehitys
-
-### Vaatimukset
-
-- Node.js 22 suositeltu
-- npm
-- Git
-
-### 1. Kloonaa repo
-
-```bash
+```sh
 git clone https://github.com/zcvrdm77fr-dotcom/fastifish.git
 cd fastifish
-```
-
-### 2. Asenna riippuvuudet
-
-Lukitun dependency-version mukaan:
-
-```bash
 npm ci
+npm ci --prefix .railway
 npm run model:prepare
+npm run dev
 ```
 
-Jälkimmäinen komento hakee kalantunnistusmallin ennen ensimmäistä kuvalähetystä. Aja se uudestaan, jos asennat riippuvuudet puhtaasti. Docker tekee tämän automaattisesti.
+Avaa [paikallinen etusivu](http://localhost:3000/) tai [saman palvelimen Saaliit](http://localhost:3000/saaliit). Jälkimmäinen käyttää paikallista tietokantaa. Julkisen etusivun saalisvirta käyttää tiedoston `web/feed/feed-config.js` kohdetta. Testit käyttävät eristettyä tietokantaa tai simuloituja vastauksia.
 
-Jos olet muuttamassa riippuvuuksia, käytä normaalisti:
+Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sovellus käynnistyy ilman ympäristötiedostoa. Muuta tarvittaessa paikallista kopiota tiedostosta `.env.example`.
 
-```bash
-npm install
-```
+## Rakenne
 
-### 3. Ympäristömuuttujat
-
-Paikallinen perusajo toimii ilman pakollisia ympäristömuuttujia. Halutessasi kopioi mallipohja:
-
-```bash
-cp .env.example .env
-```
-
-Tärkeimmät tuotantoasetukset ovat:
-
-```env
-DATA_DIR=/var/data
-ALLOWED_ORIGINS=https://fastfishin.com,https://www.fastfishin.com
-CROSS_SITE_COOKIES=1
-NODE_ENV=production
-ADMIN_USERNAMES=oma-kayttajanimi
-```
-
-Katso tarkemmat deploy-ohjeet tiedostosta [`docs/DEPLOY.md`](docs/DEPLOY.md).
-
-### 4. Käynnistä
-
-```bash
-npm start
-```
-
-Palvelin käynnistyy oletuksena osoitteeseen:
-
-```text
-http://localhost:3000
-```
-
-API health check:
-
-```text
-http://localhost:3000/api/health
-```
-
-## Testit ja tarkistukset
-
-Aja kaikki tärkeimmät tarkistukset:
-
-```bash
-npm run check
-```
-
-Erikseen:
-
-```bash
-npm test       # Node-testit
-npm run build  # JS-syntaksi + sivuston SEO/linkki/sitemap-validointi
-npm run lint   # JS-syntaksi ja ESLint
-```
-
-GitHub Actionsin **Quality**-workflow ajaa testit ja buildin pull requesteille sekä `main`-branchin muutoksille.
-
-## Projektin tärkeimmät tiedostot
-
-GitHub Pages julkaisee selaimessa käytettävät tiedostot projektin juuresta. Railway käynnistää palvelimen tiedostosta `server.js`. Palvelimen moduulit ovat kansiossa `backend/`, jonka `_config.yml` rajaa pois Pages-julkaisusta.
-
-| Tiedosto | Tarkoitus |
+| Polku | Vastuu |
 | --- | --- |
-| `index.html` | Pääsivu ja vanhempi frontend-rakenne |
-| `web/ui/navigation.js` | Selkeämpi navigaatio ja UI-parannuksia |
-| `web/feed/profiles.js` | Kalastajaprofiilit ja viikoittaiset saalistrendit |
-| `web/forecast/forecast.js` | Aikavyöhykkeet, säädatan validointi, välimuisti ja uusimman paikkavalinnan hallinta |
-| `web/forecast/fishing-advice.js` | Testattava lajikohtainen suosituslogiikka |
-| `web/forecast/score-calibration.js` | Käyttäjälle näytettävän kalakelipisteen kalibrointi |
-| `web/map/depth-structures.js` | Syvyysdatan käsittely ja kalastusrakenteiden tunnistus |
-| `server.js` | Express-palvelin ja API-reititys |
-| `backend/auth.js` | Kirjautuminen, sessiot ja rate limiting |
-| `backend/posts.js` | Saalisvirran julkaisut, kuvat, tykkäykset ja kommentit |
-| `backend/profiles.js` | Julkiset kalastajaprofiilit |
-| `backend/insights.js` | Saalisvirran viikoittaiset aggregaatit |
-| `backend/security.js` | Security headers ja rate limiter |
-| `scripts/validate-site.mjs` | Sisältö-, SEO-, linkki- ja sitemap-tarkistukset |
-| `tests/` | Node-testit |
+| `index.html`, muut HTML-sivut, `sw.js` | GitHub Pagesin suorat osoitteet ja offline-välimuisti |
+| `web/main.js`, `web/ui/`, `web/shared/` | Selainkäynnistys, navigointi, teema ja verkkopyynnöt |
+| `web/forecast/`, `web/places/`, `web/data/` | FMI, Open-Meteo, sijaintihaku ja sisältö |
+| `web/map/`, `app.js`, `inland-depth/` | Leaflet, tarvittaessa ladattavat analyysit ja SYKEn syvyysaineisto |
+| `web/ice/`, `web/lures/`, `web/feed/` | Pilkkipäiväkirja, vieheet ja saalisvirta |
+| `saaliit/`, `kisa/` | Kirjautuminen sekä julkiset ja yksityiset kisanäkymät |
+| `server.js`, `backend/` | Express 5, SQLite, evästeistunnot, kuvien käsittely, ajastimet |
+| `scripts/`, `tests/`, `e2e/` | Aineistot, laaduntarkistukset, Node- ja Playwright-testit |
+| `.railway/`, `Dockerfile` | Erillinen npm-projekti infrastruktuurille ja API-kontti |
 
-## Tietosuoja ja sisältö
+## Komennot
 
-FastFishingin käyttäjien tarkkoja kalapaikkoja ei julkaista automaattisesti aggregaateissa. Ladattujen kuvien EXIF-GPS-metatiedot poistetaan kuvankäsittelyssä.
+| Komento | Mitä se tekee |
+| --- | --- |
+| `npm run dev` tai `npm start` | Käynnistää Expressin |
+| `npm run model:prepare` | Tarkistaa TinyCLIPin tiivisteet ja muodostaa tekstivektorit |
+| `npm run format` / `npm run format:check` | Muotoilee tai tarkistaa Prettierillä määritetyt tiedostot |
+| `npm run lint` | Tarkistaa JavaScriptin syntaksin ja ESLint-säännöt |
+| `npm run typecheck` | Tarkistaa Railwayn TypeScriptin ja tsconfigissa nimetyt JavaScript-moduulit tiukasti |
+| `npm test` / `npm run test:api` | Ajaa kaikki Node-testit tai API-integraation |
+| `npm run test:coverage` | Ajaa Node-testit kattavuusraportilla |
+| `npm run test:e2e` | Testaa työpöytä- ja puhelinnäkymän Chromiumilla |
+| `npm run build` | Validoi julkaistavat tiedostot, metatiedot, sisäiset linkit ja sivukartan |
+| `npm run check` | Ajaa muotoilutarkistuksen, lintin, tyyppitarkistuksen, Node-testit ja buildin |
+| `npm run security:audit` | Tarkistaa tuotantoriippuvuudet npm:n tietokannasta |
 
-- [Tietosuojaseloste](https://fastfishin.com/tietosuoja.html)
-- [Lähteet ja toimitusperiaatteet](https://fastfishin.com/toimitusperiaatteet.html)
-- [Tietoa projektista](https://fastfishin.com/tietoa-meista.html)
+Asenna selaintesteihin Chromium komennolla `npx playwright install chromium` tai määritä `CHROMIUM_PATH`. Selainkoodi toimii suoraan ES-moduuleina. Build ei muodosta erillistä JavaScript-pakettia.
 
-## Tunnetut kehityskohteet
+## Asetukset
 
-Avoimet tekniset ja tuoteasiat pidetään GitHub Issues -osiossa. Esimerkiksi Traficomin WFS-syvyysdatan virhetilanteiden diagnostiikka on kirjattu omaksi issuekseen, jotta rajapintariippuvuus ei jää hiljaiseksi tekniseksi velaksi.
+| Muuttuja | Käyttö |
+| --- | --- |
+| `NODE_ENV`, `PORT` | Tuotannossa `production`, portin oletus 3000 |
+| `ALLOWED_ORIGINS` | Tuotannossa pakolliset HTTPS-alkuperät pilkulla eroteltuina |
+| `SERVE_FRONTEND` | 1 julkaisee sallitut selaintiedostot, 0 jättää vain palvelinreitit |
+| `DATA_DIR`, `UPLOADS_DIR` | Oletuksena `./data` ja sen `uploads/` |
+| `ADMIN_USERNAMES` | Ennalta varmennetut ylläpitotunnukset pilkulla eroteltuina |
+| `BACKUP_INTERVAL_HOURS`, `BACKUP_LOCAL_RETENTION` | Oletuksena 24 tuntia ja 7 kopiota |
+| `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_PREFIX` | Valinnainen etävarmistus, alueen oletus auto ja etuliite fastfishing |
+| `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Vain palvelun salaisuuksissa |
+| `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_VOLUME_MOUNT_PATH` | Railwayn välityspalvelimen tunnistus ja levyn liitoksen tarkistus |
+| `CI`, `CHROMIUM_PATH` | Playwrightin CI-tila ja valinnainen selaimen sijainti |
 
-## Commit- ja PR-käytäntö
+## Julkaisu
 
-Pidä commitin ensimmäinen rivi lyhyenä ja toiminnallisena:
+GitHub Pages julkaisee juuren sivut. Railway ajaa API:n Dockerilla. Säilytä molemmat npm-lukitukset, sillä sovellus ja infrastruktuuri asennetaan erikseen. [Julkaisuohje](docs/DEPLOY.md) kattaa tietojen säilytyksen, valvonnan ja palautuksen. Katso myös [kehityskäytäntö](docs/CONTRIBUTING.md).
 
-```text
-Fix Traficom WFS fallback
-```
-
-Jos muutos tarvitsee lisäselityksen, jätä tyhjä rivi ja kirjoita pidempi kuvaus sen alle. Tarkemmat ohjeet ovat tiedostossa [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
-
-## Versiointi
-
-FastFishing käyttää semanttista versiointia (`MAJOR.MINOR.PATCH`). Ensimmäinen koottu julkaisu on `v1.0.0`. Isommat käyttäjälle näkyvät ominaisuudet nostavat minor-version ja yhteensopimattomat muutokset major-version.
-
-## Lisenssi
-
-Repositoriossa ei tällä hetkellä ole erillistä avoimen lähdekoodin lisenssiä. Kaikki oikeudet säilyvät tekijällä, kunnes lisenssi lisätään erikseen.
+Projektille ei ole myönnetty erillistä avoimen lähdekoodin lisenssiä. Leafletin lisenssi on hakemistossa `vendor/leaflet/`.
