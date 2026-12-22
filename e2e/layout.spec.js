@@ -39,7 +39,18 @@ test('theme persists across guides and narrow pages fit at 320px', async ({ page
 });
 
 test('unavailable weather can be entered manually and invalid wind is rejected', async ({ page }) => {
+  // The machine may have a working network. Simulate a specific upstream outage.
+  const forecast = /^https:\/\/(opendata\.fmi\.fi|api\.open-meteo\.com)\//;
+  await page.route(forecast, (route) =>
+    route.fulfill({
+      status: 503,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: 'Service unavailable'
+    })
+  );
+  const failure = page.waitForResponse(forecast);
   await page.goto('/#keli');
+  expect((await failure).status()).toBe(503);
   await expect(page.locator('#manualForm')).toBeVisible();
   await page.locator('#mWind').fill('-1');
   await page.locator('#mCalcBtn').click();

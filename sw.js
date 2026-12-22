@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v33';
+const CACHE_VERSION = 'v34';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -138,13 +138,18 @@ async function filterFishingPlacesResponse(response) {
   }
 }
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
-      .then(() => self.skipWaiting())
-  );
-});
+// Limit concurrent requests while the browser is also loading the first page.
+// Activate only after every dependency has been cached successfully.
+async function installShell() {
+  const cache = await caches.open(CACHE_NAME);
+  const batchSize = 8;
+  for (let index = 0; index < STATIC_ASSETS.length; index += batchSize) {
+    await cache.addAll(STATIC_ASSETS.slice(index, index + batchSize));
+  }
+  await self.skipWaiting();
+}
+
+self.addEventListener('install', event => event.waitUntil(installShell()));
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
