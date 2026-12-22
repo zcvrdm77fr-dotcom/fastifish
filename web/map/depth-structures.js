@@ -15,7 +15,7 @@
   const MAX_AREAS = 1200;
   const MAX_SOUNDINGS = 900;
   const MAX_SAMPLES = 1700;
-  const WFS_UTILS = import('/depth-wfs-utils.js').catch(() => null);
+  const WFS_UTILS = import('/web/map/depth-wfs-utils.js').catch(() => null);
 
   let map = null;
   let timer = null;

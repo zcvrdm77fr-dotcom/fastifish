@@ -14,6 +14,6 @@
     ".railway/railway.ts",
     "backend/session-token.js",
     "backend/public-assets.js",
-    "score-calibration.js"
+    "web/forecast/score-calibration.js"
   ]
 }

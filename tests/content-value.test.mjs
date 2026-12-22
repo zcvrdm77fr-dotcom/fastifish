@@ -4,11 +4,11 @@ import fs from 'node:fs';
 
 const planner = fs.readFileSync(new URL('../kalareissun-suunnittelu.html', import.meta.url), 'utf8');
 const hub = fs.readFileSync(new URL('../kalastusoppaat.html', import.meta.url), 'utf8');
-const qualityJs = fs.readFileSync(new URL('../adsense-quality.js', import.meta.url), 'utf8');
-const qualityCss = fs.readFileSync(new URL('../adsense-quality.css', import.meta.url), 'utf8');
+const qualityJs = fs.readFileSync(new URL('../web/editorial/adsense-quality.js', import.meta.url), 'utf8');
+const qualityCss = fs.readFileSync(new URL('../web/editorial/adsense-quality.css', import.meta.url), 'utf8');
 const about = fs.readFileSync(new URL('../tietoa-meista.html', import.meta.url), 'utf8');
 const methodology = fs.readFileSync(new URL('../metodologia.html', import.meta.url), 'utf8');
-const contentPagesJs = fs.readFileSync(new URL('../content-pages.js', import.meta.url), 'utf8');
+const contentPagesJs = fs.readFileSync(new URL('../web/ui/content-pages.js', import.meta.url), 'utf8');
 
 function visibleText(html) {
   return html

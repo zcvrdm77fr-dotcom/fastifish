@@ -103,7 +103,7 @@ NODE_ENV=production
 ADMIN_USERNAMES=oma-kayttajanimi
 ```
 
-Katso tarkemmat deploy-ohjeet tiedostosta [`DEPLOY.md`](DEPLOY.md).
+Katso tarkemmat deploy-ohjeet tiedostosta [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ### 4. Käynnistä
 
@@ -148,12 +148,12 @@ GitHub Pages julkaisee selaimessa käytettävät tiedostot projektin juuresta. R
 | Tiedosto | Tarkoitus |
 | --- | --- |
 | `index.html` | Pääsivu ja vanhempi frontend-rakenne |
-| `site-cleanup.js` | Selkeämpi navigaatio ja UI-parannuksia |
-| `next-features.js` | Kalastajaprofiilit ja viikoittaiset saalistrendit |
-| `forecast.js` | Aikavyöhykkeet, säädatan validointi, välimuisti ja uusimman paikkavalinnan hallinta |
-| `fishing-advice.js` | Testattava lajikohtainen suosituslogiikka |
-| `score-calibration.js` | Käyttäjälle näytettävän kalakelipisteen kalibrointi |
-| `depth-structures.js` | Syvyysdatan käsittely ja kalastusrakenteiden tunnistus |
+| `web/ui/navigation.js` | Selkeämpi navigaatio ja UI-parannuksia |
+| `web/feed/profiles.js` | Kalastajaprofiilit ja viikoittaiset saalistrendit |
+| `web/forecast/forecast.js` | Aikavyöhykkeet, säädatan validointi, välimuisti ja uusimman paikkavalinnan hallinta |
+| `web/forecast/fishing-advice.js` | Testattava lajikohtainen suosituslogiikka |
+| `web/forecast/score-calibration.js` | Käyttäjälle näytettävän kalakelipisteen kalibrointi |
+| `web/map/depth-structures.js` | Syvyysdatan käsittely ja kalastusrakenteiden tunnistus |
 | `server.js` | Express-palvelin ja API-reititys |
 | `backend/auth.js` | Kirjautuminen, sessiot ja rate limiting |
 | `backend/posts.js` | Saalisvirran julkaisut, kuvat, tykkäykset ja kommentit |
@@ -183,7 +183,7 @@ Pidä commitin ensimmäinen rivi lyhyenä ja toiminnallisena:
 Fix Traficom WFS fallback
 ```
 
-Jos muutos tarvitsee lisäselityksen, jätä tyhjä rivi ja kirjoita pidempi kuvaus sen alle. Tarkemmat ohjeet ovat tiedostossa [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Jos muutos tarvitsee lisäselityksen, jätä tyhjä rivi ja kirjoita pidempi kuvaus sen alle. Tarkemmat ohjeet ovat tiedostossa [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
 
 ## Versiointi
 

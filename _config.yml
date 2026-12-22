@@ -14,11 +14,10 @@ exclude:
   - package.json
   - package-lock.json
   - Dockerfile
-  - docker-entrypoint.sh
+  - tsconfig.json
   - requirements-inland-depth.txt
-  - CONTRIBUTING.md
   - README.md
-  - DEPLOY.md
+  - docs
   - eslint.config.js
   - playwright.config.js
   - server.js

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreFishingHour, findBestWindow, rankFishingWindows, recommendForSpecies } from '../fishing-advice.js';
+import { scoreFishingHour, findBestWindow, rankFishingWindows, recommendForSpecies } from '../web/forecast/fishing-advice.js';
 
 test('hyvä iltakeli saa paremman pistemäärän kuin kova tuuli keskellä päivää', () => {
   const good = scoreFishingHour({ temp:16, pressure:1008, pressure6hAgo:1010, wind:3, cloud:65, hour:20, species:'kuha' });

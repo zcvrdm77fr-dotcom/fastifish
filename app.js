@@ -1496,7 +1496,7 @@ document.getElementById('ffShareOpen').addEventListener('click',async function()
   this.disabled=true;
   try {
     if(!sharePanel){
-      const {setupShare}=await import('/weather-share.js');
+      const {setupShare}=await import('/web/forecast/weather-share.js');
       sharePanel=setupShare({catalog:LOCATIONS,fishNames:Object.fromEntries(SPECIES_TRANS.fi.map(f=>[f.id,f.name])),slug:sharePlaceId,
         readSelection(){
           const location=resolveLocation(locSel.value);
@@ -1921,11 +1921,11 @@ function useNearbySpot(s){
 let nearbyMap=null, nearbyMarkers=[];
 let leafletLoadPromise=null;
 const MAP_ANALYSIS_SCRIPTS = [
-  '/fishing-structures.js?v=13',
-  '/depth-structures.js?v=13',
-  '/gtk-substrate.js?v=13',
-  '/gtk-habitats.js?v=13',
-  '/velmu-fish.js?v=13',
+  '/web/map/fishing-structures.js?v=13',
+  '/web/map/depth-structures.js?v=13',
+  '/web/map/gtk-substrate.js?v=13',
+  '/web/map/gtk-habitats.js?v=13',
+  '/web/map/velmu-fish.js?v=13',
 ];
 let mapAnalysisLoadPromise=null;
 
@@ -2876,8 +2876,8 @@ async function showMapFishingAdvice(spot, output, fi) {
   output.textContent = fi ? 'Haetaan ennustetta…' : 'Loading forecast…';
   try {
     const [{ createForecastClient, upcomingHours }, { findBestWindow, recommendForSpecies }] = await Promise.all([
-      import('./forecast.js'),
-      import('./fishing-advice.js')
+      import('./web/forecast/forecast.js'),
+      import('./web/forecast/fishing-advice.js')
     ]);
     mapAdviceClient ??= createForecastClient();
     const lang = fi ? 'fi' : 'en';
@@ -3881,7 +3881,7 @@ let feedPosts = [];
 let feedApiOffline = false; // tosi jos palvelinta ei ole määritetty tai se ei vastaa
 
 // Saalisfeedin palvelin voi olla eri osoitteessa kuin itse sivusto: GitHub Pages tarjoilee vain
-// staattisia tiedostoja, joten API ajetaan muualla (ks. feed-config.js ja DEPLOY.md). Tyhjä arvo
+// staattisia tiedostoja, joten API ajetaan muualla (ks. web/feed/feed-config.js ja docs/DEPLOY.md). Tyhjä arvo
 // tarkoittaa samaa osoitetta - oikea asetus vain kun sivustoa ajetaan itse "npm start":lla.
 const FEED_API_BASE = String(window.FASTFISH_API_BASE || '').trim().replace(/\/+$/, '');
 function feedApiUrl(path){ return FEED_API_BASE + path; }
@@ -4961,7 +4961,7 @@ function pressureTrendText(delta){
 }
 async function fetchWeather(loc){
   if (LOCATIONS.includes(loc)) {
-    const {fetchNamedForecast}=await import('/fmi-meter.js');
+    const {fetchNamedForecast}=await import('/web/forecast/fmi-meter.js');
     return fetchNamedForecast(loc);
   }
   const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,cloud_cover&daily=sunrise,sunset&past_days=1&forecast_days=8&timezone=auto&wind_speed_unit=ms`;

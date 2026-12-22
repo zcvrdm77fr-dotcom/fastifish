@@ -1,4 +1,4 @@
-import './fishing-gauge.js';
+import '../ui/fishing-gauge.js';
 import { iceForecast } from './ice-score.js';
 import { copy, gear, species } from './ice-data.js';
 

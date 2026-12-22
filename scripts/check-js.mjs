@@ -3,17 +3,16 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const root = process.cwd();
-const files = fs.readdirSync(root)
-  .filter(file => file.endsWith('.js'))
-  .map(file => path.join(root, file));
-
-for (const dir of ['backend', 'scripts', 'tests', 'e2e', 'tutka']) {
-  const full = path.join(root, dir);
-  if (!fs.existsSync(full)) continue;
-  for (const file of fs.readdirSync(full)) {
-    if (file.endsWith('.js') || file.endsWith('.mjs')) files.push(path.join(full, file));
-  }
+function scriptsIn(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    if (['.git', 'vendor', 'node_modules', 'data', 'uploads', 'backups', 'coverage', 'dist', 'build',
+      'playwright-report', 'test-results', 'inland-depth'].includes(entry.name)) return [];
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) return scriptsIn(file);
+    return /\.m?js$/.test(entry.name) ? [file] : [];
+  });
 }
+const files = scriptsIn(root);
 
 const failures = [];
 for (const file of files) {

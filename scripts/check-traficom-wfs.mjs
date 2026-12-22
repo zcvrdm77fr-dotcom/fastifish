@@ -2,7 +2,7 @@ import {
   parseWfsCapabilities,
   buildWfsCandidates,
   describeWfsAttempt
-} from '../depth-wfs-utils.js';
+} from '../web/map/depth-wfs-utils.js';
 
 const TRAFICOM_WFS = 'https://julkinen.traficom.fi/inspirepalvelu/avoin/wfs';
 const EMODNET_REST = 'https://rest.emodnet-bathymetry.eu';

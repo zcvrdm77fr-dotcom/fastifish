@@ -18,8 +18,7 @@ test-results
 *.sqlite*
 *.log
 README.md
-CONTRIBUTING.md
-DEPLOY.md
+docs
 .railway
 .gcp-service-account.json
 *.pem

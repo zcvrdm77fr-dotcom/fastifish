@@ -22,7 +22,7 @@ const types = new Map([
 
 const server = http.createServer((req, res) => {
   const pathname = (req.url || '/').split('?', 1)[0];
-  const requested = pathname === '/' ? '/index.html' : pathname;
+  const requested = pathname.endsWith('/') ? pathname + 'index.html' : pathname;
   const allowed = isPublicAsset(requested);
   const filePath = path.join(root, allowed ? requested : '/404.html');
   if (!allowed) res.statusCode = 404;

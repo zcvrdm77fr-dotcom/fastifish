@@ -5,7 +5,7 @@ import {
   preferredJsonFormats,
   buildWfsCandidates,
   describeWfsAttempt
-} from '../depth-wfs-utils.js';
+} from '../web/map/depth-wfs-utils.js';
 
 const CAPS = `<?xml version="1.0"?>
 <wfs:WFS_Capabilities xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:ows="http://www.opengis.net/ows/1.1">

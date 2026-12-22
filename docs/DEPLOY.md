@@ -36,7 +36,7 @@ sen päättyessä Free-tilaan ja julkaise palvelu uudelleen.
    `/saaliit`. Terve palvelin palauttaa `"ok":true`. Saaliit-sivu käyttää
    oman palvelimensa API:a, joten kirjautumiseväste toimii samalla osoitteella.
 4. Kun julkaiseminen ja kuvan näkyminen on tarkistettu, aseta uuden palvelun HTTPS-osoite
-   `feed-config.js`-tiedoston `feedOrigin`-arvoksi ja tarkista API:n CORS sekä etusivun ja `saaliit/index.html`-sivun CSP. Railwayn pysyvä Free-tila
+   `web/feed/feed-config.js`-tiedoston `feedOrigin`-arvoksi ja tarkista API:n CORS sekä etusivun ja `saaliit/index.html`-sivun CSP. Railwayn pysyvä Free-tila
    tarjoaa oman `up.railway.app`-osoitteen. Vanhan `api.fastfishin.com`-osoitteen
    käyttö Railwayn omana mukautettuna domainina vaatii eri tilauksen.
 

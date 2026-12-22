@@ -1,3 +1,4 @@
+import { isPublicAsset } from '../backend/public-assets.js';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
@@ -8,11 +9,6 @@ for (const mode of ['login', 'signup', 'blocked']) {
     const site = 'https://fastfishin.com';
     const api = 'https://saaliit-production.up.railway.app';
     const account = { username: 'TestFeed' };
-    const files = new Map([
-      ['/', 'index.html'], ['/saaliit/', 'saaliit/index.html'], ['/saaliit/login.js', 'saaliit/login.js'],
-      ['/fishing-gauge.js', 'fishing-gauge.js'], ['/lake.css', 'lake.css'],
-      ['/app.js', 'app.js'], ['/feed-config.js', 'feed-config.js'], ['/app-ui.css', 'app-ui.css']
-    ]);
     const navigations = [];
     page.on('framenavigated', frame => {
       if (frame === page.mainFrame()) navigations.push(new URL(frame.url()).origin);
@@ -20,8 +16,9 @@ for (const mode of ['login', 'signup', 'blocked']) {
     await page.route('**/*', async route => {
       const req = route.request();
       const { origin, pathname } = new URL(req.url());
-      if (origin === site && files.has(pathname)) {
-        const path = files.get(pathname);
+      const asset = pathname.endsWith('/') ? pathname + 'index.html' : pathname;
+      if (origin === site && isPublicAsset(asset)) {
+        const path = asset.slice(1);
         const contentType = path.endsWith('.html') ? 'text/html' : path.endsWith('.js') ? 'text/javascript' : 'text/css';
         return route.fulfill({ contentType: contentType + '; charset=utf-8', body: await readFile(path) });
       }
