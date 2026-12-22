@@ -28,8 +28,8 @@ function renderLinks() {
   grid.innerHTML = links.map(t => {
     let linksHtml = "";
     if (t.links) {
-      linksHtml = `<div class="card-links" style="margin-top:12px; display:flex; gap:12px; flex-wrap:wrap; font-size:0.85rem;">` +
-        t.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener" class="btn secondary" style="font-size:0.8rem; padding:6px 12px;">${l.label} ↗</a>`).join("") +
+      linksHtml = `<div class="card-links">` +
+        t.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener" class="btn secondary">${l.label} ↗</a>`).join("") +
         `</div>`;
     }
     return `<article class="tip-card">

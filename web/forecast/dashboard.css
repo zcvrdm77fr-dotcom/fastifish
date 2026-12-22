@@ -112,7 +112,16 @@
 #lureSpeciesButtons:empty{min-height:60svh}
 #kalalajit .fish-card:has(#fishInfo:empty){min-height:60svh}
 #speciesButtons:empty{min-height:44px}
-#linksGrid:empty{min-height:260px}
+/* Reserve one row per group of links at each column count. */
+#linksGrid:empty{--row:16.75rem;min-height:var(--row)}
+@media(max-width:1023px){
+  #linksGrid:empty{min-height:calc(2 * var(--row) + var(--s4))}
+}
+@media(max-width:639px){
+  #linksGrid:empty{min-height:calc(3 * var(--row) + var(--s8))}
+}
+.card-links{margin-top:auto;display:flex;gap:12px;flex-wrap:wrap}
+.card-links .btn{font-size:var(--caption);padding:6px 12px}
 @media(max-width:639px){
   #speciesButtons:empty{min-height:96px}
 }
