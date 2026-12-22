@@ -18,7 +18,7 @@
 .ff-more-menu .ff-more-item,.ff-mobile-more-link{display:flex;align-items:center;justify-content:flex-start;padding:8px 12px;width:100%;min-height:44px;font:550 var(--body-sm)/1.25 var(--ui-font);border-radius:var(--sm)}
 .lang-btn,.theme-toggle-btn,.ff-mobile-more-close{width:44px;min-height:44px;padding:0}
 .lang-btn{font-size:var(--caption)}
-.lang-sep,[data-theme=dark] .icon-moon,[data-theme=light] .icon-sun,.device-phone .tabs{display:none}
+.lang-sep,[data-theme=dark] .icon-moon,[data-theme=light] .icon-sun,.device-phone .tabs,[data-compact] .tabs{display:none}
 .theme-toggle-btn svg{width:20px;height:20px}
 .device-phone{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 .mobile-bottom-nav{position:fixed;inset:auto 0 0;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:var(--z-header);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}

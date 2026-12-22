@@ -28,6 +28,7 @@ if (!storage.getItem('device_view')) {
   storage.setItem('device_view', window.innerWidth < 820 ? 'phone' : 'desktop');
 }
 applyDeviceView();
+delete document.documentElement.dataset.compact;
 
 function openRoute() {
   const hash = location.hash.slice(1);

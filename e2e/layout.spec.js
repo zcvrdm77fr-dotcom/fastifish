@@ -1,0 +1,89 @@
+import { test, expect } from '@playwright/test';
+
+test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://**', (route) => route.abort());
+});
+
+test('keyboard opens and dismisses additional navigation, then restores focus', async ({ page }) => {
+  const trigger = page.locator('.ff-mobile-more-trigger:visible, .ff-more-btn:visible');
+  await page.goto('/');
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('[data-page="oppaat"]:visible')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('theme persists across guides and narrow pages fit at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/');
+  await page.locator('#themeToggleBtn').click();
+  for (const url of [
+    '/ahvenen-kalastus.html',
+    '/tietosuoja.html',
+    '/tietoa-meista.html',
+    '/#kalalajit',
+    '/'
+  ]) {
+    await page.goto(url);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('main')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBe(320);
+  }
+  await page.locator('.lang-btn[data-lang=en]').click();
+  await expect(page.locator('.outing h2')).toHaveText('Going fishing?');
+});
+
+test('unavailable weather can be entered manually and invalid wind is rejected', async ({ page }) => {
+  await page.goto('/#keli');
+  await expect(page.locator('#manualForm')).toBeVisible();
+  await page.locator('#mWind').fill('-1');
+  await page.locator('#mCalcBtn').click();
+  await expect(page.locator('#mWind:invalid')).toBeVisible();
+  await page.locator('#mWind').fill('3.5');
+  await page.locator('#mCalcBtn').click();
+  await expect(page.locator('#biteGauge strong')).toHaveText(/^\d+$/);
+});
+
+test('the empty search state clears both catch filters', async ({ page, baseURL }) => {
+  await page.route('https://**/api/**', (route) =>
+    route.fulfill({
+      headers: {
+        'Access-Control-Allow-Origin': new URL(baseURL).origin,
+        'Access-Control-Allow-Credentials': 'true'
+      },
+      json: {
+        user: null,
+        posts: [{ id: 17, species: 'Hauki', username: 'Kaisla', createdAt: new Date().toISOString() }]
+      }
+    })
+  );
+  await page.goto('/#saaliit');
+  await expect(page.locator('.feed-post-card')).toHaveCount(1);
+  await page.locator('#feedFilters summary').click();
+  await page.locator('#feedSpeciesFilter').selectOption({ label: 'Ahven' });
+  await page.locator('#feedSearchInput').fill('lahna');
+  await page.getByRole('button', { name: 'Tyhjennä haku' }).click();
+  await expect(page.locator('#feedSpeciesFilter')).toHaveValue('');
+  await expect(page.locator('#feedSearchInput')).toHaveValue('');
+  await expect(page.locator('.feed-post-card')).toHaveCount(1);
+});
+
+test('lure model names fit below their preview', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto('/viehelabra.html');
+  const first = page.locator('#cards .card').first();
+  await expect(first).toBeVisible();
+  expect(
+    await first.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth &&
+        el.querySelector('strong').getBoundingClientRect().top >=
+          el.querySelector('canvas').getBoundingClientRect().bottom
+    )
+  ).toBe(true);
+});

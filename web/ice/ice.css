@@ -334,3 +334,10 @@ html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: 
 }
 
 #ice-score-info a { display: inline-flex; min-height: 48px; align-items: center; color: var(--ice-blue); }
+/* Keep the fallback guide in place while the species choices are built. */
+[data-ice-start] #ice-species:empty { min-height: 48px; }
+[data-ice-start] #ice-guide { min-height: 200px; }
+@media (max-width: 540px) {
+  [data-ice-start] #ice-species:empty { min-height: 104px; }
+  [data-ice-start] #ice-guide { min-height: 384px; }
+}

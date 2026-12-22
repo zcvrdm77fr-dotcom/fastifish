@@ -2,6 +2,7 @@
 (() => {
   const root = document.documentElement;
   const entry = location.pathname === '/saaliit' ? 'saaliit' : location.hash.slice(1);
+  if (window.innerWidth < 820) root.dataset.compact = 'true';
   if (entry) root.dataset.entry = entry;
   if (location.pathname.endsWith('/pilkki.html')) root.dataset.iceStart = 'true';
 
@@ -9,6 +10,7 @@
   window.addEventListener(
     'load',
     () => {
+      delete root.dataset.compact;
       delete root.dataset.entry;
       delete root.dataset.iceStart;
       if ('serviceWorker' in navigator) {

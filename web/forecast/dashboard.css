@@ -106,3 +106,5 @@
 .lure-pick-cta{margin-top:auto;padding-top:12px}
 .lure-pick-body h3,.fish-body h3{font-weight:650;letter-spacing:-.03em}
 .fish-body h3{font-size:var(--h2)}
+#biteGauge:not(:defined){min-height:210px}
+.ff-method-note{margin-top:24px;color:var(--text-muted);font-size:var(--caption)}

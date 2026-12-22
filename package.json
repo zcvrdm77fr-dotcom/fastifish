@@ -20,8 +20,8 @@
     "test:e2e": "playwright test",
     "security:audit": "npm audit --omit=dev --audit-level=moderate",
     "typecheck": "tsc -p tsconfig.json",
-    "format": "prettier --write *.config.js tsconfig.json package.json backend/public-assets.js backend/session-token.js web/forecast/score-calibration.js web/ui/lake.css tests/palette.test.mjs web/ui/prompt.js web/ui/entry.js tests/browser-modules.test.mjs",
-    "format:check": "prettier --check *.config.js tsconfig.json package.json backend/public-assets.js backend/session-token.js web/forecast/score-calibration.js web/ui/lake.css tests/palette.test.mjs web/ui/prompt.js web/ui/entry.js tests/browser-modules.test.mjs"
+    "format": "prettier --write *.config.js tsconfig.json package.json backend/public-assets.js backend/session-token.js web/forecast/score-calibration.js web/ui/lake.css tests/palette.test.mjs web/ui/prompt.js web/ui/entry.js tests/browser-modules.test.mjs e2e/layout.spec.js",
+    "format:check": "prettier --check *.config.js tsconfig.json package.json backend/public-assets.js backend/session-token.js web/forecast/score-calibration.js web/ui/lake.css tests/palette.test.mjs web/ui/prompt.js web/ui/entry.js tests/browser-modules.test.mjs e2e/layout.spec.js"
   },
   "dependencies": {
     "@tensorflow/tfjs": "^4.22.0",
