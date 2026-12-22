@@ -43,7 +43,7 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "22.20.8",
     "eslint": "^10.9.1",
     "prettier": "3.10.3",
