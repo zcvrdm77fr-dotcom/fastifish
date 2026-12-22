@@ -63,7 +63,7 @@ for (const item of candidates) {
 
 const spots = [...byId.values()]
   .sort((a, b) => priority[b._kind] - priority[a._kind] || a.lat - b.lat || a.lon - b.lon)
-  .map(({ _kind, ...item }) => item);
+  .map(({ type, id, lat, lon, tags }) => ({ type, id, lat, lon, tags }));
 
 const counts = {};
 for (const item of byId.values()) counts[item._kind] = (counts[item._kind] || 0) + 1;

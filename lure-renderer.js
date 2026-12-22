@@ -1,7 +1,7 @@
 // Indexed strips share their vertices. Articulated parts are transformed before
 // projection so the paddle tail and spinner blade move independently of the body.
 const TAU=Math.PI*2;
-const steel='#b8c5c6', dark='#26363f';
+const steel='#b8c5c6';
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
 export function buildModel(lure) {
   const vertices=[], facets=[], {family:f,colors,variant:v}=lure;

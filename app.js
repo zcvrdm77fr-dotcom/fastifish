@@ -1110,19 +1110,6 @@ const LINKS_TRANS = {
   ]
 };
 
-const CONSENT_TRANS = {
-  fi: {
-    text: `Sivusto käyttää evästeitä (mainosten personointiin Google AdSense) ja pyytää tarvittaessa selaimesi GPS-sijaintia näyttääkseen lähelläsi olevat kalakelit. Sijaintitietojasi käsitellään vain selaimessasi eikä niitä tallenneta palvelimelle. Lue lisää <a href="tietosuoja.html" target="_blank">tietosuojaselosteesta</a>.`,
-    decline: "Hylkää valinnaiset",
-    accept: "Hyväksy kaikki"
-  },
-  en: {
-    text: `This site uses cookies (for Google AdSense ad personalization) and requests your browser's GPS location if needed to show local bite forecasts. Your location data is processed entirely locally on your device and is never stored on a server. Read more in our <a href="tietosuoja.html" target="_blank">Privacy Policy</a>.`,
-    decline: "Decline Optional",
-    accept: "Accept All"
-  }
-};
-
 let currentLang = storage.getItem('user_language') || 'fi';
 let SPECIES = SPECIES_TRANS[currentLang];
 let LURES = LURES_TRANS[currentLang];
@@ -1623,19 +1610,6 @@ function haversineKm(lat1,lon1,lat2,lon2){
   const a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
   return 2*R*Math.asin(Math.sqrt(a));
 }
-function offsetCoord(lat,lon,distanceKm,bearingDeg){
-  const R=6371, brng=bearingDeg*Math.PI/180;
-  const lat1=lat*Math.PI/180, lon1=lon*Math.PI/180;
-  const lat2=Math.asin(Math.sin(lat1)*Math.cos(distanceKm/R)+Math.cos(lat1)*Math.sin(distanceKm/R)*Math.cos(brng));
-  const lon2=lon1+Math.atan2(Math.sin(brng)*Math.sin(distanceKm/R)*Math.cos(lat1),Math.cos(distanceKm/R)-Math.sin(lat1)*Math.sin(lat2));
-  return {lat:lat2*180/Math.PI, lon:((lon2*180/Math.PI+540)%360)-180};
-}
-function bearingLabel(deg){
-  const dirs = currentLang === 'fi'
-    ? ["pohjoiseen","koilliseen","itään","kaakkoon","etelään","lounaaseen","länteen","luoteeseen"]
-    : ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
-  return dirs[Math.round(((deg%360)+360)%360/45)%8];
-}
 async function fetchWeatherBatch(locs){
   const lats=locs.map(l=>l.lat).join(","), lons=locs.map(l=>l.lon).join(",");
   const url=`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,cloud_cover&daily=sunrise,sunset&past_days=1&forecast_days=2&timezone=auto&wind_speed_unit=ms`;
@@ -1648,19 +1622,6 @@ async function fetchWeatherBatch(locs){
     const json=await res.json();
     return Array.isArray(json)?json:[json];
   }catch(err){clearTimeout(timeoutId);throw err}
-}
-async function reverseGeocode(lat,lon){
-  const controller=new AbortController();
-  const timeoutId=setTimeout(()=>controller.abort(),5000);
-  try{
-    const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=13&accept-language=fi`;
-    const res=await fetch(url,{signal:controller.signal,headers:{"Accept":"application/json"}});
-    clearTimeout(timeoutId);
-    if(!res.ok) return null;
-    const data=await res.json();
-    const a=data.address||{};
-    return a.village||a.town||a.city||a.municipality||a.hamlet||a.suburb||a.county||data.name||null;
-  }catch(err){clearTimeout(timeoutId);return null}
 }
 const NEARBY_SHOW_COUNT=6;
 
@@ -2560,7 +2521,6 @@ const OVERPASS_ENDPOINTS = [
 // kalastukseen merkityt paikat sekä nimetyt kosket, virtasuvannot, matalikot ja salmet.
 const POTENTIAL_SPOT_DATA_URL = '/kalapaikat.json';
 const POTENTIAL_SPOT_MIN_ZOOM = 6;
-const POTENTIAL_SPOT_MAX_RESULTS = 120;
 const FINLAND_DATA_BOUNDS = { south:59.3, west:19.0, north:70.3, east:31.7 };
 
 let potentialSpotLayerGroup=null;
@@ -2574,7 +2534,6 @@ const potentialSpotMarkersById=new Map();
 let potentialSpotLastElements=[];
 let potentialSpotLastSpots=[];
 let potentialWeatherFetchSignature='';
-let potentialResultsUserClosed=false;
 let potentialFavoriteSetCache=null;
 
 function potentialSpotStatus(fi, en, loading=false){
@@ -2781,7 +2740,7 @@ function togglePotentialFavorite(spot){
   const ids=potentialFavoriteIds();
   if (ids.has(spot.id)) ids.delete(spot.id); else ids.add(spot.id);
   storage.setItem('potential_spot_favorites',JSON.stringify([...ids]));
-  if (potentialSpotLastSpots.length) drawPotentialSpotMarkers(potentialSpotLastSpots,potentialSpotLastElements.length);
+  if (potentialSpotLastSpots.length) drawPotentialSpotMarkers(potentialSpotLastSpots);
 }
 
 function potentialWeatherSpecies(selectedSpecies){
@@ -2804,7 +2763,7 @@ async function enrichPotentialSpotsWithWeather(spots, selectedSpecies, token){
   const missing=candidates.filter(spot=>!potentialWeatherCache.has(potentialWeatherCacheKey(spot,selectedSpecies)));
   if (!missing.length) {
     applyPotentialWeatherFromCache(spots,selectedSpecies);
-    if (token===potentialSpotFetchToken) drawPotentialSpotMarkers(spots,potentialSpotLastElements.length);
+    if (token===potentialSpotFetchToken) drawPotentialSpotMarkers(spots);
     return;
   }
   const signature=`${token}:${selectedSpecies}:`+missing.map(s=>s.id).join(',');
@@ -2830,7 +2789,7 @@ async function enrichPotentialSpotsWithWeather(spots, selectedSpecies, token){
       Object.assign(spot,live);
     });
     applyPotentialWeatherFromCache(spots,selectedSpecies);
-    drawPotentialSpotMarkers(spots,potentialSpotLastElements.length);
+    drawPotentialSpotMarkers(spots);
   } catch(e) {
     // Sääkerros on lisäarvo: rakennetiedot jäävät näkyviin, vaikka Open-Meteo olisi hetkellisesti poissa.
   } finally {
@@ -2838,11 +2797,10 @@ async function enrichPotentialSpotsWithWeather(spots, selectedSpecies, token){
   }
 }
 
-function togglePotentialResultsPanel(show, userAction=false){
+function togglePotentialResultsPanel(show){
   const panel=document.getElementById('potentialResultsPanel');
   const toggle=document.getElementById('potentialResultsToggle');
   if (panel) panel.hidden=!show;
-  if (userAction) potentialResultsUserClosed=!show;
   if (toggle) toggle.textContent=currentLang==='fi'?(show?'Piilota lista':'Top-lista'):(show?'Hide list':'Top list');
 }
 
@@ -2961,7 +2919,7 @@ function usePotentialSpot(spot){
   showPage('kelimittari');
 }
 
-function drawPotentialSpotMarkers(spots,totalElementCount){
+function drawPotentialSpotMarkers(spots){
   if (!potentialSpotLayerGroup || !potentialSpotsWanted) return;
   potentialSpotLayerGroup.clearLayers();
   potentialSpotMarkersById.clear();
@@ -3065,7 +3023,7 @@ function renderPotentialSpotMarkers(elements){
   const spots=dedupePotentialSpots(potentialSpotLastElements.map(el=>classifyPotentialSpot(el,selectedSpecies)).filter(Boolean));
   applyPotentialWeatherFromCache(spots,selectedSpecies);
   potentialSpotLastSpots=spots;
-  drawPotentialSpotMarkers(spots,potentialSpotLastElements.length);
+  drawPotentialSpotMarkers(spots);
   enrichPotentialSpotsWithWeather(spots,selectedSpecies,potentialSpotFetchToken);
 }
 
@@ -3577,10 +3535,10 @@ function onSeaChartMapClick(latlng){
   const potentialResultsToggle=document.getElementById("potentialResultsToggle");
   if (potentialResultsToggle) potentialResultsToggle.addEventListener("click",()=>{
     const panel=document.getElementById("potentialResultsPanel");
-    togglePotentialResultsPanel(panel ? panel.hidden : true,true);
+    togglePotentialResultsPanel(panel ? panel.hidden : true);
   });
   const potentialResultsClose=document.getElementById("potentialResultsClose");
-  if (potentialResultsClose) potentialResultsClose.addEventListener("click",()=>togglePotentialResultsPanel(false,true));
+  if (potentialResultsClose) potentialResultsClose.addEventListener("click",()=>togglePotentialResultsPanel(false));
   const locateBtn=document.getElementById("seaChartLocateBtn");
   if (locateBtn) locateBtn.addEventListener("click",locateSeaChart);
   const clearRouteBtn=document.getElementById("seaRouteClearBtn");
@@ -3940,7 +3898,6 @@ function clearLegacyFeedToken(){
   try { localStorage.removeItem('ff_session_token'); } catch(e) {}
 }
 clearLegacyFeedToken();
-function getFeedToken(){ return ''; }
 function setFeedToken(){ clearLegacyFeedToken(); }
 
 function feedOfflineError(){
@@ -4539,7 +4496,7 @@ async function submitComment(postId, wrap, countEl){
   }
 }
 
-async function deletePost(postId, card){
+async function deletePost(postId){
   if (!confirm('Poistetaanko tämä saaliskuva pysyvästi?')) return;
   try {
     try {
@@ -4816,7 +4773,7 @@ function renderPostCard(post){
     delBtn.className = 'feed-action-btn feed-delete-btn';
     delBtn.setAttribute('aria-label', 'Poista');
     delBtn.innerHTML = feedTrashIcon() + '<span>Poista</span>';
-    delBtn.addEventListener('click', () => deletePost(post.id, card));
+    delBtn.addEventListener('click', () => deletePost(post.id));
     actions.appendChild(delBtn);
   }
 

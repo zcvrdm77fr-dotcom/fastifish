@@ -1,27 +1,3 @@
-function injectTrustStrip(){
-  const intro = document.querySelector('.site-intro');
-  if (!intro || document.getElementById('ffTrustStrip')) return;
-
-  const section = document.createElement('section');
-  section.id = 'ffTrustStrip';
-  section.className = 'shell ff-trust-strip';
-  section.setAttribute('aria-label', 'FastFishingin sisältö ja luotettavuus');
-  section.innerHTML = `
-    <div class="ff-trust-copy">
-      <strong>FastFishingin sisältö, lähteet ja tekijä</strong>
-      <span>Muuta kelimittarin tulos oikeaksi lähtösuunnitelmaksi tai tarkista, miten sisältö ja pisteet tehdään.</span>
-    </div>
-    <nav class="ff-trust-links" aria-label="Sisältö ja luotettavuus">
-      <a href="kalareissun-suunnittelu.html">Reissusuunnittelu</a>
-      <a href="kalastusoppaat.html">Kalastusoppaat</a>
-      <a href="metodologia.html">Metodologia</a>
-      <a href="tietoa-meista.html" rel="author">Kuka tekee?</a>
-      <a href="toimitusperiaatteet.html">Lähteet</a>
-      <a href="tietosuoja.html">Tietosuoja</a>
-    </nav>`;
-  intro.insertAdjacentElement('afterend', section);
-}
-
 function injectGuideHub(){
   const guides = document.getElementById('oppaat');
   if (!guides || document.getElementById('ffGuideHubCallout')) return;
@@ -75,7 +51,6 @@ function strengthenFooter(){
 
 function init(){
   suspendAffiliatePromoDuringReview();
-  injectTrustStrip();
   injectGuideHub();
   strengthenFooter();
 }

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const root = new URL('../', import.meta.url);
 const planner = fs.readFileSync(new URL('../kalareissun-suunnittelu.html', import.meta.url), 'utf8');
 const hub = fs.readFileSync(new URL('../kalastusoppaat.html', import.meta.url), 'utf8');
 const qualityJs = fs.readFileSync(new URL('../adsense-quality.js', import.meta.url), 'utf8');
