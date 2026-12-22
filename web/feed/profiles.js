@@ -24,25 +24,28 @@ async function loadWeeklyInsights(){
 function profileModal(){
   let backdrop = document.getElementById('ffProfileBackdrop');
   if (backdrop) return backdrop;
-  backdrop = document.createElement('div'); backdrop.id='ffProfileBackdrop'; backdrop.className='ff-next-modal-backdrop'; backdrop.hidden=true;
-  backdrop.innerHTML='<div class="ff-next-modal" role="dialog" aria-modal="true" aria-label="Kalastajaprofiili"><div class="ff-next-modal-head"><h2 id="ffProfileTitle">Profiili</h2><button class="ff-next-close" id="ffProfileClose" type="button" aria-label="Sulje">×</button></div><div id="ffProfileBody"></div></div>';
+  backdrop = document.createElement('dialog'); backdrop.id='ffProfileBackdrop'; backdrop.className='ff-next-modal-backdrop'; backdrop.setAttribute('aria-labelledby','ffProfileTitle');
+  backdrop.innerHTML='<div class="ff-next-modal"><div class="ff-next-modal-head"><h2 id="ffProfileTitle">Profiili</h2><button class="ff-next-close" id="ffProfileClose" type="button" aria-label="Sulje">×</button></div><div id="ffProfileBody"></div></div>';
   document.body.appendChild(backdrop);
-  const close=()=>{backdrop.hidden=true;document.body.style.overflow='';};
+  const close = () => backdrop.close();
   document.getElementById('ffProfileClose').addEventListener('click', close);
   backdrop.addEventListener('click', e=>{if(e.target===backdrop) close();});
   return backdrop;
 }
 
+let activeProfile = 0;
 async function openProfile(username){
+  const request = ++activeProfile;
   const modal=profileModal(); const body=document.getElementById('ffProfileBody');
-  document.getElementById('ffProfileTitle').textContent=`@${username}`; body.innerHTML='<p>Ladataan profiilia…</p>'; modal.hidden=false; document.body.style.overflow='hidden';
+  document.getElementById('ffProfileTitle').textContent=`@${username}`; body.innerHTML='<p>Ladataan profiilia…</p>'; modal.showModal();
   try {
     const { profile:p } = await api(`/api/profiles/${encodeURIComponent(username)}`);
+    if (request !== activeProfile) return;
     body.innerHTML=`<div class="ff-next-stats"><div class="ff-next-stat"><strong>${p.postCount}</strong>saalista</div><div class="ff-next-stat"><strong>${p.speciesCount}</strong>lajia</div><div class="ff-next-stat"><strong>${p.likesReceived}</strong>tykkäystä</div><div class="ff-next-stat"><strong>${p.biggestWeightKg ?? '–'} kg</strong>ennätyspaino</div><div class="ff-next-stat"><strong>${p.longestFishCm ?? '–'} cm</strong>pisin kala</div></div>
       ${p.topSpecies?.length?`<h3>Yleisimmät lajit</h3><div class="ff-next-chips">${p.topSpecies.map(x=>`<span class="ff-next-chip">${escapeHtml(x.species)} · ${x.catches}</span>`).join('')}</div>`:''}
       ${p.topLures?.length?`<h3>Yleisimmät vieheet</h3><div class="ff-next-chips">${p.topLures.map(x=>`<span class="ff-next-chip">${escapeHtml(x.lure)} · ${x.catches}</span>`).join('')}</div>`:''}
       ${p.recentPosts?.length?`<h3>Viimeisimmät saaliit</h3><div class="ff-next-gallery">${p.recentPosts.map(x=>`<img loading="lazy" src="${assetUrl(x.imageUrl)}" alt="${escapeHtml(x.species || 'Saaliskuva')}">`).join('')}</div>`:'<p>Ei vielä julkaistuja saaliita.</p>'}`;
-  } catch { body.innerHTML='<p>Profiilia ei voitu ladata.</p>'; }
+  } catch { if (request === activeProfile) body.innerHTML='<p>Profiilia ei voitu ladata.</p>'; }
 }
 
 function decorateProfiles(root){

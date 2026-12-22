@@ -241,7 +241,7 @@ if ('serviceWorker' in navigator) {
       </div>
       <button class="refresh" id="refreshBtn">Päivitä keli</button>
     </div>
-    <div class="updated" id="updatedText">Valmis hakemaan kelitiedot.</div>
+    <div class="updated" id="updatedText" role="status">Valmis hakemaan kelitiedot.</div>
     <button type="button" id="toggleNearbyBtn" class="ff-nearby-toggle" aria-expanded="false">Näytä lähimmät kalapaikat</button>
   </aside>
 </div>
@@ -324,15 +324,15 @@ if ('serviceWorker' in navigator) {
         <form class="manual-form" id="manualForm">
           <div>
             <label for="mPressureDelta">Paineen muutos hPa / 6 h</label>
-            <input type="number" id="mPressureDelta" value="-1" step="0.5">
+            <input type="number" required id="mPressureDelta" value="-1" step="0.5">
           </div>
           <div>
             <label for="mWind">Tuuli m/s</label>
-            <input type="number" id="mWind" value="4" step="0.5" min="0">
+            <input type="number" required id="mWind" value="4" step="0.5" min="0">
           </div>
           <div>
             <label for="mTemp">Lämpötila °C</label>
-            <input type="number" id="mTemp" value="14" step="0.5">
+            <input type="number" required id="mTemp" value="14" step="0.5">
           </div>
           <div>
             <label for="mCloud">Pilvisyys <span id="mCloudVal">50</span>%</label>
@@ -342,7 +342,7 @@ if ('serviceWorker' in navigator) {
             <input type="checkbox" id="mPrime">
             <label for="mPrime" class="checkline-label">Nyt on aamu- tai iltahämärä</label>
           </div>
-          <button class="refresh full" type="button" id="mCalcBtn">Laske käsin syötetyillä tiedoilla</button>
+          <button class="refresh full" type="submit" id="mCalcBtn">Laske käsin syötetyillä tiedoilla</button>
         </form>
       </section>
     </div>
@@ -747,7 +747,9 @@ if ('serviceWorker' in navigator) {
         <summary>Haku ja viikkotiedot</summary>
         <span class="feed-visible-count" id="feedVisibleCount"></span>
         <div class="feed-toolbar-controls">
+        <label for="feedSearchInput">Hae saaliita</label>
         <input class="feed-search" id="feedSearchInput" type="search" aria-label="Hae saaliita">
+        <label for="feedSpeciesFilter">Laji</label>
         <select class="feed-filter" id="feedSpeciesFilter" aria-label="Suodata kalalajin mukaan">
           <option value="">Kaikki lajit</option>
           <option>Ahven</option><option>Hauki</option><option>Kuha</option><option>Toutain</option>
@@ -761,7 +763,7 @@ if ('serviceWorker' in navigator) {
     </div>
     <div class="content-card feed-auth-card" id="feedAuthCard"></div>
     <div class="feed-list" id="feedList"></div>
-    <p class="feed-list-status" id="feedListStatus">Ladataan saaliita...</p>
+    <p class="feed-list-status" id="feedListStatus" role="status">Ladataan saaliita...</p>
     <button class="btn feed-load-more" id="feedLoadMoreBtn" type="button" hidden>Lataa lisää</button>
   </section>
 

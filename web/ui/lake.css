@@ -415,3 +415,9 @@ fishing-gauge strong {
   font: 800 clamp(2.4rem, 11vw, 3.75rem)/1 var(--ui-font);
   font-variant-numeric: tabular-nums;
 }
+.action-dialog form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}

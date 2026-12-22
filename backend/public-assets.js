@@ -128,6 +128,7 @@ const files = new Set([
   '/web/ice/ice-data.js',
   '/web/ice/ice.css',
   '/web/ui/lake.css',
+  '/web/ui/prompt.js',
   '/web/ui/fishing-gauge.js',
   '/web/ice/ice.js',
   '/web/ice/ice-score.js',

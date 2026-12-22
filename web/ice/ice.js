@@ -1,3 +1,4 @@
+import { promptAction } from '../ui/prompt.js';
 import { actions } from './actions.js';
 import { updateLanguage, showPanel, updateConnection } from './controls.js';
 import { syncGear } from './gear.js';
@@ -65,8 +66,8 @@ byId('ice-catch-form').addEventListener('submit', event => {
   if (ice.draftCatch.id) byId('ice-journal-title').focus();
 });
 
-byId('ice-delete-hole').addEventListener('click', () => {
-  if (!window.confirm(t(ice.draftHole.shore ? 'confirmShore' : 'confirmHole'))) return;
+byId('ice-delete-hole').addEventListener('click', async () => {
+  if (!await promptAction(t(ice.draftHole.shore ? 'confirmShore' : 'confirmHole'))) return;
   updateState(latest => ({ ...latest, holes: latest.holes.filter(hole => hole.id !== ice.draftHole.id) }));
   holeDialog.close();
   renderHoles();
@@ -75,8 +76,8 @@ byId('ice-delete-hole').addEventListener('click', () => {
   byId('ice-holes-title').focus();
 });
 
-byId('ice-delete-catch').addEventListener('click', () => {
-  if (!window.confirm(t('confirmCatch'))) return;
+byId('ice-delete-catch').addEventListener('click', async () => {
+  if (!await promptAction(t('confirmCatch'))) return;
   updateState(latest => ({ ...latest, catches: latest.catches.filter(item => item.id !== ice.draftCatch.id) }));
   catchDialog.close();
   renderCatches();

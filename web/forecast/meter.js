@@ -49,6 +49,10 @@ async function refresh(){
   const manualLabel = selection.currentLang === 'fi' ? 'Käsin' : 'Manual';
 
   document.getElementById("stripHost").innerHTML=`<div class="stat"><div class="label">${loadLabel}</div><div class="value">${momentLabel}</div><div class="sub">${subLabel}</div></div>`;
+  document.getElementById('updatedText').textContent = subLabel;
+  document.getElementById('stripHost').classList.add('skeleton');
+  document.getElementById('verdictText').textContent = '';
+  document.getElementById('refreshBtn').setAttribute('aria-busy', 'true');
   document.getElementById("manualForm").classList.remove("show");
   setGauge(null, loadLabel);
   try{
@@ -77,19 +81,26 @@ async function refresh(){
     if(requestId!==sharing.latestMeterRequest)return;
     setGauge(null, manualLabel);
     document.getElementById("verdictText").textContent=errorLabel;
+    document.getElementById('updatedText').textContent = errorLabel;
     showManualFallback();
     selection.lastInfo=computeScoreFromValues({delta:-1,wind:4,cloud:50,temp:14,isPrimeTime:false},species,loc);
     renderLures(species,selection.lastInfo);
     renderFishInfo(species);
   } finally {
-    if(requestId===sharing.latestMeterRequest){sharing.shareLoading=false;sharing.sharePanel?.update();}
+    if (requestId === sharing.latestMeterRequest) {
+      document.getElementById('refreshBtn').removeAttribute('aria-busy');
+      document.getElementById('stripHost').classList.remove('skeleton');
+      sharing.shareLoading = false;
+      sharing.sharePanel?.update();
+    }
   }
 }
 document.getElementById("refreshBtn").addEventListener("click",refresh);
 locSel.addEventListener("change",refresh);
 spSel.addEventListener("change",()=>{renderFishInfo(spSel.value);refresh()});
 document.getElementById("mCloud").addEventListener("input",e=>document.getElementById("mCloudVal").textContent=e.target.value);
-document.getElementById("mCalcBtn").addEventListener("click",()=>{
+document.getElementById('manualForm').addEventListener('submit', event => {
+  event.preventDefault();
   const species=spSel.value;
   const loc=resolveLocation(locSel.value);
   const vals={delta:parseFloat(document.getElementById("mPressureDelta").value)||0,wind:parseFloat(document.getElementById("mWind").value)||0,cloud:parseFloat(document.getElementById("mCloud").value)||0,temp:parseFloat(document.getElementById("mTemp").value)||0,isPrimeTime:document.getElementById("mPrime").checked};

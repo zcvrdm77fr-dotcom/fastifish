@@ -13,6 +13,14 @@ function feedSearchText(post){
     .filter(Boolean).join(' ').toLocaleLowerCase('fi-FI');
 }
 
+function addStatusAction(status, label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', action);
+  status.append(button);
+}
+
 function renderFeedPosts(){
   const listEl = document.getElementById('feedList');
   const statusEl = document.getElementById('feedListStatus');
@@ -35,9 +43,20 @@ function renderFeedPosts(){
     : '';
 
   if (statusEl && !session.feedLoading) {
+    statusEl.classList.toggle('empty-state', !visible.length);
     statusEl.textContent = session.feedPosts.length === 0
       ? 'Ei vielä saaliskuvia – ole ensimmäinen!'
       : (visible.length === 0 ? 'Näillä hakuehdoilla ei löytynyt saaliita.' : '');
+    if (!visible.length && session.feedPosts.length) {
+      addStatusAction(statusEl, 'Tyhjennä haku', () => {
+        searchEl.value = '';
+        speciesEl.value = '';
+        renderFeedPosts();
+        searchEl.focus();
+      });
+    } else if (!session.feedPosts.length) {
+      addStatusAction(statusEl, 'Kirjaa saalis', () => actions.showPage('feedi', false, true));
+    }
   }
 }
 
@@ -98,7 +117,11 @@ async function loadFeed(reset){
     if (moreBtn) moreBtn.hidden = !session.feedHasMore;
   } catch(e) {
     if (listEl && reset) listEl.innerHTML = '';
-    if (statusEl) statusEl.textContent = e.offline ? '' : 'Saaliiden lataus epäonnistui.';
+    if (statusEl) {
+      statusEl.classList.add('empty-state');
+      statusEl.textContent = e.offline ? 'Yhteys saalisvirtaan katkesi.' : 'Saaliiden lataus epäonnistui.';
+      addStatusAction(statusEl, 'Yritä uudelleen', () => loadFeed(reset));
+    }
     if (e.offline) actions.renderFeedAuth();
   } finally {
     session.feedLoading = false;

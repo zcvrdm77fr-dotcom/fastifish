@@ -1,14 +1,15 @@
+import { promptAction } from '../ui/prompt.js';
 import { actions } from '../actions.js';
 import { session, feedNow, feedAssetUrl, feedApi, removeFeedItem } from './session.js';
 
 async function deletePost(postId){
-  if (!confirm('Poistetaanko tämä saaliskuva pysyvästi?')) return;
+  if (!await promptAction('Poistetaanko tämä saaliskuva pysyvästi?')) return;
   try {
     await removeFeedItem('/api/posts/' + postId);
     session.feedPosts = session.feedPosts.filter(post => post.id !== postId);
     actions.renderFeedPosts();
   } catch(e) {
-    alert(e.message || 'Poisto epäonnistui.');
+    await promptAction(e.message || 'Poisto epäonnistui.', false);
   }
 }
 
@@ -65,7 +66,7 @@ function feedDeadline(timestamp) {
 
 async function changeFeedPin(post,button) {
   if (button.disabled || !post.canPin) return;
-  if (post.pinned && !confirm('Vapautetaanko kuva? Se poistuu alkuperäisen viikon määräajan päättyessä.')) return;
+  if (post.pinned && !await promptAction('Vapautetaanko kuva? Se poistuu alkuperäisen viikon määräajan päättyessä.')) return;
   button.disabled = true;
   try {
     await feedApi('/api/posts/'+post.id+'/pin', {
@@ -74,7 +75,7 @@ async function changeFeedPin(post,button) {
     });
     await actions.loadFeed(true);
   } catch (error) {
-    alert(error.message || 'Kuvan kiinnitystä ei voitu muuttaa.');
+    await promptAction(error.message || 'Kuvan kiinnitystä ei voitu muuttaa.', false);
   } finally {
     button.disabled = false;
   }

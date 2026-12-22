@@ -75,6 +75,7 @@ const STATIC_ASSETS = [
   '/pilkki.html',
   '/web/ice/ice.css',
   '/web/ui/lake.css',
+  '/web/ui/prompt.js',
   '/web/ui/fishing-gauge.js',
   '/placements.css',
   '/placements.js',

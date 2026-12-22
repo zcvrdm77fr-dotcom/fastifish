@@ -1,3 +1,4 @@
+import { promptAction } from '../ui/prompt.js';
 import { actions } from '../actions.js';
 import { session, feedApi, removeFeedItem } from './session.js';
 
@@ -63,14 +64,14 @@ async function toggleLike(postId, btn){
 }
 
 async function deleteComment(postId, commentId, item, countEl){
-  if (!confirm('Poistetaanko tämä kommentti?')) return;
+  if (!await promptAction('Poistetaanko tämä kommentti?')) return;
   try {
     await removeFeedItem('/api/posts/' + postId + '/comments/' + commentId);
     item.remove();
     if (countEl) countEl.textContent = String(Math.max(0, (parseInt(countEl.textContent, 10) || 1) - 1));
     actions.updateFeedPostCommentCount(postId, -1);
   } catch(e) {
-    alert(e.message || 'Poisto epäonnistui.');
+    await promptAction(e.message || 'Poisto epäonnistui.', false);
   }
 }
 

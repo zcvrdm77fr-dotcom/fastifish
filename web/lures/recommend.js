@@ -134,7 +134,7 @@ function showLureDetail(id){
 function renderDetailFishInfo(id=spSel.value){
   const f=selection.FISH_INFO[id]||selection.FISH_INFO.ahven;
   const trans=UI_TRANS[selection.currentLang];
-  document.getElementById("detailFishInfo").innerHTML=`<span class="tag">${f.mood}</span><h3 style="font-size:32px">${f.title}</h3><div class="columns"><div><p><strong>${trans.fish_where}</strong><br>${f.where}</p></div><div><p><strong>${trans.fish_when}</strong><br>${f.when}</p></div></div><div class="checklist"><div class="check"><div><b>${trans.fish_start}</b><br>${f.start}</div></div></div>`;
+  document.getElementById("detailFishInfo").innerHTML=`<span class="tag">${f.mood}</span><h3>${f.title}</h3><div class="columns"><div><p><strong>${trans.fish_where}</strong><br>${f.where}</p></div><div><p><strong>${trans.fish_when}</strong><br>${f.when}</p></div></div><div class="checklist"><div class="check"><div><b>${trans.fish_start}</b><br>${f.start}</div></div></div>`;
   document.getElementById("detailFishVisual").innerHTML=`<img src="${f.image}" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}">`;
 }
 document.getElementById("lureBackBtn")?.addEventListener("click",()=>actions.showPage("uistimet"));
@@ -142,12 +142,13 @@ document.addEventListener('error', event => {
   const img = event.target;
   const color = img?.dataset?.fishFallback;
   if (color && img.tagName === 'IMG' && Object.values(selection.FISH_INFO).some(f => f.color === color)) {
-    img.parentElement.innerHTML = fishSvg(color);
+    img.parentElement.innerHTML = fishSvg();
   }
 }, true);
 
-function fishSvg(color){
-  return `<svg viewBox="0 0 420 220" role="img" aria-label="Kala"><path d="M58 112C124 30 252 29 344 103c16-19 32-35 52-48v116c-20-13-36-29-52-48C250 194 126 194 58 112Z" fill="${color}"/><path d="M96 112c44-42 121-56 190-19" stroke="#ffffff" stroke-opacity=".45" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M176 73l44-45 12 61M178 148l54 46 6-70" fill="${color}" opacity=".78"/><circle cx="104" cy="104" r="8" fill="#1f2924"/><path d="M334 103c-11 8-11 13 0 20" stroke="#1f2924" stroke-opacity=".28" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
+function fishSvg(){
+  // Retain the photo frame and the name already rendered next to it when Wikimedia is unavailable.
+  return '<svg viewBox="0 0 240 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M75 61q45-37 80-5l20-12-5 15 5 15-20-10q-35 31-80-3Z M103 45q13-12 30-7l-4 5m-17 33 12 7 3-7M98 52q-6 7 0 15m10-6 13-4-7 9M65 42h17m73 39h28M139 87h9"/><circle cx="87" cy="58" r="1"/></svg>';
 }
 function renderFishInfo(id=spSel.value){
   const f=selection.FISH_INFO[id]||selection.FISH_INFO.ahven;
@@ -159,7 +160,7 @@ function renderFishInfo(id=spSel.value){
     ? 'Tarkista paikalliset rajoitukset, alamitat ja rauhoitukset ennen kalastusta.'
     : 'Check local regulations, minimum sizes and closed seasons before fishing.';
 
-  document.getElementById("fishInfo").innerHTML=`<span class="tag">${f.mood}</span><h3 style="font-size:32px">${f.title}</h3><div class="columns"><div><p><strong>${whereLabel}</strong><br>${f.where}</p></div><div><p><strong>${whenLabel}</strong><br>${f.when}</p></div></div><div class="checklist"><div class="check"><div><b>${startLabel}</b><br>${f.start}</div></div><div class="check"><div><b>${rememberLabel}</b><br>${rememberText}</div></div></div>`;
+  document.getElementById("fishInfo").innerHTML=`<span class="tag">${f.mood}</span><h3>${f.title}</h3><div class="columns"><div><p><strong>${whereLabel}</strong><br>${f.where}</p></div><div><p><strong>${whenLabel}</strong><br>${f.when}</p></div></div><div class="checklist"><div class="check"><div><b>${startLabel}</b><br>${f.start}</div></div><div class="check"><div><b>${rememberLabel}</b><br>${rememberText}</div></div></div>`;
   document.getElementById("fishVisual").innerHTML=`<img src="${f.image}" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}">`;
   renderSpeciesButtons();
   renderLureSpeciesButtons();

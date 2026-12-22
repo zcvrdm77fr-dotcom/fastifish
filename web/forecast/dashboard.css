@@ -102,3 +102,9 @@
   .grid article,.fish-body{padding:20px}
   .species-btn{padding-inline:12px}
 }
+:is(.lure-pick-visual,.fish-visual) svg{width:100%;height:100%;color:var(--accent)}
+.lure-pick-card{align-items:stretch;text-align:left;justify-content:flex-start;box-shadow:none}
+.lure-pick-body{display:flex;flex-direction:column;flex:1}
+.lure-pick-cta{margin-top:auto;padding-top:12px}
+.lure-pick-body h3,.fish-body h3{font-weight:650;letter-spacing:-.03em}
+.fish-body h3{font-size:var(--h2)}

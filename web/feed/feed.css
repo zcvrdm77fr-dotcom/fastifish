@@ -244,3 +244,9 @@
 
 #feedi .feed-user-bar { padding-bottom: 8px; margin-bottom: 8px; border: 0; gap: 6px; }
 #feedi .feed-composer-identity { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.feed-list-status.empty-state{display:grid;justify-items:center;gap:16px;background:var(--surface);max-width:none;border-radius:var(--md)}
+.feed-list-status:empty{display:none}
+.feed-toolbar-controls label{margin:0}
+#feedi .feed-toolbar-controls{padding-top:12px;gap:12px}
+#feedi :is(.feed-search,.feed-filter){border:1px solid var(--border-strong);color:var(--ink);background:var(--surface-sunken);border-radius:var(--sm);font-size:var(--body)}
+#feedi .feed-auth-card,#feedi .feed-post-card{box-shadow:none;background:var(--surface);border-radius:var(--lg)}

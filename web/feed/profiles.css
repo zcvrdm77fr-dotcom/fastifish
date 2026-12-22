@@ -4,8 +4,8 @@
 .ff-next-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ff-next-chip{padding:6px 10px;border-radius:999px;background:var(--mist,#d9e8e4);font-size:.9rem}
 .ff-next-profile-trigger{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
-.ff-next-modal-backdrop{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:18px}
-.ff-next-modal{width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:20px;background:var(--paper-bright,#fffdf7);color:var(--ink,#17342f);padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+.ff-next-modal-backdrop{width:min(720px,100% - 32px);max-width:720px;max-height:88dvh}
+.ff-next-modal h3{margin-block:20px 8px}
 .ff-next-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .ff-next-close{border:0;background:transparent;color:inherit;font-size:1.6rem;cursor:pointer}
 .ff-next-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
