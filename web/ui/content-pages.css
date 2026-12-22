@@ -87,6 +87,11 @@ footer a{line-height:2}
   .topbar-inner:not(:has(nav)) .brand{font-size:1rem}
 }
 @media(max-width:350px){
-  .topbar-inner:not(:has(nav)) .brand{flex-basis:calc(100% - 60px)}
+  .topbar-inner:not(:has(nav)) .brand{flex-basis:100%}
   .topbar-inner>a:not(.brand){order:2}
+}
+/* Keep the theme control in the article header, clear of in-article ad slots. */
+@media(max-width:1024px){
+  .topbar-inner:has(.theme-toggle-fab){position:relative;padding-inline-end:56px}
+  .topbar-inner .theme-toggle-fab{position:absolute;right:0;top:14px}
 }

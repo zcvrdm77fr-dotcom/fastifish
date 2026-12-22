@@ -111,3 +111,8 @@
 #uistimet>p{margin-bottom:20px}
 #lureSpeciesButtons:empty{min-height:60svh}
 #kalalajit .fish-card:has(#fishInfo:empty){min-height:60svh}
+#speciesButtons:empty{min-height:44px}
+#linksGrid:empty{min-height:260px}
+@media(max-width:639px){
+  #speciesButtons:empty{min-height:96px}
+}
