@@ -12,13 +12,16 @@
     "lint": "npm run lint:syntax && npm run lint:eslint",
     "test": "node --test tests/*.test.mjs",
     "test:coverage": "node --test --experimental-test-coverage tests/*.test.mjs",
-    "check": "npm run lint && npm test && npm run build",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
     "start": "node server.js",
     "lint:syntax": "node scripts/check-js.mjs",
     "lint:eslint": "eslint .",
     "test:api": "node --test tests/api.integration.test.mjs",
     "test:e2e": "playwright test",
-    "security:audit": "npm audit --omit=dev --audit-level=moderate"
+    "security:audit": "npm audit --omit=dev --audit-level=moderate",
+    "typecheck": "tsc -p tsconfig.json",
+    "format": "prettier --write *.config.js tsconfig.json package.json backend/public-assets.js backend/session-token.js score-calibration.js",
+    "format:check": "prettier --check *.config.js tsconfig.json package.json backend/public-assets.js backend/session-token.js score-calibration.js"
   },
   "dependencies": {
     "@tensorflow/tfjs": "^4.22.0",
@@ -41,6 +44,14 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
-    "eslint": "^10.9.1"
+    "@types/node": "22.20.8",
+    "eslint": "^10.9.1",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "trailingComma": "none",
+    "printWidth": 105
   }
 }

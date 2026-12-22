@@ -92,6 +92,7 @@ const files = new Set([
   '/weather-share.js'
 ]);
 
+/** @param {string} pathname */
 export function isPublicAsset(pathname) {
   return files.has(pathname) || /^\/inland-depth\/tiles\/\d{2}_\d{2}\.json$/.test(pathname);
 }
