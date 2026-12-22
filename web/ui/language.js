@@ -10,40 +10,21 @@ import { locSel, spSel, DYNAMIC_LOCATIONS } from '../places/select.js';
 import { country, getSpeciesForCountry } from '../places/species.js';
 import { storage } from '../shared/storage.js';
 import { selection } from '../state.js';
-import { updateMobileNavLabels, renderDeviceSelector } from './devices.js';
+import { renderDeviceSelector } from './devices.js';
 import { renderConsentBanner, openGooglePrivacyChoices } from './privacy.js';
 
-function translateNavigation(lang, trans) {
+function translateNavigation(lang) {
   document.querySelectorAll('[data-en]').forEach(node => {
     node.dataset.fi ??= node.textContent;
     node.textContent = node.dataset[lang];
   });
-  const tabMap = {
-    "kelimittari": trans.tab_kelimittari,
-    "uistimet": trans.tab_uistimet,
-    "kalalajit": trans.tab_kalalajit,
-    "varusteet": trans.tab_varusteet,
-    "merikartta": trans.tab_merikartta,
-    "oppaat": trans.tab_oppaat,
-    "linkit": trans.tab_linkit
-  };
-  document.querySelectorAll(".tab-btn").forEach(btn => {
-    const pageId = btn.dataset.page;
-    if (tabMap[pageId]) btn.textContent = tabMap[pageId];
-  });
-
-  const iceModeLabel = document.querySelector('#iceModeLink span');
-  if (iceModeLabel) iceModeLabel.textContent = lang === 'en' ? 'Ice Fishing' : 'Pilkkitila';
-
-  // Hero translation
-  const heroEyebrow = document.querySelector(".hero .eyebrow");
-  if (heroEyebrow) heroEyebrow.textContent = trans.hero_eyebrow;
-  const heroLead = document.querySelector(".hero .lead");
-  if (heroLead) heroLead.textContent = trans.hero_lead;
-  const heroBtnCheck = document.querySelector(".hero .btn[data-go='kelimittari']");
-  if (heroBtnCheck) heroBtnCheck.textContent = trans.hero_btn_check;
-  const heroBtnLure = document.querySelector(".hero .btn[data-go='uistimet']");
-  if (heroBtnLure) heroBtnLure.textContent = trans.hero_btn_lure;
+  const isFi = lang === 'fi';
+  const theme = document.getElementById('themeToggleBtn');
+  theme.title = isFi ? 'Vaihda tumma/vaalea tila' : 'Switch dark/light mode';
+  theme.setAttribute('aria-label', theme.title);
+  document.getElementById('navTabs').setAttribute('aria-label', isFi ? 'Sivut' : 'Pages');
+  document.getElementById('alku').setAttribute('aria-label', isFi ? 'Etusivu' : 'Home');
+  document.querySelector('.outing img').alt = isFi ? 'Kalastaja järvellä' : 'An angler on a lake';
 }
 
 function translateControls(trans) {
@@ -141,7 +122,7 @@ function translateManual(trans) {
 }
 
 function translatePage(lang, trans) {
-  translateNavigation(lang, trans);
+  translateNavigation(lang);
   translateControls(trans);
   translateTitles(trans);
   translateLures(trans);
@@ -196,7 +177,6 @@ function translateFooter(lang, trans) {
     if (btnSwitch) {
       btnSwitch.addEventListener("click", (e) => {
         e.preventDefault();
-        storage.removeItem('device_view');
         renderDeviceSelector();
       });
     }
@@ -234,7 +214,6 @@ function setLanguage(lang, saveToLocalStorage = true) {
 
   translatePage(lang, trans);
   translateFooter(lang, trans);
-  updateMobileNavLabels();
 
   // Update dynamic location labels if they are "Oma sijaintisi" or "Your Location"
   Object.keys(DYNAMIC_LOCATIONS).forEach(key => {
@@ -249,6 +228,7 @@ function setLanguage(lang, saveToLocalStorage = true) {
   // Update language selector buttons active state
   document.querySelectorAll(".lang-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.lang === lang);
+    btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
   });
 
   // Redraw lists

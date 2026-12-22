@@ -112,3 +112,46 @@ test('automatic navigation follows a resize without losing the current route', a
   await expect(page.locator('#navTabs')).toBeVisible();
   await expect(page.locator('#mobileBottomNav')).toHaveCount(0);
 });
+
+test('both menus translate on language changes and close when the layout changes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const phone = page.locator('.ff-mobile-more-trigger');
+  const dialog = page.locator('#ffMobileMoreBackdrop');
+  await phone.click();
+  await expect(dialog.getByRole('link', { name: 'Pilkkitila' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-lang="en"]').click();
+  await phone.click();
+  await expect(dialog.getByRole('link', { name: 'Ice fishing' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 1152, height: 800 });
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/ff-menu-open/);
+  const desktop = page.locator('.ff-more-btn');
+  await desktop.click();
+  await expect(page.locator('.ff-more-menu a[href="/kisa/"]')).toHaveText('Fishing contest');
+  await page.locator('.ff-more-menu button').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(desktop).toHaveAttribute('aria-expanded', 'false');
+  await page.locator('[data-lang="fi"]').click();
+  await desktop.click();
+  await expect(page.locator('.ff-more-menu a[href="/kisa/"]')).toHaveText('Kalakisa');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(phone).toHaveText('Lisää');
+  await expect(desktop).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('dismissing layout settings keeps the saved device choice', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 800 });
+  await page.goto('/');
+  await page.locator('#switchDeviceViewBtn').click();
+  await page.locator('#deviceChoosePhone').click();
+  await expect(page.locator('#mobileBottomNav')).toBeVisible();
+  await page.locator('#switchDeviceViewBtn').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#switchDeviceViewBtn').click();
+  await page.getByRole('button', { name: 'Peruuta', exact: true }).click();
+  await page.reload();
+  await expect(page.locator('#mobileBottomNav')).toBeVisible();
+});

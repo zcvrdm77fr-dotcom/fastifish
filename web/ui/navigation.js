@@ -1,196 +1,133 @@
-const PRIMARY_PAGES = ['alku', 'kelimittari', 'merikartta', 'feedi'];
-const SECONDARY_GROUPS = [
-  { titleFi: 'Vieheet & kalat', titleEn: 'Lures & fish', pages: ['uistimet', 'kalalajit'], links: ['/viehelabra.html'] },
-  { titleFi: 'Muu tietopankki', titleEn: 'More resources', pages: ['oppaat', 'varusteet', 'linkit'], links: ['/pilkki.html', '/kisa/'] }
-];
-const PAGE_LABELS = {
-  fi: { alku:'Koti', kelimittari:'Keli', merikartta:'Kartta', feedi:'Saaliit', oppaat:'Oppaat', uistimet:'Uistimet', kalalajit:'Kalalajit', varusteet:'Varusteet', linkit:'Linkit', more:'Lisää' },
-  en: { alku:'Home', kelimittari:'Weather', merikartta:'Map', feedi:'Catches', oppaat:'Guides', uistimet:'Lures', kalalajit:'Species', varusteet:'Gear', linkit:'Links', more:'More' }
-};
+const desktop = document.getElementById('navTabs');
+const group = desktop.querySelector('.ff-more-wrap');
+const trigger = group.querySelector('.ff-more-btn');
+const menu = document.getElementById('morePages');
 
-function currentLang() {
-  return document.querySelector('.lang-btn.active')?.dataset.lang === 'en' ? 'en' : 'fi';
+function setExpanded(open) {
+  menu.hidden = !open;
+  trigger.setAttribute('aria-expanded', String(open));
 }
 
-function relabelPrimaryButtons(nav) {
-  const labels = PAGE_LABELS[currentLang()];
-  nav.querySelectorAll('.tab-btn[data-page]').forEach(btn => {
-    if (labels[btn.dataset.page]) btn.textContent = labels[btn.dataset.page];
+function bindDesktop() {
+  trigger.addEventListener('click', () => setExpanded(menu.hidden));
+  document.addEventListener('click', (event) => {
+    if (!group.contains(event.target)) setExpanded(false);
   });
-  const moreBtn = nav.querySelector('.ff-more-btn');
-  if (moreBtn) moreBtn.textContent = labels.more;
-  nav.querySelectorAll('.ff-more-title').forEach((title, index) => {
-    const group = SECONDARY_GROUPS[index];
-    if (group) title.textContent = currentLang() === 'en' ? group.titleEn : group.titleFi;
+  group.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !group.contains(event.relatedTarget)) setExpanded(false);
   });
-}
-
-function updateMoreActive(nav) {
-  const more = nav.querySelector('.ff-more-btn');
-  if (!more) return;
-  const secondaryActive = SECONDARY_GROUPS
-    .flatMap(group => group.pages)
-    .some(page => nav.querySelector(`.tab-btn[data-page="${page}"]`)?.classList.contains('active'));
-  more.classList.toggle('active', secondaryActive);
-}
-
-function simplifyDesktopNav() {
-  const nav = document.getElementById('navTabs');
-  if (!nav || nav.dataset.ffSimplified === '1') return;
-  const moreWrap = nav.querySelector('.ff-more-wrap');
-  const moreBtn = moreWrap?.querySelector('.ff-more-btn');
-  const menu = moreWrap?.querySelector('.ff-more-menu');
-  if (!moreBtn || !menu) return;
-  nav.dataset.ffSimplified = '1';
-
-  relabelPrimaryButtons(nav);
-  updateMoreActive(nav);
-  moreBtn.addEventListener('click', event => {
-    event.stopPropagation();
-    menu.hidden = !menu.hidden;
-    moreBtn.setAttribute('aria-expanded', String(!menu.hidden));
-  });
-  menu.addEventListener('click', event => event.stopPropagation());
-  menu.querySelectorAll('.tab-btn[data-page]').forEach(btn => btn.addEventListener('click', () => {
-    menu.hidden = true;
-    moreBtn.setAttribute('aria-expanded', 'false');
-    setTimeout(() => updateMoreActive(nav), 0);
-  }));
-  document.addEventListener('click', () => {
-    menu.hidden = true;
-    moreBtn.setAttribute('aria-expanded', 'false');
-  });
-  document.addEventListener('keydown', event => {
+  group.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !menu.hidden) {
-      moreBtn.focus();
-      menu.hidden = true;
-      moreBtn.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+      setExpanded(false);
     }
   });
-
-  const activeObserver = new MutationObserver(() => updateMoreActive(nav));
-  nav.querySelectorAll('.tab-btn[data-page]').forEach(btn => activeObserver.observe(btn, { attributes:true, attributeFilter:['class'] }));
+  menu.addEventListener('click', (event) => {
+    if (!event.target.closest('.ff-more-item')) return;
+    if (menu.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+    setExpanded(false);
+  });
 }
 
-function secondaryButton(page) {
-  return document.querySelector(`#navTabs .tab-btn[data-page="${page}"]`);
-}
-
-function mobileMoreSheet() {
-  let backdrop = document.getElementById('ffMobileMoreBackdrop');
-  if (backdrop) return backdrop;
-
-  backdrop = document.createElement('dialog');
-  backdrop.id = 'ffMobileMoreBackdrop';
-  backdrop.className = 'ff-mobile-more-backdrop';
-  backdrop.setAttribute('aria-labelledby', 'menuHeading');
-  backdrop.innerHTML = '<div class="ff-mobile-more-sheet" ><div class="ff-mobile-more-head"><strong id="menuHeading">Lisää</strong><button type="button" class="ff-mobile-more-close" aria-label="Sulje">×</button></div><div class="ff-mobile-more-content"></div></div>';
-  document.body.appendChild(backdrop);
-
-  const content = backdrop.querySelector('.ff-mobile-more-content');
-  SECONDARY_GROUPS.forEach(group => {
-    const section = document.createElement('section');
-    section.className = 'ff-mobile-more-group';
-    section.innerHTML = `<div class="ff-mobile-more-title"></div><div class="ff-mobile-more-grid"></div>`;
-    const grid = section.querySelector('.ff-mobile-more-grid');
-    group.pages.forEach(page => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'ff-mobile-more-link';
-      button.dataset.page = page;
-      button.addEventListener('click', () => {
-        backdrop.close();
-        document.body.classList.remove('ff-menu-open');
-        secondaryButton(page)?.click();
-      });
-      grid.appendChild(button);
+// Keep the same groups, order, destinations and translated captions in both menus.
+function copyMenu(content, dialog) {
+  let grid;
+  for (const item of menu.children) {
+    if (item.classList.contains('ff-more-title')) {
+      const section = document.createElement('section');
+      section.className = 'ff-mobile-more-group';
+      section.innerHTML =
+        '<div class="ff-mobile-more-title"></div><div class="ff-mobile-more-grid"></div>';
+      section.firstElementChild.textContent = item.textContent;
+      grid = section.lastElementChild;
+      content.append(section);
+      continue;
+    }
+    const link = item.cloneNode(true);
+    link.className = 'ff-mobile-more-link';
+    link.addEventListener('click', () => {
+      dialog.close();
+      if (item.matches('button')) item.click();
     });
-    for (const href of group.links) {
-      const source = document.querySelector(`#navTabs a[href="${href}"]`);
-      if (source) {
-        const link = source.cloneNode(true);
-        link.className = 'ff-mobile-more-link';
-        grid.appendChild(link);
-      }
-    }
-    content.appendChild(section);
-  });
+    grid.append(link);
+  }
+}
 
-  const close = () => backdrop.close();
-  backdrop.addEventListener('close', () => {
+function openSheet(button) {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'ffMobileMoreBackdrop';
+  dialog.className = 'ff-mobile-more-backdrop';
+  dialog.setAttribute('aria-labelledby', 'menuHeading');
+  dialog.innerHTML = `
+    <div class="ff-mobile-more-sheet">
+      <div class="ff-mobile-more-head">
+        <strong id="menuHeading"></strong>
+        <button type="button" class="ff-mobile-more-close">×</button>
+      </div>
+      <div class="ff-mobile-more-content"></div>
+    </div>`;
+  dialog.querySelector('#menuHeading').textContent = trigger.textContent;
+  const close = dialog.querySelector('button');
+  close.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Close' : 'Sulje');
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    dialog.remove();
     document.body.classList.remove('ff-menu-open');
-    document.querySelector('.ff-mobile-more-trigger')?.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-expanded', 'false');
   });
-  backdrop.querySelector('.ff-mobile-more-close').addEventListener('click', close);
-  backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
-  return backdrop;
+  copyMenu(dialog.querySelector('.ff-mobile-more-content'), dialog);
+  document.body.append(dialog);
+  dialog.showModal();
+  button.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('ff-menu-open');
 }
 
-function relabelMobileMore() {
-  const backdrop = document.getElementById('ffMobileMoreBackdrop');
-  if (!backdrop) return;
-  const lang = currentLang();
-  const labels = PAGE_LABELS[lang];
-  backdrop.querySelector('.ff-mobile-more-head strong').textContent = labels.more;
-  backdrop.querySelectorAll('.ff-mobile-more-group').forEach((section, index) => {
-    const group = SECONDARY_GROUPS[index];
-    section.querySelector('.ff-mobile-more-title').textContent = lang === 'en' ? group.titleEn : group.titleFi;
-  });
-  backdrop.querySelectorAll('.ff-mobile-more-link[data-page]').forEach(btn => {
-    btn.textContent = labels[btn.dataset.page] || btn.dataset.page;
-  });
-}
-
-function simplifyMobileNav() {
-  const nav = document.getElementById('mobileBottomNav');
-  if (!nav || nav.dataset.ffSimplified === '1') return;
-  nav.dataset.ffSimplified = '1';
-
-  PRIMARY_PAGES.forEach(page => nav.appendChild(nav.querySelector(`[data-page="${page}"]`)));
+function addMenuButton(nav) {
   const more = document.createElement('button');
   more.type = 'button';
   more.setAttribute('aria-haspopup', 'dialog');
   more.setAttribute('aria-expanded', 'false');
   more.className = 'mobile-nav-item ff-mobile-more-trigger';
-  more.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1" fill="currentColor"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle><circle cx="19" cy="12" r="1" fill="currentColor"></circle></svg><span class="m-nav-label">Lisää</span>';
-  more.addEventListener('click', () => {
-    const sheet = mobileMoreSheet();
-    relabelMobileMore();
-    sheet.showModal();
-    more.setAttribute('aria-expanded', 'true');
-    document.body.classList.add('ff-menu-open');
-  });
-  nav.appendChild(more);
-
-  const labels = PAGE_LABELS[currentLang()];
-  nav.querySelectorAll('.mobile-nav-item[data-page]').forEach(btn => {
-    const label = btn.querySelector('.m-nav-label');
-    if (label && labels[btn.dataset.page]) label.textContent = labels[btn.dataset.page];
-  });
-  more.querySelector('.m-nav-label').textContent = labels.more;
+  more.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+    </svg>
+    <span class="m-nav-label"></span>`;
+  more.addEventListener('click', () => openSheet(more));
+  nav.append(more);
 }
 
-function refreshLanguageDependentUi() {
-  const nav = document.getElementById('navTabs');
-  if (nav) relabelPrimaryButtons(nav);
-  simplifyMobileNav();
-  relabelMobileMore();
-  const labels = PAGE_LABELS[currentLang()];
-  document.querySelectorAll('.mobile-nav-item').forEach(button => {
-    button.querySelector('span').textContent = labels[button.dataset.page] || labels.more;
-  });
+function markSection() {
+  const active = Boolean(menu.querySelector('[aria-current="page"]'));
+  trigger.classList.toggle('active', active);
+  document.querySelector('.ff-mobile-more-trigger')?.classList.toggle('active', active);
 }
 
-function init() {
-  simplifyDesktopNav();
-  simplifyMobileNav();
-
-  document.querySelectorAll('.lang-btn').forEach(btn => {
-    btn.addEventListener('click', () => setTimeout(refreshLanguageDependentUi, 0));
-  });
-
-  const bodyObserver = new MutationObserver(() => simplifyMobileNav());
-  bodyObserver.observe(document.body, { childList:true, subtree:false });
+function syncNavigation() {
+  setExpanded(false);
+  document.querySelector('#ffMobileMoreBackdrop[open]')?.close();
+  const nav = document.getElementById('mobileBottomNav');
+  if (nav) {
+    nav.setAttribute(
+      'aria-label',
+      document.documentElement.lang === 'en' ? 'Main navigation' : 'Päävalikko'
+    );
+    if (!nav.querySelector('.ff-mobile-more-trigger')) addMenuButton(nav);
+    for (const button of nav.querySelectorAll('button')) {
+      const source = button.dataset.page
+        ? desktop.querySelector(`[data-page="${button.dataset.page}"]`)
+        : trigger;
+      button.querySelector('.m-nav-label').textContent = source.textContent;
+    }
+  }
+  markSection();
 }
 
-init();
+bindDesktop();
+syncNavigation();
+document.addEventListener('ff-language', syncNavigation);
+document.addEventListener('ff-device-view', syncNavigation);
+document.addEventListener('ff-view', markSection);

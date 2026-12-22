@@ -32,11 +32,13 @@
 .ff-mobile-more-close{font-size:1.6rem}
 .ff-mobile-more-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ff-mobile-more-title{padding:16px 0 8px}
+.ff-mobile-more-grid>:last-child:nth-child(odd){grid-column:1/-1}
+.ff-mobile-more-grid [aria-current=page]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .ff-mobile-more-link{min-height:52px;color:var(--ink);background:var(--surface-elevated);border:1px solid var(--line);text-decoration:none}
 .device-modal,.device-options,.device-card-btn{display:grid;gap:12px}
 .device-header h2{margin-bottom:12px}
 .device-card-btn{text-align:left;gap:4px}
-.device-card-head{display:flex;justify-content:space-between;gap:12px}
+.device-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
 .device-desc-text,.device-card-desc{font-size:var(--caption);color:var(--text-muted);font-weight:400}
 .device-card-tag{color:var(--accent)}
 footer{margin-top:var(--section);padding-block:var(--section);background:var(--surface-sunken);border-top:1px solid var(--border-subtle);font-size:var(--caption);color:var(--text-muted)}

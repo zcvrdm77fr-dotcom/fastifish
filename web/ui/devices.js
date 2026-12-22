@@ -1,16 +1,6 @@
 import { actions } from '../actions.js';
-import { UI_TRANS } from '../data/labels.js';
 import { storage } from '../shared/storage.js';
 import { selection } from '../state.js';
-
-function updateMobileNavLabels() {
-  const translations = UI_TRANS[selection.currentLang];
-  document.querySelectorAll('.mobile-nav-item').forEach(button => {
-    const label = button.querySelector('.m-nav-label');
-    const text = button.dataset.page === 'kelimittari' ? 'Keli' : translations['tab_' + button.dataset.page];
-    if (label && text) label.textContent = text;
-  });
-}
 
 function applyDeviceView() {
   const choice = storage.getItem('device_view') || (window.innerWidth < 820 ? 'phone' : 'desktop');
@@ -42,7 +32,6 @@ function applyDeviceView() {
         </button>
       `;
       document.body.appendChild(bottomNav);
-      updateMobileNavLabels();
       const page = document.querySelector('.page.active')?.id;
       for (const button of bottomNav.querySelectorAll('button')) {
         const active = button.dataset.page === page;
@@ -63,74 +52,58 @@ function applyDeviceView() {
     const bottomNav = document.getElementById("mobileBottomNav");
     if (bottomNav) bottomNav.remove();
   }
+  document.dispatchEvent(new Event('ff-device-view'));
+}
+
+function deviceOptions(isFi) {
+  const title = isFi ? 'Valitse näkymä' : 'Choose a layout';
+  const hint = isFi
+    ? 'Valinta tallentuu tähän selaimeen. Voit vaihtaa näkymää sivun alalaidasta.'
+    : 'This browser will remember your choice. You can change it in the footer.';
+  return `
+    <div class="device-modal">
+      <div class="device-header">
+        <h2 id="deviceChoiceTitle">${title}</h2>
+        <p class="device-desc-text">${hint}</p>
+      </div>
+      <div class="device-options">
+        <button type="button" class="device-card-btn" id="deviceChoosePhone">
+          <span class="device-card-head">
+            <span>${isFi ? 'Puhelin' : 'Phone'}</span>
+            <span class="device-card-tag">${isFi ? 'Alavalikko' : 'Bottom menu'}</span>
+          </span>
+          <span class="device-card-desc">${isFi ? 'Suuret painikkeet peukalon ulottuvilla.' : 'Large buttons within thumb reach.'}</span>
+        </button>
+        <button type="button" class="device-card-btn" id="deviceChooseDesktop">
+          <span class="device-card-head">
+            <span>${isFi ? 'Tietokone' : 'Computer'}</span>
+            <span class="device-card-tag">${isFi ? 'Ylävalikko' : 'Top menu'}</span>
+          </span>
+          <span class="device-card-desc">${isFi ? 'Sivut ja asetukset samassa yläpalkissa.' : 'Pages and settings in the same header.'}</span>
+        </button>
+      </div>
+      <button type="button" id="cancelDeviceChoice">${isFi ? 'Peruuta' : 'Cancel'}</button>
+    </div>
+  `;
 }
 
 function renderDeviceSelector() {
-  let overlay = document.getElementById("deviceSelectorOverlay");
-  if (!overlay) {
-    overlay = document.createElement("dialog");
-    overlay.id = "deviceSelectorOverlay";
-    overlay.className = "device-overlay";
-    document.body.appendChild(overlay);
+  const overlay = document.createElement('dialog');
+  overlay.id = 'deviceSelectorOverlay';
+  overlay.className = 'device-overlay';
+  overlay.setAttribute('aria-labelledby', 'deviceChoiceTitle');
+  overlay.innerHTML = deviceOptions(selection.currentLang === 'fi');
+  document.body.append(overlay);
+  overlay.addEventListener('close', () => overlay.remove(), { once: true });
+  overlay.querySelector('#cancelDeviceChoice').addEventListener('click', () => overlay.close());
+  for (const [id, mode] of [['deviceChoosePhone', 'phone'], ['deviceChooseDesktop', 'desktop']]) {
+    overlay.querySelector('#' + id).addEventListener('click', () => {
+      storage.setItem('device_view', mode);
+      overlay.close();
+      applyDeviceView();
+    });
   }
-
-  const isFi = selection.currentLang === 'fi';
-  const title = isFi ? "Valitse näkymä" : "Select View";
-  const subtitle = isFi ? "Oletko puhelimella vai tietokoneella?" : "Are you on phone or computer?";
-  const desc = isFi
-    ? "Optimoi näkymä laitteellesi parhaan käyttökokemuksen takaamiseksi. Voit muuttaa valintaa myöhemmin sivun alalaidasta."
-    : "Optimize the view for your device to ensure the best experience. You can switch this choice anytime in the footer.";
-
-  const phoneTitle = isFi ? "Puhelin" : "Phone";
-  const phoneTag = isFi ? "Suositellaan mobiiliin" : "Recommended";
-  const phoneDesc = isFi
-    ? "Helposti peukalolla saavutettava alanavigaatio, kompaktit sääpaneelit ja isommat kosketusalueet ilman turhaa vieritystä."
-    : "Thumb-friendly bottom navigation, compact weather panels, and larger touch targets for easy scrolling.";
-
-  const desktopTitle = isFi ? "Tietokone" : "Computer";
-  const desktopTag = isFi ? "Ylävalikko" : "Top menu";
-  const desktopDesc = isFi
-    ? "Valikko näkyy sivun yläreunassa."
-    : "Original desktop layout with spacious padding, wide columns, and classic top navigation.";
-
-  overlay.innerHTML = `
-    <div class="device-modal">
-      <div class="device-header">
-        <h2>${title}</h2>
-        <p class="device-subtitle">${subtitle}</p>
-        <p class="device-desc-text">${desc}</p>
-      </div>
-      <div class="device-options">
-        <button class="device-card-btn" id="deviceChoosePhone">
-          <div class="device-card-head">
-            <span class="device-card-title">${phoneTitle}</span>
-            <span class="device-card-tag recommend">${phoneTag}</span>
-          </div>
-          <p class="device-card-desc">${phoneDesc}</p>
-        </button>
-        <button class="device-card-btn" id="deviceChooseDesktop">
-          <div class="device-card-head">
-            <span class="device-card-title">${desktopTitle}</span>
-            <span class="device-card-tag">${desktopTag}</span>
-          </div>
-          <p class="device-card-desc">${desktopDesc}</p>
-        </button>
-      </div>
-    </div>
-  `;
-
   overlay.showModal();
-  document.getElementById("deviceChoosePhone").addEventListener("click", () => {
-    storage.setItem('device_view', 'phone');
-    applyDeviceView();
-    overlay.remove();
-  });
-
-  document.getElementById("deviceChooseDesktop").addEventListener("click", () => {
-    storage.setItem('device_view', 'desktop');
-    applyDeviceView();
-    overlay.remove();
-  });
 }
 
-export { updateMobileNavLabels, applyDeviceView, renderDeviceSelector };
+export { applyDeviceView, renderDeviceSelector };

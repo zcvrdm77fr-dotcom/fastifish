@@ -182,23 +182,23 @@
         <path d="M4 10Q11 3 19 6l9 3M5 16q6-6 14-4l4 1M5 23q4-4 9-5v5a4 4 0 0 0 8 0v-3l-2 2"/>
       </svg>FastFishing</a></h1>
     <nav class="tabs" aria-label="Sivut" id="navTabs">
-      <button class="tab-btn active" data-page="alku">Koti</button>
-      <button class="tab-btn" data-page="kelimittari">Keli</button>
-      <button class="tab-btn" data-page="merikartta">Kartta</button>
-      <button class="tab-btn" data-page="feedi">Saaliit</button>
+      <button class="tab-btn active" data-page="alku" data-en="Home">Koti</button>
+      <button class="tab-btn" data-page="kelimittari" data-en="Weather">Keli</button>
+      <button class="tab-btn" data-page="merikartta" data-en="Map">Kartta</button>
+      <button class="tab-btn" data-page="feedi" data-en="Catches">Saaliit</button>
       <div class="ff-more-wrap">
-        <button type="button" class="tab-btn ff-more-btn" aria-haspopup="true" aria-expanded="false">Lisää</button>
-        <div class="ff-more-menu" hidden>
-          <div class="ff-more-title">Vieheet & kalat</div>
-          <button class="tab-btn ff-more-item" data-page="uistimet">Uistimet</button>
-          <button class="tab-btn ff-more-item" data-page="kalalajit">Kalalajit</button>
-          <a class="ff-more-item" href="/viehelabra.html">Viehelabra 3D</a>
-          <div class="ff-more-title">Muu tietopankki</div>
-          <button class="tab-btn ff-more-item" data-page="oppaat">Oppaat</button>
-          <a class="ff-more-item" href="/pilkki.html">Pilkkitila</a>
-          <a class="ff-more-item" href="/kisa/">Kalakisa</a>
-          <button class="tab-btn ff-more-item" data-page="varusteet">Varusteet</button>
-          <button class="tab-btn ff-more-item" data-page="linkit">Linkit</button>
+        <button type="button" class="tab-btn ff-more-btn" aria-controls="morePages" aria-expanded="false" data-en="More">Lisää</button>
+        <div id="morePages" class="ff-more-menu" hidden>
+          <div class="ff-more-title" data-en="Lures &amp; fish">Vieheet & kalat</div>
+          <button class="tab-btn ff-more-item" data-page="uistimet" data-en="Lures">Uistimet</button>
+          <button class="tab-btn ff-more-item" data-page="kalalajit" data-en="Species">Kalalajit</button>
+          <a class="ff-more-item" href="/viehelabra.html" data-en="3D lure lab">Viehelabra 3D</a>
+          <div class="ff-more-title" data-en="More resources">Muu tietopankki</div>
+          <button class="tab-btn ff-more-item" data-page="oppaat" data-en="Guides">Oppaat</button>
+          <a class="ff-more-item" href="/pilkki.html" data-en="Ice fishing">Pilkkitila</a>
+          <a class="ff-more-item" href="/kisa/" data-en="Fishing contest">Kalakisa</a>
+          <button class="tab-btn ff-more-item" data-page="varusteet" data-en="Gear">Varusteet</button>
+          <button class="tab-btn ff-more-item" data-page="linkit" data-en="Links">Linkit</button>
         </div>
       </div>
     </nav>
