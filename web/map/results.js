@@ -10,6 +10,7 @@ function togglePotentialResultsPanel(show){
   const toggle=document.getElementById('potentialResultsToggle');
   if (panel) panel.hidden=!show;
   if (toggle) toggle.textContent=selection.currentLang==='fi'?(show?'Piilota lista':'Top-lista'):(show?'Hide list':'Top list');
+  if (show) renderPotentialResults(spotsState.visibleSpots);
 }
 
 function focusPotentialSpot(id){
@@ -24,7 +25,7 @@ function renderPotentialResults(spots){
   const list=document.getElementById('potentialResultsList');
   const sub=document.getElementById('potentialResultsSub');
   const panel=document.getElementById('potentialResultsPanel');
-  if (!list || !panel) return;
+  if (!list || !panel || panel.hidden) return;
   const fi=selection.currentLang==='fi';
   const ranked=spots.slice().sort((a,b)=>potentialRankScore(b)-potentialRankScore(a)).slice(0,10);
   if (sub) sub.textContent=fi

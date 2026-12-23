@@ -1,8 +1,8 @@
-import { degToCompass, fetchWeather, nearestHourIndex } from '../forecast/score.js';
-import { layers, updateOfficialLayers } from './fairways.js';
+import { degToCompass, nearestHourIndex } from '../forecast/score.js';
+import { layers, updateOfficialLayers, cancelOfficialLayers } from './fairways.js';
 import { chart } from './instance.js';
 import { seaRoutePlacing, onSeaChartMapClick } from './routes.js';
-import { schedulePotentialSpotUpdate, togglePotentialSpots } from './spots.js';
+import { cancelView, schedulePotentialSpotUpdate, togglePotentialSpots } from './spots.js';
 import { spotsState } from './state.js';
 
 function polishMapInstance() {
@@ -35,7 +35,11 @@ function polishMapInstance() {
     container.addEventListener('mouseleave', disableWheel);
 
     if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => seaChartMap.invalidateSize({ pan: false }));
+      const observer = new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width && entry.contentRect.height && mapVisible()) {
+          seaChartMap.invalidateSize({ pan: false, debounceMoveend: true });
+        }
+      });
       observer.observe(wrap);
     }
   }
@@ -49,18 +53,21 @@ function renderSeaChart(){
     return;
   }
   if (chart.seaChartMap) {
-    setTimeout(()=>chart.seaChartMap.invalidateSize(),50);
+    chart.seaChartMap.invalidateSize({ pan: false });
+    scheduleMapUpdates();
     return;
   }
 
   chart.seaChartMap=L.map(mapEl,{
+    preferCanvas:true, fadeAnimation:false,
     scrollWheelZoom:false, zoomControl:false, dragging:false,
     touchZoom:false, doubleClickZoom:false, boxZoom:false, keyboard:false
   }).setView([64.2,26.0],6);
   // Avaimeton OpenStreetMap-karttapohja. CARTO-rasterilaatat vaativat nykyisin API-avaimen
   // ja näyttävät ilman sitä kartan päällä "API key required" -vesileiman.
+  const tiles = { maxZoom:18, updateWhenIdle:true, updateWhenZooming:false, keepBuffer:1 };
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-    maxZoom:18,
+    ...tiles,
     attribution:'&copy; OpenStreetMap-tekijät',
     className:'sea-chart-basemap'
   }).addTo(chart.seaChartMap);
@@ -72,18 +79,25 @@ function renderSeaChart(){
   // mikä teki kartasta sekavan kahden päällekkäisen merkkijoukon kanssa - käyttäjä saa
   // päälle halutessaan.
   chart.seaChartSeamarkLayer=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{
-    maxZoom:18,
+    ...tiles,
     attribution:'&copy; OpenSeaMap-tekijät'
   });
 
   layers.officialLayerGroup=L.layerGroup().addTo(chart.seaChartMap);
   spotsState.potentialSpotLayerGroup=L.layerGroup().addTo(chart.seaChartMap);
-  chart.seaChartMap.on('moveend zoomend', updateOfficialLayers);
-  chart.seaChartMap.on('moveend zoomend', schedulePotentialSpotUpdate);
-  chart.seaChartMap.on('moveend', updateSeaChartWeather);
+  // Leaflet emits moveend after zoomend too. Stop expensive work at the
+  // start of the gesture, and schedule one refresh for the settled viewport.
+  chart.seaChartMap.on('movestart', pauseMap);
+  chart.seaChartMap.on('moveend', scheduleMapUpdates);
+  document.addEventListener('ff-view', () => {
+    if (mapVisible()) return;
+    if (document.getElementById('seaChartWrap').classList.contains('sea-chart-maximized')) exitSeaChartFullscreen();
+    pauseMap();
+  });
+  document.addEventListener('visibilitychange', () => mapVisible() ? scheduleMapUpdates() : pauseMap());
   polishMapInstance();
   updateOfficialLayers();
-  updateSeaChartWeather();
+  scheduleWeather();
   const potentialToggle=document.getElementById('potentialSpotsToggle');
   if (potentialToggle && potentialToggle.checked) togglePotentialSpots(true);
 
@@ -201,48 +215,70 @@ function startSeaSpeedWatch(){
   );
 }
 
-let seaWeatherFetchToken=0;
-async function fetchMarineWeather(loc){
-  const url=`https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lon}&hourly=wave_height,wave_direction&timezone=auto`;
-  const controller=new AbortController();
-  const timeoutId=setTimeout(()=>controller.abort(),6500);
-  try{
-    const res=await fetch(url,{signal:controller.signal});
-    clearTimeout(timeoutId);
-    if(!res.ok) throw new Error("Aallokkotietojen haku epäonnistui");
-    return await res.json();
-  }catch(err){clearTimeout(timeoutId);throw err}
+let weatherTimer, weatherController, lastWeather;
+
+function mapVisible() {
+  return !document.hidden && document.getElementById('merikartta').classList.contains('active');
 }
 
-async function updateSeaChartWeather(){
-  if (!chart.seaChartMap) return;
-  const windEl=document.getElementById("seaWindValue");
-  const tempEl=document.getElementById("seaTempValue");
-  const waveEl=document.getElementById("seaWaveValue");
-  if (!windEl || !tempEl) return;
-  const center=chart.seaChartMap.getCenter();
-  const token=++seaWeatherFetchToken;
-  try {
-    const data = await fetchWeather({ lat: center.lat, lon: center.lng });
-    if (token !== seaWeatherFetchToken) return;
-    const idx = nearestHourIndex(data.hourly.time);
-    const windDir = degToCompass(data.hourly.wind_direction_10m[idx]);
-    windEl.textContent = `${data.hourly.wind_speed_10m[idx].toFixed(1)} m/s ${windDir}`;
-    tempEl.textContent = `${data.hourly.temperature_2m[idx].toFixed(0)}°C`;
-  } catch (e) {
-    // Sään haku epäonnistui - HUD näyttää vain "-", kartta toimii silti.
+function pauseMap() {
+  cancelView();
+  cancelOfficialLayers();
+  clearTimeout(weatherTimer);
+  weatherController?.abort();
+}
+
+function scheduleMapUpdates() {
+  if (!mapVisible()) return;
+  updateOfficialLayers();
+  schedulePotentialSpotUpdate();
+  scheduleWeather();
+}
+
+function scheduleWeather() {
+  clearTimeout(weatherTimer);
+  weatherController?.abort();
+  const centre = chart.seaChartMap.getCenter();
+  const key = centre.lat.toFixed(3) + ',' + centre.lng.toFixed(3);
+  if (lastWeather?.key === key && Date.now() - lastWeather.at < 300000) return;
+  lastWeather = null;
+  weatherTimer = setTimeout(() => {
+    if (!mapVisible()) return;
+    weatherController = new AbortController();
+    updateSeaChartWeather(centre, key, weatherController.signal);
+  }, 280);
+}
+
+// The map only needs the current wind, air temperature and waves. Keep
+// its requests separate from the full multi-day forecast on the Keli tab.
+async function updateSeaChartWeather(centre, key, signal) {
+  const wind = document.getElementById('seaWindValue');
+  const temp = document.getElementById('seaTempValue');
+  const wave = document.getElementById('seaWaveValue');
+  const query = 'latitude=' + centre.lat + '&longitude=' + centre.lng + '&forecast_days=1&timezone=auto';
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(6500)]);
+  async function sample(endpoint, fields, write) {
+    const response = await fetch(endpoint + '?' + query + '&hourly=' + fields, { signal: deadline });
+    if (!response.ok) throw new Error('Weather unavailable');
+    const { hourly } = await response.json();
+    deadline.throwIfAborted();
+    write(hourly, nearestHourIndex(hourly.time));
   }
-  if (waveEl) {
-    try {
-      const marine = await fetchMarineWeather({ lat: center.lat, lon: center.lng });
-      if (token !== seaWeatherFetchToken) return;
-      const idx2 = nearestHourIndex(marine.hourly.time);
-      const h = marine.hourly.wave_height[idx2];
-      waveEl.textContent = (typeof h === 'number') ? `${h.toFixed(1)} m` : 'Ei tietoa';
-    } catch (e) {
-      waveEl.textContent = 'Ei tietoa';
-    }
-  }
+  wind.textContent = temp.textContent = wave.textContent = '–';
+  const results = await Promise.allSettled([
+    sample('https://api.open-meteo.com/v1/forecast', 'wind_speed_10m,wind_direction_10m,temperature_2m&wind_speed_unit=ms', (h, i) => {
+      if (Number.isFinite(h.wind_speed_10m[i])) {
+        wind.textContent = h.wind_speed_10m[i].toFixed(1) + ' m/s ' + degToCompass(h.wind_direction_10m[i]);
+      }
+      if (Number.isFinite(h.temperature_2m[i])) temp.textContent = h.temperature_2m[i].toFixed(0) + '°C';
+    }),
+    sample('https://marine-api.open-meteo.com/v1/marine', 'wave_height', (h, i) => {
+      wave.textContent = Number.isFinite(h.wave_height[i]) ? h.wave_height[i].toFixed(1) + ' m' : 'Ei tietoa';
+    })
+  ]);
+  if (signal.aborted) return;
+  if (results[1].status === 'rejected') wave.textContent = 'Ei tietoa';
+  if (results.every(r => r.status === 'fulfilled')) lastWeather = { key, at: Date.now() };
 }
 
 export { renderSeaChart, setSeaChartInteractive, enterSeaChartFullscreen, exitSeaChartFullscreen, setSeaPanelHidden, toggleSeaChartSeamarks, locateSeaChart };

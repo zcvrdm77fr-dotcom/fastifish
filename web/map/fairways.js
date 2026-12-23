@@ -9,11 +9,8 @@ const SEA_CHART_MIN_ZOOM = 10; // Turvalaitteita on n. 35 000 koko maassa - ei k
 
 layers.officialLayerGroup=null;
 layers.officialLayersWanted=true;
-layers.officialLayersFetchToken=0;
-// Aiemmin yksi "Väylät ja karikot" -kytkin näytti kaiken samalla kertaa - käyttäjä halusi
-// päättää erikseen mitkä tasoista näkyvät. Haku tapahtuu silti yhtenä pyyntönä (yksinkertaisempi
-// ja verkon kannalta sama kuorma kuin ennenkin), mutta piirto suodattuu näiden mukaan.
-let officialSubLayers={ lines:true, areaOutline:true, speedZones:true, equipment:true };
+// Only enabled overlays make requests, independently from route planning.
+const officialSubLayers={ lines:true, areaOutline:true, speedZones:true, equipment:true };
 
 // Käyttäjäpalaute: ei tummennuksia väyläalueelle, vain nopeusrajoitusalueille. Ei täyttöväriä -
 // ohut raja kertoo silti väyläalueen leveyden ilman että se peittää muuta karttaa.
@@ -79,78 +76,130 @@ function thinEquipmentFeatures(features){
   return hazards.concat(kept);
 }
 
-async function updateOfficialLayers(){
-  if (!chart.seaChartMap || !layers.officialLayerGroup) return;
-  layers.officialLayerGroup.clearLayers();
-  if (!layers.officialLayersWanted) return;
+const collections = {
+  areaOutline: ['vaylaalueet_uusi', 300, { style: styleFairwayArea, interactive: false }],
+  lines: ['vaylat_uusi', 300, { style: styleFairwayLine, interactive: false }],
+  speedZones: ['vesivaylien_nopeusrajoitusalueet', 300, {
+    style: styleSpeedZone,
+    onEachFeature: (feature, layer) => {
+      const p = feature.properties || {};
+      // Ei enää pysyvää kelluvaa tekstilappua jokaisen alueen päällä (teki kartasta
+      // sekavan monen alueen kanssa) - tiedot näkyvät klikatessa popupista.
+      const label = p.suuruus ? `${p.suuruus} km/h` : 'Nopeusrajoitus';
+      layer.bindPopup(`<div class="nearby-popup"><h4>${label}</h4><p>${p.nimisijainti||''}${p.poikkeus ? ' · '+p.poikkeus : ''}</p></div>`);
+    }
+  }],
+  equipment: ['turvalaitteet_uusi', 1000, {
+    pointToLayer: (feature, latlng) => {
+      const p = feature.properties || {};
+      return L.marker(latlng, { icon: isHazardMark(p) ? hazardMarkIcon() : safetyEquipmentIcon(), zIndexOffset: isHazardMark(p) ? 500 : 0 });
+    },
+    onEachFeature: (feature, layer) => {
+      const p = feature.properties || {};
+      const name = p.nimifi || p.turvalaitetyyppifi || 'Turvalaite';
+      const hazard = isHazardMark(p);
+      const hazardNote = hazard
+        ? `<p style="color:#a92f1f;font-weight:700;">⚠️ Virallinen vaaramerkki - alueella on jokin vaarallinen kohde (esim. kivi, kari, matalikko tai hylky - tarkka syy vaihtelee eikä ole aina tiedossa). Pidä etäisyyttä. Ei koskaan navigointiohje, tarkista virallisesta merikartasta.</p>`
+        : '';
+      const mergedNote = feature._mergedCount > 1
+        ? `<p class="potential-area">Tässä kohtaa on ${feature._mergedCount} lähekkäistä turvalaitetta. Zoomaa lähemmäs nähdäksesi ne erikseen.</p>`
+        : '';
+      layer.bindPopup(`<div class="nearby-popup"><h4>${hazard ? '⚠️ ' : ''}${name}</h4><p>${p.turvalaitetyyppifi||''}${p.sijaintifi ? ' · '+p.sijaintifi : ''}</p>${hazardNote}${mergedNote}</div>`);
+    }
+  }]
+};
 
-  const zoomHintEl = document.getElementById("seaChartZoomHint");
-  if (chart.seaChartMap.getZoom() < SEA_CHART_MIN_ZOOM) {
-    if (zoomHintEl) zoomHintEl.hidden = false;
-    return;
+// Keep at most one viewport per overlay. Do not fetch a second copy for
+// small drags, toggle changes or Leaflet's resize events.
+const shown = new Map();
+let timer, pending;
+
+function removeOverlay(key) {
+  const previous = shown.get(key);
+  if (previous) layers.officialLayerGroup.removeLayer(previous.layer);
+  shown.delete(key);
+}
+
+export function cancelOfficialLayers() {
+  clearTimeout(timer);
+  pending?.abort();
+  pending = null;
+}
+
+function complete(data, limit) {
+  return Array.isArray(data.features) && data.features.length < limit
+    && !(Number(data.numberMatched) > data.features.length)
+    && !data.links?.some(link => link.rel === 'next');
+}
+
+async function loadOverlay(key, bounds, zoom, signal) {
+  const [name, limit, options] = collections[key];
+  const read = area => fetchVaylapilviCollection('vesivaylatiedot:' + name,
+    [area.getWest(), area.getSouth(), area.getEast(), area.getNorth()], limit, signal);
+  let region = bounds.pad(0.15);
+  let data = await read(region);
+  signal.throwIfAborted();
+  // On dense coasts a padded query can hit the provider's limit. Repeat
+  // with the exact visible bounds so the margin never displaces a hazard.
+  if (!complete(data, limit)) {
+    region = bounds;
+    data = await read(region);
+    signal.throwIfAborted();
   }
-  if (zoomHintEl) zoomHintEl.hidden = true;
-
-  const b = chart.seaChartMap.getBounds();
-  const bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-  const token = ++layers.officialLayersFetchToken;
-
-  try {
-    const [areas, fairwayLines, equipment, speedZones] = await Promise.all([
-      fetchVaylapilviCollection('vesivaylatiedot:vaylaalueet_uusi', bbox, 300).catch(()=>null),
-      fetchVaylapilviCollection('vesivaylatiedot:vaylat_uusi', bbox, 300).catch(()=>null),
-      // 500 -> 1000: käyttäjäpalaute oli, että turvalaitteita puuttui kartalta tiheillä
-      // saaristoalueilla - rajapinta itse rajoittaa vastauksen kokoa tarvittaessa, joten
-      // suurempi pyyntö ei riskeeraa mitään, se vain sallii useamman merkin näkyä kerralla.
-      fetchVaylapilviCollection('vesivaylatiedot:turvalaitteet_uusi', bbox, 1000).catch(()=>null),
-      // 100 -> 300: käyttäjäpalaute oli, ettei kaikkia nopeusrajoituksia näkynyt tiheillä
-      // alueilla - sama korjaus kuin turvalaitteille aiemmin.
-      fetchVaylapilviCollection('vesivaylatiedot:vesivaylien_nopeusrajoitusalueet', bbox, 300).catch(()=>null)
-    ]);
-    if (token !== layers.officialLayersFetchToken || !layers.officialLayersWanted) return; // vanhentunut haku (kartta liikkui jo) tai kerros piilotettu haun aikana
-
-    if (areas && officialSubLayers.areaOutline) {
-      L.geoJSON(areas, { style: styleFairwayArea }).addTo(layers.officialLayerGroup);
+  if (!Array.isArray(data.features)) throw new Error('Invalid collection');
+  const equipment = key === 'equipment';
+  const features = equipment ? thinEquipmentFeatures(data.features) : data.features;
+  const layer = L.geoJSON(null, options);
+  removeOverlay(key);
+  const entry = { layer, zoom, region, ready: false, at: Date.now() };
+  shown.set(key, entry);
+  layer.addTo(layers.officialLayerGroup);
+  let start = performance.now();
+  for (const feature of features) {
+    layer.addData(feature);
+    if (performance.now() - start > 6) {
+      // Let a new gesture interrupt a dense overlay between drawing batches.
+      if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+      else await new Promise(resolve => setTimeout(resolve, 0));
+      signal.throwIfAborted();
+      start = performance.now();
     }
-    if (fairwayLines && officialSubLayers.lines) {
-      L.geoJSON(fairwayLines, { style: styleFairwayLine }).addTo(layers.officialLayerGroup);
-    }
-    if (speedZones && officialSubLayers.speedZones) {
-      L.geoJSON(speedZones, {
-        style: styleSpeedZone,
-        onEachFeature: (feature, layer) => {
-          const p = feature.properties || {};
-          // Ei enää pysyvää kelluvaa tekstilappua jokaisen alueen päällä (teki kartasta
-          // sekavan monen alueen kanssa) - tiedot näkyvät klikatessa popupista.
-          const label = p.suuruus ? `${p.suuruus} km/h` : 'Nopeusrajoitus';
-          layer.bindPopup(`<div class="nearby-popup"><h4>${label}</h4><p>${p.nimisijainti||''}${p.poikkeus ? ' · '+p.poikkeus : ''}</p></div>`);
-        }
-      }).addTo(layers.officialLayerGroup);
-    }
-    if (equipment && officialSubLayers.equipment) {
-      const thinnedEquipment = { ...equipment, features: thinEquipmentFeatures(equipment.features || []) };
-      L.geoJSON(thinnedEquipment, {
-        pointToLayer: (feature, latlng) => {
-          const p = feature.properties || {};
-          return L.marker(latlng, { icon: isHazardMark(p) ? hazardMarkIcon() : safetyEquipmentIcon(), zIndexOffset: isHazardMark(p) ? 500 : 0 });
-        },
-        onEachFeature: (feature, layer) => {
-          const p = feature.properties || {};
-          const name = p.nimifi || p.turvalaitetyyppifi || 'Turvalaite';
-          const hazard = isHazardMark(p);
-          const hazardNote = hazard
-            ? `<p style="color:#a92f1f;font-weight:700;">⚠️ Virallinen vaaramerkki - alueella on jokin vaarallinen kohde (esim. kivi, kari, matalikko tai hylky - tarkka syy vaihtelee eikä ole aina tiedossa). Pidä etäisyyttä. Ei koskaan navigointiohje, tarkista virallisesta merikartasta.</p>`
-            : '';
-          const mergedNote = feature._mergedCount > 1
-            ? `<p class="potential-area">Tässä kohtaa on ${feature._mergedCount} lähekkäistä turvalaitetta. Zoomaa lähemmäs nähdäksesi ne erikseen.</p>`
-            : '';
-          layer.bindPopup(`<div class="nearby-popup"><h4>${hazard ? '⚠️ ' : ''}${name}</h4><p>${p.turvalaitetyyppifi||''}${p.sijaintifi ? ' · '+p.sijaintifi : ''}</p>${hazardNote}${mergedNote}</div>`);
-        }
-      }).addTo(layers.officialLayerGroup);
-    }
-  } catch (e) {
-    // Verkkovirhe tms. - kartta toimii silti ilman virallista kerrosta, ei kaadu.
   }
+  entry.ready = complete(data, limit);
+}
+
+function updateOfficialLayers() {
+  cancelOfficialLayers();
+  const map = chart.seaChartMap;
+  if (!map || !layers.officialLayerGroup) return;
+  const zoom = map.getZoom();
+  const enabled = layers.officialLayersWanted && zoom >= SEA_CHART_MIN_ZOOM;
+  const hint = document.getElementById('seaChartZoomHint');
+  if (hint) hint.hidden = !layers.officialLayersWanted || enabled;
+  const bounds = map.getBounds();
+  const needed = [];
+  for (const key of Object.keys(collections)) {
+    if (!enabled || !officialSubLayers[key]) {
+      removeOverlay(key);
+      continue;
+    }
+    const previous = shown.get(key);
+    if (previous?.ready && previous.zoom === zoom && previous.region.contains(bounds)
+        && Date.now() - previous.at < 300000) continue;
+    if (previous && (!previous.region.intersects(bounds) || !previous.ready)) removeOverlay(key);
+    needed.push(key);
+  }
+  if (!needed.length) return;
+  timer = setTimeout(() => {
+    pending = new AbortController();
+    const signal = AbortSignal.any([pending.signal, AbortSignal.timeout(12000)]);
+    for (const key of needed) {
+      loadOverlay(key, bounds, zoom, signal).catch(() => {
+        // Never let an obsolete response clear the next viewport's layers.
+        if (!signal.aborted || signal.reason?.name === 'TimeoutError') removeOverlay(key);
+      });
+    }
+  }, 200);
 }
 
 function toggleOfficialLayers(show){

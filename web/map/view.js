@@ -20,7 +20,6 @@ document.addEventListener('ff-language', updatePotentialSpotLanguage);
 
 export async function openMap() {
   updatePotentialSpotLanguage();
-  await window.ensureLeaflet();
   if (!document.querySelector('#merikartta.active')) return;
   renderSeaChart();
   window.ensureMapAnalysisModules('velmu-fish').then(layer => layer.attach()).catch(() => {});

@@ -144,10 +144,9 @@
   background: var(--paper-bright);
   border: 1px solid var(--line);
   box-shadow: none;
-  backdrop-filter: blur(16px);
 }
 .sea-chart-toolbar, .potential-results-panel {
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  background: var(--surface);
   box-shadow: var(--shadow);
 }
 .sea-chart-maximized .sea-chart-toolbar { max-height: calc(100svh - 96px); overflow-y: auto; overscroll-behavior: contain; }
@@ -219,7 +218,6 @@ details[open] > .sea-layer-summary::after { content: '▴'; }
   border-radius: 16px;
   background: var(--paper-bright);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(14px);
 }
 .potential-results-panel[hidden] { display: none; }
 .potential-results-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 9px; border-bottom: 1px solid var(--line); }
@@ -242,7 +240,6 @@ details[open] > .sea-layer-summary::after { content: '▴'; }
 .sea-chart-attribution a { color: inherit; text-decoration: underline; }
 .sea-chart-bottom-left { position: absolute; bottom: 12px; left: 12px; z-index: 900; display: flex; flex-direction: column; gap: 6px; max-width: calc(100% - 24px); }
 .sea-chart-zoom-hint { position: static; margin: 0; padding: 6px 10px; border-radius: 10px; background: #081722e6; color: #fff; font-size: .72rem; max-width: 240px; }
-.sea-chart-basemap { filter: saturate(1.5) hue-rotate(-8deg) brightness(0.97) contrast(1.05); }
 .sea-mark-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lake-leaf); border: 1.5px solid var(--lake-surface); box-shadow: 0 0 0 1px rgba(23,52,47,.5); }
 .sea-hazard-mark { width: 16px; height: 16px; position: relative; }
 .sea-hazard-mark::before, .sea-hazard-mark::after { content:""; position:absolute; top:50%; left:50%; width:18px; height:3px; background:#111; border-radius:2px; box-shadow: 0 0 0 1px var(--lake-surface); }
@@ -347,18 +344,18 @@ details[open] > .sea-layer-summary::after { content: '▴'; }
 }
 
 #seaChartWrap.sea-chart-full-wrap{height:clamp(560px,68vh,780px);border-radius:22px;isolation:isolate}
-#seaChartMap{cursor:grab;outline:none;touch-action:pan-x pan-y}
+#seaChartMap{cursor:grab;outline:none}
 #seaChartMap:active{cursor:grabbing}
 #seaChartMap:focus-visible{outline:3px solid var(--orange);outline-offset:-3px}
 .sea-chart-activate-overlay{inset:auto 12px 12px auto;background:transparent;pointer-events:none;align-items:flex-end;justify-content:flex-end}
-.sea-chart-activate-overlay .sea-chart-activate-btn{pointer-events:auto;min-height:44px;padding:0 15px;border-radius:999px;font-size:.82rem;box-shadow:0 8px 26px rgba(0,0,0,.28);backdrop-filter:blur(12px)}
+.sea-chart-activate-overlay .sea-chart-activate-btn{pointer-events:auto;min-height:44px;padding:0 15px;border-radius:999px;font-size:.82rem;box-shadow:0 8px 26px rgba(0,0,0,.28);}
 .sea-chart-toolbar{left:12px;right:auto;width:min(390px,calc(100% - 24px));max-height:min(390px,52%);overflow:auto;overscroll-behavior:contain;border-radius:18px;padding:10px;scrollbar-width:thin}
 .sea-chart-toolbar .btn{min-height:40px}.sea-chart-toggle{min-height:36px}
 .sea-chart-hud{gap:6px;max-width:calc(100% - 24px)}.sea-chart-hud .condition-chip{min-width:0;min-height:38px;padding:6px 9px}
-.potential-results-panel{box-shadow:0 16px 45px rgba(0,0,0,.2);backdrop-filter:blur(16px)}
+.potential-results-panel{box-shadow:0 16px 45px rgba(0,0,0,.2);}
 .leaflet-popup-content-wrapper{border-radius:16px;box-shadow:0 14px 38px rgba(0,0,0,.22)}
 .leaflet-popup-content{margin:14px 16px;max-width:min(310px,72vw)}
-.leaflet-control-attribution{font-size:10px!important;background:rgba(255,255,255,.76)!important;backdrop-filter:blur(6px)}
+.leaflet-control-attribution{font-size:10px!important;background:rgba(255,255,255,.76)!important;}
 html[data-theme="dark"] .leaflet-control-attribution{background:#06121bd9!important;color:#d7e5df}
 .sea-chart-maximized .sea-chart-activate-overlay{display:none!important}
 @media(max-width:680px){

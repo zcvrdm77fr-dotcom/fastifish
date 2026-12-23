@@ -70,9 +70,13 @@ function status(visible, total, fi) {
   potentialSpotStatus(text, text, Boolean(pending || weatherLoading));
 }
 
-function drawPotentialSpotMarkers(spots){
+function drawPotentialSpotMarkers(spots, statusOnly = false){
   if (!spotsState.potentialSpotLayerGroup || !spotsState.potentialSpotsWanted) return;
   const fi=selection.currentLang==='fi';
+  if (statusOnly) {
+    status(spotsState.visibleSpots, spots.length, fi);
+    return;
+  }
   const map = chart.seaChartMap;
   const openId = [...potentialSpotMarkersById].find(([,marker]) => marker.isPopupOpen())?.[0];
   const visible = selectSpots(spots, map, potentialQualityThreshold(), isPotentialFavorite, openId);
@@ -83,21 +87,27 @@ function drawPotentialSpotMarkers(spots){
     potentialSpotMarkersById.delete(id);
   }
 
+  const center=map.getCenter();
   visible.forEach(spot=>{
     const rankScore=potentialRankScore(spot);
-    const icon=L.divIcon({
-      className:'',
-      html:`<div class="potential-spot-marker${spot.liveWeather?' has-weather':''}" style="background:${potentialSpotColor(rankScore)}"><span>${rankScore}</span></div>`,
-      iconSize:[38,38],iconAnchor:[19,34],popupAnchor:[0,-31]
-    });
     const old = potentialSpotMarkersById.get(spot.id);
+    const markup = `<div class="potential-spot-marker${spot.liveWeather?' has-weather':''}" style="background:${potentialSpotColor(rankScore)}"><span>${rankScore}</span></div>`;
+    const changed = old?.options.icon.options.html !== markup;
+    const icon = changed && L.divIcon({
+      className:'', html:markup, iconSize:[38,38], iconAnchor:[19,34], popupAnchor:[0,-31]
+    });
     const marker = old || L.marker([spot.lat,spot.lon],{icon,zIndexOffset:650, title:spot.name});
-    if (old) marker.setIcon(icon);
-    marker.getElement()?.setAttribute('aria-label', `${spot.name}, ${rankScore}/100`);
+    const moved = old && (old.getLatLng().lat !== spot.lat || old.getLatLng().lng !== spot.lon);
+    if (moved) marker.setLatLng([spot.lat, spot.lon]);
+    if (old && changed) marker.setIcon(icon);
+    if (old && (changed || marker.options.title !== spot.name)) {
+      marker.options.title = spot.name;
+      marker.getElement().title = spot.name;
+      marker.getElement().setAttribute('aria-label', `${spot.name}, ${rankScore}/100`);
+    }
     const speciesText=spot.species.length
       ? spot.species.map(potentialSpeciesName).join(', ')
       : (fi?'useita lajeja':'multiple species');
-    const center=chart.seaChartMap.getCenter();
     const distance=haversineKm(center.lat,center.lng,spot.lat,spot.lon);
     const weatherSummaryLine=spot.liveWeather ? `<p class="potential-live">${escapeHtml(potentialWeatherSummary(spot))}</p>` : '';
     const nearby = spot.support.map(s => `${escapeHtml(s.label)} · ${s.metres} m`).join(' / ');
@@ -128,6 +138,7 @@ function drawPotentialSpotMarkers(spots){
         <a class="btn" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener">${fi?'Avaa lähdetieto ↗':'Open source data ↗'}</a>
       </div>
     </div>`;
+    if (old && !moved && marker.getPopup().getContent() === html) return;
     const wasOpen = old?.isPopupOpen();
     const previous = wasOpen && marker.getPopup().getElement();
     const details = previous && previous.querySelector('details')?.open;
@@ -167,8 +178,10 @@ function drawPotentialSpotMarkers(spots){
       popup.querySelector('.leaflet-popup-content').scrollTop = scroll || 0;
     }
   });
+  spotsState.visibleSpots = visible;
   renderPotentialResults(visible);
   status(visible, spots.length, fi);
+  return visible;
 }
 
 export { drawPotentialSpotMarkers };

@@ -52,7 +52,18 @@ test('one burst of zooms and pans on a populated map', async ({ page }) => {
     touch: getComputedStyle(document.getElementById('seaChartMap')).touchAction
   }));
   console.log('MAP-MOTION', JSON.stringify(metrics));
-  expect(metrics.collections).toBeGreaterThan(0);
+  expect(metrics.collections).toBe(4);
+  expect(metrics.weather).toBe(1);
+  expect(metrics.marine).toBe(1);
+  expect(metrics.svgPaths).toBe(0);
+  expect(metrics.canvases).toBeGreaterThan(0);
+  expect(metrics.touch).toBe('none');
+  // A small drag stays within the already fetched margin.
+  await page.evaluate(() => window.seaChartMap.panBy([10, 5], { animate: false }));
+  await expect.poll(() => page.evaluate(() => window.mapCounts.weather)).toBe(2);
+  expect(await page.evaluate(() => window.mapCounts.collections)).toBe(4);
+  await page.evaluate(() => document.getElementById('layerEquipment').click());
+  await expect(page.locator('#seaChartMap .sea-hazard-mark')).toHaveCount(0);
 });
 
 test('quality filter keeps stable markers on a busy national view', async ({ page }) => {
@@ -72,4 +83,37 @@ test('quality filter keeps stable markers on a busy national view', async ({ pag
   });
   console.log('MAP-FILTER', JSON.stringify(metrics));
   expect(metrics.items).toBeGreaterThan(0);
+  expect(metrics.icons).toBe(0);
+});
+
+test('a zoom-out aborts unfinished requests and ignores obsolete equipment', async ({ page }) => {
+  await page.evaluate(() => {
+    document.getElementById('potentialSpotsToggle').click();
+    for (const id of ['layerFairwayAreaOutline', 'layerFairwayLines', 'layerSpeedZones']) {
+      document.getElementById(id).click();
+    }
+    const original = window.fetch;
+    window.collections = [];
+    window.fetch = (input, options) => {
+      if (!String(input).includes('avoinapi.vaylapilvi.fi')) return original(input, options);
+      return new Promise(resolve => {
+        window.collections.push({ url: String(input), signal: options.signal, resolve });
+      });
+    };
+    window.seaChartMap.setView([60.46, 22.021], 12, { animate: false });
+  });
+  await expect.poll(() => page.evaluate(() => window.collections.length)).toBe(1);
+  const stopped = await page.evaluate(async () => {
+    const [request] = window.collections;
+    window.seaChartMap.setZoom(8, { animate: false });
+    request.resolve(Response.json({ type: 'FeatureCollection', features: [{
+      type: 'Feature', properties: { navigointilajikoodi: 4 },
+      geometry: { type: 'Point', coordinates: [22.021, 60.46] }
+    }] }));
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return request.url.includes('turvalaitteet') && request.signal.aborted;
+  });
+  expect(stopped).toBe(true);
+  await expect(page.locator('#seaChartMap .sea-hazard-mark')).toHaveCount(0);
+  await expect(page.locator('#seaChartZoomHint')).toBeVisible();
 });

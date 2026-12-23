@@ -45,9 +45,18 @@ export function weatherAdjustment(spot, species, w) {
 }
 
 export function applyPotentialWeatherFromCache(spots, species) {
+  const now = Date.now();
   for (const spot of spots) {
     const cached = potentialWeatherCache.get(gridKey(spot));
-    if (cached?.expires > Date.now()) Object.assign(spot, weatherAdjustment(spot, species, cached.value));
+    if (cached?.expires > now) {
+      if (spot.liveWeather !== cached.value) Object.assign(spot, weatherAdjustment(spot, species, cached.value));
+    } else if (spot.liveWeather) {
+      delete spot.liveWeather;
+      delete spot.combinedScore;
+      delete spot.weatherScore;
+      delete spot.weatherDelta;
+      delete spot.exposure;
+    }
   }
 }
 
