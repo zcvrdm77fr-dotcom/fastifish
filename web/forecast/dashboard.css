@@ -124,7 +124,6 @@
 .gauge-card .pointer { color: var(--sun); }
 .gauge-card output strong { letter-spacing: -.06em; }
 .gauge-card output span { color: var(--accent); }
-.gauge-card .progress { transition: stroke-dasharray var(--panel); }
 #hourlyHost:empty,.best-window:empty{display:none}
 .species-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
 .species-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
@@ -155,12 +154,12 @@
   .stat .time-of-day{font-size:1.0625rem}
   .hbar-track{height:112px}
   .hbar-time{font-size:.6875rem}
+  .grid article,.fish-body{padding:20px}
+  .species-btn{padding-inline:12px}
 }
 @media(max-width:799px){
   .day-card{min-width:96px;scroll-snap-align:start}
   .daily-forecast-row{grid-template-columns:repeat(7,minmax(96px,1fr));overflow-x:auto;scroll-snap-type:x proximity;padding:6px}
-  .grid article,.fish-body{padding:20px}
-  .species-btn{padding-inline:12px}
 }
 :is(.lure-pick-visual,.fish-visual) svg{width:100%;height:100%;color:var(--accent)}
 .lure-pick-card{align-items:stretch;text-align:left;justify-content:flex-start;box-shadow:none}

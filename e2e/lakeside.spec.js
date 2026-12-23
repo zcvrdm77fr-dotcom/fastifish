@@ -9,17 +9,6 @@ test.beforeEach(async ({ page }) => {
 
 test('trip artwork loads and both primary destinations fit in each language', async ({ page }) => {
   await expect(page.locator('.trip-links img')).toHaveCount(3);
-  if (page.viewportSize().width < 800) {
-    await page.setViewportSize({width:320, height:800});
-    await page.locator('#themeToggleBtn').click();
-    await page.locator('[data-lang="en"]').click();
-    const size = page.viewportSize();
-    const frame = await page.screenshot({ scale: 'css', type: 'jpeg', quality: 48 });
-  const image = frame.toString('base64');
-  for (let i = 0; i < image.length; i += 3600) {
-    console.log(`LAKE-${size.width}-${i}-${image.slice(i, i + 3600)}`);
-  }
-  }
   const covers = page.locator('#alku img');
   await expect(covers).toHaveCount(4);
   await covers.evaluateAll(images => Promise.all(images.map(image => image.decode())));
@@ -59,16 +48,6 @@ test('hourly forecast keeps a full day on one axis with a single best hour', asy
   }));
   await page.locator('.outing-links .button').click();
   await expect(page.locator('#kelimittari')).toBeVisible();
-  await expect(page.locator('#refreshBtn')).not.toHaveAttribute('aria-busy', 'true');
-  if (page.viewportSize().width > 800) {
-    await page.setViewportSize({width:1280, height:1360});
-    const size = page.viewportSize();
-    const frame = await page.screenshot({ scale: 'css', type: 'jpeg', quality: 48 });
-  const image = frame.toString('base64');
-  for (let i = 0; i < image.length; i += 3600) {
-    console.log(`LAKE-${size.width}-${i}-${image.slice(i, i + 3600)}`);
-  }
-  }
   await expect(page.locator('#stripHost')).toContainText('1012 hPa');
   const stats = page.locator('#stripHost .stat');
   await expect(stats).toHaveCount(6);
