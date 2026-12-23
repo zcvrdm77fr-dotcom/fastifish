@@ -57,6 +57,10 @@ test('methodology is accurate in static HTML without relying on a runtime correc
   assert.match(methodology, /id=["']kalibrointi["']/i);
   assert.match(methodology, /Raakapiste on siis <strong>92<\/strong>, joka näkyy kalibroidulla asteikolla noin <strong>84\/100<\/strong>/i);
   assert.match(methodology, /Teoreettinen raakapiste 100 näkyy nykyisessä näkymässä noin 91\/100/i);
-  assert.match(methodology, /dateModified["']:\s*["']2026-12-21["']/i);
+  assert.match(methodology, /id=["']kartta["']/i);
+  assert.match(methodology, /Kaislikkoa ja luodon reunaa käytetään vain tukena/);
+  const updated = methodology.match(/<time datetime="(\d{4}-\d{2}-\d{2})"/)?.[1];
+  assert.ok(updated >= '2026-12-23');
+  assert.equal(methodology.match(/dateModified["']:\s*["']([^"']+)["']/i)?.[1], updated);
   assert.doesNotMatch(contentPagesJs, /Lopputulos on siis|scoreCalibrationNote|metodologia\.html/);
 });

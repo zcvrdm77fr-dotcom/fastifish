@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v36';
+const CACHE_VERSION = 'v37';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -202,8 +202,13 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (STATIC_ASSETS.includes(url.pathname) || /^\/web\/[a-z/-]+\.(js|css)$/.test(url.pathname)) {
+    // A previous release may still be fresh in the HTTP cache even after a
+    // service-worker upgrade. Use one release URL for the lazy map graph.
+    const mapModule = request.mode !== 'navigate' && url.pathname.startsWith('/web/map/') && url.pathname.endsWith('.js');
+    if (mapModule) url.searchParams.set('v', CACHE_VERSION.slice(1));
+    const network = mapModule ? fetch(new Request(url, request)) : fetch(request);
     event.respondWith(
-      fetch(request)
+      network
         .then(response => {
           if (cacheable(response)) {
             const copy = response.clone();
@@ -212,7 +217,7 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(async () => {
-          const exactMatch = await caches.match(request);
+          const exactMatch = await caches.match(request, { cacheName: CACHE_NAME });
           return exactMatch || caches.match(url.pathname);
         })
     );
