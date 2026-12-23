@@ -159,9 +159,9 @@
   })();
 </script>
 <link rel="stylesheet" href="/web/forecast/dashboard.css">
-<link rel="stylesheet" href="/web/map/map.css?v=38">
+<link rel="stylesheet" href="/web/map/map.css?v=39">
 <link rel="stylesheet" href="/web/feed/feed.css">
-<link rel="stylesheet" href="/web/ui/app-ui.css?v=7">
+<link rel="stylesheet" href="/web/ui/app-ui.css?v=8">
 <!-- Saalisfeedin palvelimen osoite. Muokkaa web/feed/feed-config.js:ää, älä tätä riviä. -->
 <link rel="stylesheet" href="/web/feed/profiles.css">
 <link rel="stylesheet" href="/web/ui/navigation.css">
@@ -371,9 +371,12 @@
   <section id="uistimet" class="page">
     <div class="section-head">
       <h2>Uistimet ja vieheet</h2>
-      <p>Valitse kohdekala alta. Pääset omalle sivulle, jossa on vesivinkit sekä ihan oikeita uistinehdotuksia merkkeineen ja malleineen - ei vain väriä ja tyyppiä.</p>
+      <p>Valitse kala ja löydä sopivat vieheet veden värin ja lämpötilan mukaan.</p>
     </div>
-    <p><a href="/viehelabra.html">Avaa Viehelabra 3D ja vertaile vieheiden uintia</a></p>
+    <a class="lab-link" href="/viehelabra.html">
+      <span data-en="Compare lure action in the 3D lure lab">Vertaile vieheiden uintia Viehelabra 3D:ssä</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+    </a>
     <div class="lure-picker-grid" id="lureSpeciesButtons"></div>
 
     <div class="section-head" id="lureRulesHead">
@@ -413,7 +416,7 @@
   <section id="kalalajit" class="page">
     <div class="section-head">
       <h2>Kalalajit</h2>
-      <p>Missä kala yleensä luuraa ja millä kannattaa aloittaa ennen kuin rasia leviää laiturille.</p>
+      <p>Valitse laji ja katso, mistä ja milloin sitä kannattaa etsiä.</p>
     </div>
     <div class="species-tools" id="speciesButtons"></div>
     <div class="fish-hero">
@@ -452,8 +455,8 @@
   <aside class="ff-guide-hub-callout" id="ffGuideHubCallout">
     <div>
       <span class="ff-guide-hub-kicker">Aloita tästä</span>
-      <h3>Tee ensin 10 minuutin kalareissusuunnitelma</h3>
-      <p>Valitse aika, paikka A, varapaikka B ja vaihtosääntö. Sen jälkeen avaa kohdelajin tai tekniikan tarkempi opas.</p>
+      <h3>Suunnittele kalareissu 10 minuutissa</h3>
+      <p>Valitse lähtöaika, ensimmäinen kalapaikka ja varapaikka. Päätä jo rannassa, milloin vaihdat paikkaa.</p>
     </div>
     <div class="ff-guide-hub-actions">
       <a class="btn primary" href="kalareissun-suunnittelu.html">Tee reissusuunnitelma</a>
@@ -465,7 +468,8 @@
   <div class="grid">
 
     <article class="tip-card">
-      <span class="tag">Opas</span>
+      <img class="guide-fish" src="/web/lures/hauki.jpg" width="504" height="328" loading="lazy" alt="Hauki" aria-hidden="true">
+      <span class="tag">Kalalajit</span>
       <h3>Hauen kalastus</h3>
 
       <p>
@@ -481,8 +485,9 @@
 
 
 <article class="tip-card">
-  <span class="tag">Opas</span>
-  <h3>Ahvenen kalastus</h3>
+      <img class="guide-fish" src="/web/lures/ahven.jpg" width="504" height="328" loading="lazy" alt="Ahven" aria-hidden="true">
+      <span class="tag">Kalalajit</span>
+      <h3>Ahvenen kalastus</h3>
 
   <p>
     Ahven liikkuu parvissa, joten tärkeintä ei ole vieheen vaihtaminen vaan
@@ -496,9 +501,9 @@
 </article>
 
 <article class="tip-card">
-  <span class="tag">Opas</span>
-
-  <h3>Kuhan kalastus</h3>
+      <img class="guide-fish" src="/web/lures/kuha.jpg" width="504" height="328" loading="lazy" alt="Kuha" aria-hidden="true">
+      <span class="tag">Kalalajit</span>
+      <h3>Kuhan kalastus</h3>
 
   <p>
     Kuhan silmässä on heijastava kalvorakenne, joka tekee siitä ylivoimaisen
@@ -512,9 +517,8 @@
 </article>
 
 <article class="tip-card">
-  <span class="tag">Opas</span>
-
-  <h3>Kuhan vetouistelu</h3>
+      <span class="tag">Vetouistelu</span>
+      <h3>Kuhan vetouistelu</h3>
 
   <p>
     Kesäkuhan vetouistelu on syvyyspeliä: kala asettuu tarkasti lämpötilan
@@ -528,9 +532,8 @@
 </article>
 
 <article class="tip-card">
-  <span class="tag">Opas</span>
-
-  <h3>Ahvenen vetouistelu</h3>
+      <span class="tag">Vetouistelu</span>
+      <h3>Ahvenen vetouistelu</h3>
 
   <p>
     Tämä opas ei toista ahvenen yleisiä kalapaikkoja, vaan keskittyy pelkkään
@@ -544,9 +547,8 @@
 </article>
 
 <article class="tip-card">
-  <span class="tag">Opas</span>
-
-  <h3>Hauen vetouistelu</h3>
+      <span class="tag">Vetouistelu</span>
+      <h3>Hauen vetouistelu</h3>
 
   <p>
     Isoilla selkävesillä ja saaristossa hauen parhaat paikat toistuvat
@@ -560,9 +562,8 @@
 </article>
 
 <article class="tip-card">
-  <span class="tag">Opas</span>
-
-  <h3>Taimenen vetouistelu</h3>
+      <span class="tag">Vetouistelu</span>
+      <h3>Taimenen vetouistelu</h3>
 
   <p>
     Meritaimen on vaeltava ja osin uhanalainen laji, joten sen kalastukseen
@@ -576,9 +577,8 @@
 </article>
 
 <article class="tip-card">
-  <span class="tag">Opas</span>
-
-  <h3>Jigikalastus</h3>
+      <span class="tag">Vieheet ja tekniikat</span>
+      <h3>Jigikalastus</h3>
 
   <p>
     Kaksi kalastajaa voi käyttää samaa jigiä täysin eri tuloksin – ero syntyy
@@ -592,9 +592,8 @@
 </article>
 
 <article class="tip-card">
-  <span class="tag">Opas</span>
-
-  <h3>Vieheen valinta</h3>
+      <span class="tag">Vieheet ja tekniikat</span>
+      <h3>Vieheen valinta</h3>
 
   <p>
     Ei taas samoja väritaulukoita, vaan ajattelutapa: neljä kysymystä, jotka
@@ -772,15 +771,18 @@
 
   <section id="feedi" class="page">
     <div class="feed-toolbar">
-      <h2>Saalisvirta</h2>
+      <div class="feed-cover">
+        <h2 data-en="Catch feed">Saalisvirta</h2>
+        <p data-en="Explore other anglers’ catches and share your own.">Katso muiden saaliit ja jaa omasi.</p>
+      </div>
       <details id="feedFilters">
-        <summary>Haku ja viikkotiedot</summary>
+        <summary data-en="Search and weekly stats">Haku ja viikkotiedot</summary>
         <span class="feed-visible-count" id="feedVisibleCount"></span>
         <div class="feed-toolbar-controls">
-        <label for="feedSearchInput">Hae saaliita</label>
-        <input class="feed-search" id="feedSearchInput" type="search" aria-label="Hae saaliita">
-        <label for="feedSpeciesFilter">Laji</label>
-        <select class="feed-filter" id="feedSpeciesFilter" aria-label="Suodata kalalajin mukaan">
+        <label for="feedSearchInput" data-en="Search catches">Hae saaliita</label>
+        <input class="feed-search" id="feedSearchInput" type="search">
+        <label for="feedSpeciesFilter" data-en="Species">Laji</label>
+        <select class="feed-filter" id="feedSpeciesFilter">
           <option value="">Kaikki lajit</option>
           <option>Ahven</option><option>Hauki</option><option>Kuha</option><option>Toutain</option>
           <option>Lohi</option><option>Taimen</option><option>Kirjolohi</option><option>Siika</option>

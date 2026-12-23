@@ -13,11 +13,25 @@
   padding: 20px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 20px;
   background: color-mix(in srgb, var(--paper-bright) 88%, transparent);
 }
-.feed-toolbar {
-  grid-area: toolbar; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px;
-  margin-bottom: 24px; padding: 14px 0 16px; border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 91%, transparent);
+.feed-toolbar { grid-area: toolbar; min-width: 0; margin-bottom: 22px; }
+#feedFilters { margin-top: 12px; }
+#feedFilters[open] {
+  padding: 14px;
+  border-radius: var(--lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
 }
+#feedFilters summary:hover { background: var(--surface-elevated); }
+#feedFilters .feed-visible-count { margin-top: 8px; }
+.feed-post-body .catch-place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: var(--caption);
+  margin-top: 6px;
+}
+.catch-place svg { color: var(--accent); flex: none; }
 .feed-visible-count { color: var(--ink-soft); font-size: .76rem; }
 .feed-toolbar-controls { display: flex; align-items: center; gap: 8px; }
 .feed-search, .feed-filter {
@@ -188,11 +202,9 @@
 }
 @media (max-width: 900px) {
   #feedi.page.active, :is([data-entry=saaliit],[data-entry=uusi-saalis]) #feedi { display: block; }
-  .feed-toolbar { position: static; margin: 0 0 18px; padding-top: 0; background: transparent; backdrop-filter: none; }
   .feed-auth-card { position: static; max-height: none; overflow: visible; margin-bottom: 20px; }
 }
 @media (max-width: 620px) {
-  .feed-toolbar { align-items: stretch; flex-direction: column; gap: 12px; }
   .feed-toolbar-controls { width: 100%; }
   .feed-search { width: 100%; min-width: 0; flex: 1; }
   .feed-filter { width: 44%; min-width: 126px; }
@@ -201,7 +213,6 @@
 }
 
 
-#feedi .feed-toolbar { position: static; gap: 8px; padding-block: 0 16px; }
 #feedFilters > summary {
   width: fit-content;
   padding-inline: 16px;
@@ -210,13 +221,12 @@
   border-radius: var(--md);
   font-size: var(--caption);
 }
-#feedFilters[open] { margin-top: 12px; }
+
 #feedi .feed-auth-card {
   background: linear-gradient(160deg, var(--accent-soft), var(--surface) 180px);
   border-color: var(--border-subtle);
 }
 #feedi h2, #feedi h3 { margin: 0; }
-#feedi .feed-toolbar:has(details[open]) { display: block; }
 #feedi :is(button, input:not([type=checkbox]), select, .btn, summary, .feed-location-share, .ff-next-profile-trigger) {
   min-height: 44px;
   min-width: 44px;
@@ -228,13 +238,12 @@
 #feedi .feed-post-header { padding-block: 14px; }
 #feedi .feed-post-body { padding-block: 12px 4px; }
 #feedi .feed-post-body details { margin-top: 8px; border-top: 1px solid var(--line); }
-#feedi .feed-post-body h3 { font-size: 1.15rem; line-height: 1.45; }
+#feedi .feed-post-body h3 { font-size: 1.3rem; line-height: 1.45; }
 #feedi .feed-expiry { display: block; }
 #feedi .feed-post-meta { min-width: 0; }
 #feedi .ff-next-profile-trigger { display: inline-flex; align-items: center; }
 #feedi .feed-auth-card:empty { min-height:180px; background:var(--surface); }
 @media (max-width: 700px) {
-  #feedi .feed-toolbar { flex-direction: row; align-items: center; }
   #feedi .feed-toolbar-controls { display: grid; grid-template-columns: minmax(0, 1fr); }
   #feedi .feed-toolbar-controls > * { width: 100%; }
   #feedi .feed-auth-card { padding: 12px; }

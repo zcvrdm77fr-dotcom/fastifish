@@ -230,3 +230,35 @@ body:has(dialog[open]){overflow:hidden}
 #nearbyWaterNote,#uistinDetail .fish-hero{margin-top:16px}
 #conditionsBar,#lureGrid{margin-top:24px}
 #lureRulesHead,#realLureHead,#waterVariantsHead,#fishSeasonsHead{margin-top:40px}
+
+/* Keep the map near the top of the viewport, including on smaller phones. */
+#merikartta .sea-chart-compact-head, .feed-cover {
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: var(--lg);
+  color: #fff;
+  background: linear-gradient(90deg, #041521eb, #041521ac 38%, transparent 76%),
+              var(--scene) 72% 60% / cover no-repeat #072531;
+}
+#merikartta .sea-chart-compact-head {
+  --scene: url(./saaristo.jpg);
+  padding-block: clamp(14px, 2vw, 26px);
+}
+.feed-cover { --scene: url(./vene.jpg); }
+.feed-cover h2 { font-size: clamp(1.75rem, 3.6vw, 2.85rem); }
+.feed-cover p, #merikartta .sea-chart-compact-head p { color: #e5f1f7; max-width: 55%; }
+.feed-cover p { margin-top: 6px; }
+@media(max-width: 720px) {
+  #merikartta .sea-chart-compact-head, .feed-cover {
+    background-image: linear-gradient(90deg, #041521f2, #0415219e 64%, #04152129), var(--scene);
+    padding-inline: 16px;
+  }
+  .feed-cover p, #merikartta .sea-chart-compact-head p { max-width: 82%; font-size: .9rem; }
+  #merikartta .sea-chart-compact-head h2 { font-size: clamp(1.25rem, 5vw, 1.625rem); }
+}
+#tipsGrid .tag, #linksGrid .tag { font-weight: 650; }
+#tipsGrid article { border-top: 3px solid var(--accent); }
+#tipsGrid article:nth-child(3n+2) { border-top-color: var(--info-text); }
+#tipsGrid article:nth-child(3n) { border-top-color: var(--sun); }
+#linksGrid .card-links { width: 100%; gap: 6px; }
+#linksGrid .btn { flex: 1 1 auto; border-color: var(--border-default); }
+#linksGrid .btn:hover { color: var(--accent); border-color: var(--accent); }
