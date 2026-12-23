@@ -155,6 +155,8 @@
   .stat .time-of-day{font-size:1.0625rem}
   .hbar-track{height:112px}
   .hbar-time{font-size:.6875rem}
+}
+@media(max-width:799px){
   .day-card{min-width:96px;scroll-snap-align:start}
   .daily-forecast-row{grid-template-columns:repeat(7,minmax(96px,1fr));overflow-x:auto;scroll-snap-type:x proximity;padding:6px}
   .grid article,.fish-body{padding:20px}
@@ -185,7 +187,7 @@
 @media(max-width:639px){
   #speciesButtons:empty{min-height:96px}
 }
-@media(max-width:399px){
+@media(max-width:459px){
   .strip .stat{padding:10px}
   .strip .label{flex-direction:column;align-items:flex-start;line-height:1.3;font-size:.75rem}
 }

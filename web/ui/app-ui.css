@@ -21,7 +21,7 @@
 .outing::before {
   content: '';
   z-index: -1;
-  background: linear-gradient(90deg, #031721e6, #031721b8 32%, transparent 62%);
+  background: linear-gradient(90deg, #031721e6, #031721bc 39%, transparent 62%);
 }
 .outing-copy { padding: clamp(40px, 5vw, 66px) clamp(28px, 5vw, 60px); }
 .outing-date {
@@ -54,7 +54,7 @@
   color: #e0edf3;
   font-size: clamp(1rem, 1.45vw, 1.15rem);
   line-height: 1.55;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .outing-links { display: flex; flex-wrap: wrap; gap: 12px; }
 .outing-links a {
