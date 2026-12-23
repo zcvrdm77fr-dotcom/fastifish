@@ -180,9 +180,6 @@ document.addEventListener('pointerdown', event => {
 document.addEventListener('focusin', event => {
   if (!popup.hidden && !field.contains(event.target)) resetSearch();
 });
-document.addEventListener('ff-language', () => {
-  searchInput.placeholder = fi() ? 'Esim. Saimaa' : 'e.g. Saimaa';
-  resetSearch();
-});
+document.addEventListener('ff-language', () => resetSearch());
 document.addEventListener('ff-view', () => resetSearch());
 locSel.addEventListener('change', () => resetSearch());

@@ -20,12 +20,15 @@ const BASE_SPECIES_IDS = ["hauki","kuha","ahven","taimen","sarki"];
 function getSpeciesForCountry(lang, countryCode) {
   const all = SPECIES_TRANS[lang];
   const baseOnly = all.filter(s => BASE_SPECIES_IDS.includes(s.id));
-  if (!countryCode) return baseOnly;
+  // A deliberate selection (a favorite, a shared link or a lure detail)
+  // stays available when language changes or a GPS response arrives later.
+  const includeCurrent = list => all.filter(s => list.includes(s) || s.id === spSel.value);
+  if (!countryCode) return includeCurrent(baseOnly);
   const filtered = all.filter(s => {
     const countries = SPECIES_COUNTRY_MAP[s.id];
     return !countries || countries.includes(countryCode);
   });
-  return filtered.length ? filtered : baseOnly;
+  return includeCurrent(filtered.length ? filtered : baseOnly);
 }
 
 // Hakee karkean maakoodin Nominatimin reverse-geokoodauksesta (kevyt zoom=3, eli
@@ -60,6 +63,17 @@ function applyCountrySpeciesFilter() {
   document.dispatchEvent(new Event('ff-species'));
   renderFishInfo(spSel.value);
   if (typeof actions.refresh === "function") actions.refresh();
+}
+
+export function chooseSpecies(id) {
+  const fish = SPECIES_TRANS[selection.currentLang].find(item => item.id === id);
+  if (!fish) return false;
+  if (!selection.SPECIES.some(item => item.id === id)) {
+    selection.SPECIES = [...selection.SPECIES, fish];
+    spSel.add(new Option(fish.name, fish.id));
+  }
+  spSel.value = id;
+  return true;
 }
 
 export { country, getSpeciesForCountry, detectCountryCode, applyCountrySpeciesFilter };

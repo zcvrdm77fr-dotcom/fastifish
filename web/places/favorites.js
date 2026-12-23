@@ -2,6 +2,7 @@ import { actions } from '../actions.js';
 import { LOCATIONS } from '../data/locations.js';
 import { SPECIES_TRANS } from '../data/species.js';
 import { selection } from '../state.js';
+import { chooseSpecies } from './species.js';
 import { choosePlace } from './search.js';
 import { locSel, spSel } from './select.js';
 
@@ -39,9 +40,8 @@ function currentPair() {
 
 function openFavorite(pair) {
   const index = LOCATIONS.findIndex(entry => entry.name === pair.place);
-  if (index < 0 || !selection.SPECIES.some(fish => fish.id === pair.fish)) return;
+  if (index < 0 || !chooseSpecies(pair.fish)) return;
   document.getElementById('nearbySection').dataset.expanded = 'false';
-  spSel.value = pair.fish;
   choosePlace(index);
   actions.showPage('kelimittari');
   document.getElementById('locationSelect').focus({ preventScroll: true });
@@ -69,7 +69,7 @@ function renderFavorites() {
     label.textContent = fi() ? 'Suosikit' : 'Favorites';
     group.append(label);
     for (const pair of favorites) {
-      const fish = selection.SPECIES.find(item => item.id === pair.fish);
+      const fish = SPECIES_TRANS[selection.currentLang].find(item => item.id === pair.fish);
       if (!fish) continue;
       const button = document.createElement('button');
       button.type = 'button';

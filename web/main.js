@@ -5,6 +5,7 @@ import { setGauge } from './forecast/score.js';
 import { hasSharedTrip } from './forecast/share.js';
 import { useNearbySpot } from './places/nearby.js';
 import './places/favorites.js';
+import { chooseSpecies } from './places/species.js';
 import { showLureDetail } from './lures/recommend.js';
 import { escapeHtml } from './shared/html.js';
 import { storage } from './shared/storage.js';
@@ -33,7 +34,7 @@ function openRoute() {
   const hash = location.hash.slice(1);
   if (hash.startsWith('uistimet/')) {
     const fish = hash.slice('uistimet/'.length);
-    if (selection.SPECIES.some(item => item.id === fish)) return showLureDetail(fish, true);
+    if (chooseSpecies(fish)) return showLureDetail(fish, true);
     history.replaceState(null, '', '#uistimet');
     return showPage('uistimet', true);
   }

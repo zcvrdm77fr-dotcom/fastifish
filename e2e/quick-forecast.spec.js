@@ -100,3 +100,18 @@ test('lure details support Back, Forward, reload and a keyboard skip link even o
   await page.goto('/#uistimet/unknown');
   await expect(page.locator('#uistimet')).toBeVisible();
 });
+
+test('manual conditions survive a trip to lure recommendations until an explicit refresh', async ({ page }) => {
+  await page.goto('/#keli');
+  await page.locator('#mTemp').fill('6');
+  await page.locator('#mCalcBtn').click();
+  await expect(page.locator('#updatedText')).toContainText('käsin syötetty', { ignoreCase: true });
+  await page.evaluate(() => { location.hash = 'uistimet/kuha'; });
+  await expect(page.locator('#detailFishInfo h3')).toHaveText('Kuha');
+  await expect(page.locator('.now-badge')).toHaveText('Syötetyillä tiedoilla');
+  await page.goBack();
+  await expect(page.locator('#stripHost')).toContainText('6.0°C');
+  await page.locator('#refreshBtn').click();
+  await expect(page.locator('#manualForm')).toBeVisible();
+  await expect(page.locator('#updatedText')).toContainText('Sään haku ei onnistunut');
+});

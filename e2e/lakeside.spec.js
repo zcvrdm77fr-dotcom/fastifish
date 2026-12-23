@@ -92,7 +92,9 @@ test('explore a day and hour, change fish and language, then return to the rolli
   await expect(day).toHaveAttribute('aria-pressed', 'true');
   const hour = page.getByRole('slider', { name: 'Choose hour' });
   await expect(hour).toContainText('2:00 PM');
+  const refreshed = page.waitForRequest(/^https:\/\/opendata\.fmi\.fi\//);
   await page.locator('#refreshBtn').click();
+  await refreshed;
   await expect(hour).toHaveAttribute('aria-valuenow', '15');
   await hour.press('Home');
   await expect(page.getByRole('button', { name: 'Previous hour' })).toBeDisabled();
