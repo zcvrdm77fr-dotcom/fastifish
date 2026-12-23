@@ -33,7 +33,7 @@ test('place suggestions keep the selected spot until a keyboard or pointer choic
 
 test('a favorite reopens a named water and fish from home and can be removed', async ({ page }) => {
   await page.goto('/#keli');
-  await page.locator('#locationSearch').fill('Puumala');
+  await page.locator('#locationSearch').fill('Puumala Saimaa');
   await page.locator('#locationSearch').press('Enter');
   await page.locator('#speciesSelect').selectOption('ahven');
   const favorite = page.locator('#savePair');
@@ -48,7 +48,7 @@ test('a favorite reopens a named water and fish from home and can be removed', a
   await expect(shortcut).toContainText('Perch');
   await shortcut.click();
   await expect(page).toHaveURL(/#keli$/);
-  await expect(page.locator('#locationSelect option:checked')).toContainText('Puumala');
+  await expect(page.locator('#locationSelect option:checked')).toHaveText('Puumala - Saimaa');
   await expect(page.locator('#speciesSelect')).toHaveValue('ahven');
   await favorite.click();
   await expect(page.locator('#forecastPairs')).toBeHidden();
@@ -114,4 +114,38 @@ test('manual conditions survive a trip to lure recommendations until an explicit
   await page.locator('#refreshBtn').click();
   await expect(page.locator('#manualForm')).toBeVisible();
   await expect(page.locator('#updatedText')).toContainText('Sään haku ei onnistunut');
+});
+
+test('looking nearby preserves the chosen water and reuses the catalogue on selection', async ({ context, page }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 61.5, longitude: 23.8 });
+  let calls = 0;
+  await page.route('https://api.open-meteo.com/v1/forecast*', route => {
+    calls++;
+    const time = new Date().toISOString();
+    const latitudes = new URL(route.request().url()).searchParams.get('latitude').split(',');
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: latitudes.map(() => ({
+        hourly: {
+          time: [time], pressure_msl: [1012], wind_speed_10m: [3], cloud_cover: [55], temperature_2m: [12]
+        },
+        daily: { time: [time.slice(0, 10)], sunrise: [time], sunset: [time] }
+      }))
+    });
+  });
+  await page.goto('/#keli');
+  await page.locator('#toggleNearbyBtn').click();
+  const first = page.locator('#nearbyGrid .spot-card').first();
+  await expect(first).toBeVisible();
+  const selected = page.locator('#locationSelect option:checked');
+  await expect(selected).toContainText('Naantali');
+  await page.locator('#speciesSelect').selectOption('kuha');
+  const label = await first.locator('.spot-title').textContent();
+  await first.locator('[data-spot]').click();
+  await expect(selected).toHaveText(label);
+  await expect(page.locator('#locationSelect')).toHaveValue(/^\d+$/);
+  await expect(page.locator('#toggleNearbyBtn')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#savePair')).toBeVisible();
+  expect(calls).toBe(1);
 });

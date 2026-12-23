@@ -97,7 +97,11 @@ function search() {
   const hits = catalogue.filter(entry => words.every(word => entry.text.includes(word)));
   hits.sort((a, b) => Number(b.text.startsWith(term)) - Number(a.text.startsWith(term)));
   optionsFor(hits, locSel.value);
+  const opening = popup.hidden;
   popup.hidden = false;
+  if (opening && window.matchMedia('(max-width: 639px)').matches) {
+    field.scrollIntoView({ block: 'start' });
+  }
   searchInput.setAttribute('aria-expanded', 'true');
   world.hidden = term.length < 3;
   world.textContent = fi() ? 'Hae myös maailmalta' : 'Search worldwide';

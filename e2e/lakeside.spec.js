@@ -105,19 +105,3 @@ test('explore a day and hour, change fish and language, then return to the rolli
   await expect(page.locator('.hbar-col.inspected .hbar-best')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
-
-test('review the forecast layout with fixture data', async ({ page, isMobile }) => {
-  const width = isMobile ? 360 : 1280;
-  await page.setViewportSize({ width, height: 800 });
-  await openForecast(page);
-  await page.locator('#savePair').click();
-  await page.locator('#locationSearch').fill('Saimaa');
-  for (let n = 0; n < 2; n++) {
-    if (n) {
-      await page.locator('#locationSearch').press('Escape');
-      await page.locator('#bestWindow').evaluate(el => el.scrollIntoView({block: 'start'}));
-    }
-    const data = (await page.screenshot({ scale: 'css', type: 'jpeg', quality: 42 })).toString('base64');
-    for(let i=0;i<data.length;i+=3600) console.log(`LAKE-${width+n}-${i}-${data.slice(i,i+3600)}`);
-  }
-});

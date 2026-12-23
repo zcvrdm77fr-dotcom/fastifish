@@ -339,6 +339,7 @@
 .daily-forecast-head { align-items: center; }
 .daily-forecast-head p { flex-basis: 100%; }
 .best-window > span { flex: 1 1 180px; }
+.best-hour:disabled { opacity: 1; background: none; border-color: transparent; padding-inline: 0; font-weight: 500; color: var(--text-secondary); cursor: default; }
 .hbar-chart { cursor: pointer; margin-bottom: 14px; }
 .hbar-col.inspected .hbar-track { background-color: var(--accent-soft); border-radius: 6px 6px 0 0; }
 .inspected .hbar { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -365,5 +366,8 @@
   .hour-detail { font-size: .875rem; line-height: 1.4; }
   .hour-detail span { font-size: .8125rem; }
   .best-window { padding: 10px; font-size: var(--caption); }
-  .best-hour { width: 100%; }
+  .best-window > span { flex-basis: 110px; }
+  .best-hour { padding: 2px 6px; width: 42%; min-height: 48px; }
+  .hour-detail { text-wrap: balance; }
+  #placeMatches { max-height: min(28dvh, 214px); }
 }

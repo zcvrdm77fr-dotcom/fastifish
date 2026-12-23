@@ -130,7 +130,6 @@ function bindHourPicker(host, timeline, bestIndex) {
   const best = document.createElement('button');
   best.type = 'button';
   best.className = 'best-hour';
-  best.textContent = fi ? 'Paras tunti' : 'Best hour';
   document.getElementById('bestWindow').append(best);
   host.append(panel);
   const number = new Intl.NumberFormat(fi ? 'fi-FI' : 'en-GB', { maximumFractionDigits: 1 });
@@ -147,9 +146,9 @@ function bindHourPicker(host, timeline, bestIndex) {
     const date = new Date(point.localTime.slice(0, 10) + 'T12:00:00');
     const title = dayShortLabel(date) + ' ' + fmtDayDate(date) + ' · ' + hourLabel(point) + ' · ' + point.score + '/100';
     const stats = [
-      number.format(point.temp) + ' °C',
-      (fi ? 'Tuuli ' : 'Wind ') + number.format(point.wind) + ' m/s',
-      (fi ? 'Pilvet ' : 'Cloud ') + Math.round(point.cloud) + ' %'
+      number.format(point.temp) + '\u00a0°C',
+      (fi ? 'Tuuli ' : 'Wind ') + number.format(point.wind) + '\u00a0m/s',
+      (fi ? 'Pilvet ' : 'Cloud ') + Math.round(point.cloud) + '\u00a0%'
     ].join(' · ');
     detail.firstElementChild.textContent = title;
     detail.lastElementChild.textContent = stats;
@@ -158,6 +157,9 @@ function bindHourPicker(host, timeline, bestIndex) {
     prev.disabled = i === 0;
     next.disabled = i === timeline.length - 1;
     best.disabled = i === bestIndex;
+    best.textContent = i === bestIndex
+      ? (fi ? 'Valitse tunti kaaviosta' : 'Pick an hour on the chart')
+      : (fi ? 'Näytä paras' : 'Show best');
   }
 
   inspect(retained >= 0 ? retained : bestIndex, retained >= 0);
