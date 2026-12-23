@@ -4,7 +4,8 @@ import { refresh } from './forecast/meter.js';
 import { setGauge } from './forecast/score.js';
 import { hasSharedTrip } from './forecast/share.js';
 import { useNearbySpot } from './places/nearby.js';
-import './places/search.js';
+import './places/favorites.js';
+import { showLureDetail } from './lures/recommend.js';
 import { escapeHtml } from './shared/html.js';
 import { storage } from './shared/storage.js';
 import { selection } from './state.js';
@@ -30,6 +31,12 @@ delete document.documentElement.dataset.compact;
 
 function openRoute() {
   const hash = location.hash.slice(1);
+  if (hash.startsWith('uistimet/')) {
+    const fish = hash.slice('uistimet/'.length);
+    if (selection.SPECIES.some(item => item.id === fish)) return showLureDetail(fish, true);
+    history.replaceState(null, '', '#uistimet');
+    return showPage('uistimet', true);
+  }
   const known = Object.keys(routes).find(key => routes[key] === hash);
   const deepLink = document.getElementById(hash)?.closest('.page');
   const id = hasSharedTrip && !hash ? 'kelimittari' : known || deepLink?.id || 'alku';

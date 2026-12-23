@@ -57,6 +57,7 @@ function applyCountrySpeciesFilter() {
   if (currentFishId && selection.SPECIES.some(s => s.id === currentFishId)) {
     spSel.value = currentFishId;
   }
+  document.dispatchEvent(new Event('ff-species'));
   renderFishInfo(spSel.value);
   if (typeof actions.refresh === "function") actions.refresh();
 }

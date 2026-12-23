@@ -28,13 +28,31 @@ function showManualFallback(){
   selection.lastWeatherData=null;
   selection.lastDailySummaries=null;
 }
-async function refresh(){
+function showNext24() {
+  const { lastWeatherData: data, lastDailySummaries: days, lastSpeciesForDaily: fish, lastLocForDaily: place } = selection;
+  if (!data || !days?.length) return;
+  if (selection.dayView) selection.inspectedTime = null;
+  selection.dayView = false;
+  selection.selectedDayKey = days[0].dateKey;
+  renderHourlyChart(buildHourlyTimeline(data, days[0].hours[0], fish, place));
+  renderDailyForecast(days, selection.selectedDayKey);
+  sharing.sharePanel?.update();
+}
+
+document.getElementById('next24').addEventListener('click', showNext24);
+
+let fetchedAt = 0;
+async function refresh(force = false){
   // Varmistetaan että käytetään oikeaa lokaatiota
   const locIndex = locSel.value;
   const loc=resolveLocation(locIndex);
   const species=spSel.value;
 
-  if(!loc) return;
+  if(!loc || !species) return;
+  document.dispatchEvent(new Event('ff-selection'));
+  renderFishInfo(species);
+  const reuse = !force && selection.lastWeatherData && loc === selection.lastLocForDaily
+    && Date.now() - fetchedAt < 10 * 60 * 1000;
   const requestId=++sharing.latestMeterRequest;
   sharing.shareLoading=true;
   sharing.sharePanel?.update();
@@ -55,8 +73,15 @@ async function refresh(){
   document.getElementById('refreshBtn').setAttribute('aria-busy', 'true');
   document.getElementById("manualForm").classList.remove("show");
   setGauge(null, loadLabel);
+  if (!reuse) {
+    document.getElementById('dailyForecastHost').replaceChildren();
+    document.getElementById('next24').hidden = true;
+    document.getElementById('hourlyHost').replaceChildren();
+    document.getElementById('bestWindow').replaceChildren();
+    renderLures(species, null, 'loading');
+  }
   try{
-    const data=await fetchWeather(loc);
+    const data = reuse ? selection.lastWeatherData : await fetchWeather(loc);
     if(requestId!==sharing.latestMeterRequest)return;
     const idx=nearestHourIndex(data.hourly.time);
     const info=computeScore(data,idx,species,loc);
@@ -66,26 +91,29 @@ async function refresh(){
     renderStrip(info);
     selection.lastInfo=info;
     renderLures(species,info);
-    renderHourlyChart(buildHourlyTimeline(data,idx,species,loc));
+    if (!reuse) fetchedAt = Date.now();
     selection.lastWeatherData=data;
     selection.lastSpeciesForDaily=species;
     selection.lastLocForDaily=loc;
     selection.lastDailySummaries=buildDailySummaries(data,idx,species,loc,7);
-    selection.selectedDayKey=selection.lastDailySummaries.length?selection.lastDailySummaries[0].dateKey:null;
-    if(sharing.sharedDayToOpen && loc===sharedPlace && species===sharedFish.id)actions.selectForecastDay(sharing.sharedDayToOpen);
-    sharing.sharedDayToOpen=null;
-    renderDailyForecast(selection.lastDailySummaries,selection.selectedDayKey);
-    renderFishInfo(species);
-    document.getElementById("updatedText").textContent=`${loc.name} · ${updatedLabel} ${new Date().toLocaleTimeString(selection.currentLang === 'fi' ? "fi-FI" : "en-US",{hour:"2-digit",minute:"2-digit"})}`;
+    const requestedDay = sharing.sharedDayToOpen && loc === sharedPlace && species === sharedFish?.id
+      ? sharing.sharedDayToOpen : selection.dayView && selection.selectedDayKey;
+    sharing.sharedDayToOpen = null;
+    if (selection.lastDailySummaries.some(day => day.dateKey === requestedDay)) {
+      actions.selectForecastDay(requestedDay);
+    } else {
+      showNext24();
+    }
+    document.getElementById("updatedText").textContent=`${loc.name} · ${updatedLabel} ${new Date(fetchedAt).toLocaleTimeString(selection.currentLang === 'fi' ? "fi-FI" : "en-US",{hour:"2-digit",minute:"2-digit"})}`;
   }catch(e){
     if(requestId!==sharing.latestMeterRequest)return;
     setGauge(null, manualLabel);
     document.getElementById("verdictText").textContent=errorLabel;
     document.getElementById('updatedText').textContent = errorLabel;
     showManualFallback();
-    selection.lastInfo=computeScoreFromValues({delta:-1,wind:4,cloud:50,temp:14,isPrimeTime:false},species,loc);
-    renderLures(species,selection.lastInfo);
-    renderFishInfo(species);
+    selection.lastInfo = null;
+    document.getElementById('next24').hidden = true;
+    renderLures(species, null, 'unavailable');
   } finally {
     if (requestId === sharing.latestMeterRequest) {
       document.getElementById('refreshBtn').removeAttribute('aria-busy');
@@ -95,9 +123,9 @@ async function refresh(){
     }
   }
 }
-document.getElementById("refreshBtn").addEventListener("click",refresh);
-locSel.addEventListener("change",refresh);
-spSel.addEventListener("change",()=>{renderFishInfo(spSel.value);refresh()});
+document.getElementById('refreshBtn').addEventListener('click', () => refresh(true));
+locSel.addEventListener('change', () => refresh());
+spSel.addEventListener('change', () => refresh());
 document.getElementById("mCloud").addEventListener("input",e=>document.getElementById("mCloudVal").textContent=e.target.value);
 document.getElementById('manualForm').addEventListener('submit', event => {
   event.preventDefault();
@@ -110,7 +138,7 @@ document.getElementById('manualForm').addEventListener('submit', event => {
   document.getElementById("verdictText").textContent=verdictSentence(info)+` (${manualLabel})`;
   renderStrip(info);
   selection.lastInfo=info;
-  renderLures(species,info);
+  renderLures(species, info, 'manual');
   const manualTitle = selection.currentLang === 'fi' ? 'Käsin syötetty keli' : 'Manually entered weather';
   document.getElementById("updatedText").textContent=`${manualTitle} · ${new Date().toLocaleTimeString(selection.currentLang === 'fi' ? "fi-FI" : "en-US",{hour:"2-digit",minute:"2-digit"})}`;
 });

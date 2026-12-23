@@ -140,7 +140,7 @@ function scoreForHour(data,idx,species,loc){
   const isPrimeTime=Math.abs(hourDate-sunrise)/60000<=90||Math.abs(hourDate-sunset)/60000<=90;
   const isSeaSummer=isSeaLocation(loc)&&isSummerMonth(hourDate);
   const core=computeCoreScore({delta,wind,cloud,temp,isPrimeTime,species,isSeaSummer});
-  return {time:hourDate,score:core.score,isPrimeTime};
+  return {time:hourDate, localTime:h.time[idx].slice(0,16), score:core.score, isPrimeTime, wind, temp, cloud};
 }
 function buildHourlyTimeline(data,startIdx,species,loc){
   const endIdx=Math.min(data.hourly.time.length-1,startIdx+24), timeline=[];

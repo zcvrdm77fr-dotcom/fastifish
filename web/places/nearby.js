@@ -4,7 +4,8 @@ import { scoreLabel, nearestHourIndex, computeScore } from '../forecast/score.js
 import { renderCitySpots, renderWaterInfo, renderStructureHints } from './details.js';
 import { haversineKm, fmtKm } from './distance.js';
 import { renderNearbyMap } from './markers.js';
-import { locSel, spSel, addDynamicLocation } from './select.js';
+import { spSel, addDynamicLocation } from './select.js';
+import { choosePlace } from './search.js';
 import { country, detectCountryCode, applyCountrySpeciesFilter } from './species.js';
 import { NEARBY_SHOW_COUNT } from './waters.js';
 import { fetchWeatherBatch } from './weather.js';
@@ -18,10 +19,14 @@ function renderNearbyError(msg){
   if (wrap) wrap.classList.add("is-empty");
 }
 function useNearbySpot(s){
-  const key=addDynamicLocation({name:s.name, lat:s.lat, lon:s.lon});
-  locSel.value=key;
-  actions.refresh();
-  actions.showPage("kelimittari");
+  const index = LOCATIONS.findIndex(p => p.name === s.name && p.lat === s.lat && p.lon === s.lon);
+  const section = document.getElementById('nearbySection');
+  section.dataset.expanded = 'false';
+  choosePlace(index < 0 ? addDynamicLocation(s) : index);
+  actions.showPage('kelimittari');
+  const main = document.getElementById('main');
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: 'start' });
 }
 
 function renderNearbySpots(spots, userLat, userLon){
@@ -93,13 +98,8 @@ async function loadNearbySpots(userLat,userLon){
       .map(l=>({name:l.name, lat:l.lat, lon:l.lon, distance:haversineKm(userLat,userLon,l.lat,l.lon)}))
       .sort((a,b)=>a.distance-b.distance);
 
-    // Lähin oikea kalapaikka lisätään listalle valittavaksi vaihtoehdoksi
-    const nearestReal = byDistance[0] || mePoint;
-    addDynamicLocation(nearestReal);
-    // Käyttäjän tarkka oma sijainti lisätään listan kärkeen ja asetetaan oletukseksi
-    const meKey = addDynamicLocation(mePoint);
-    locSel.value=meKey;
-    actions.refresh();
+    // Looking for nearby spots must not overwrite the user's forecast selection.
+    addDynamicLocation(mePoint);
 
     const statusEl = document.getElementById("nearbyStatus");
     if (statusEl) {

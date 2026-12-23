@@ -97,6 +97,7 @@ const files = new Set([
   '/web/map/weather.js',
   '/web/places/details.js',
   '/web/places/distance.js',
+  '/web/places/favorites.js',
   '/web/places/markers.js',
   '/web/places/nearby.js',
   '/web/places/search.js',

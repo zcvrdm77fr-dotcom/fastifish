@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v39';
+const CACHE_VERSION = 'v40';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -61,6 +61,7 @@ const STATIC_ASSETS = [
   '/web/main.js',
   '/web/places/details.js',
   '/web/places/distance.js',
+  '/web/places/favorites.js',
   '/web/places/markers.js',
   '/web/places/nearby.js',
   '/web/places/search.js',
