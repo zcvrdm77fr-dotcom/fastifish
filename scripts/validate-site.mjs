@@ -78,7 +78,9 @@ for (const file of indexableHtmlFiles) {
   if (!/<meta\s+property=["']og:image["']\s+content=["']https:\/\/fastfishin\.com\/og-image\.png["']/i.test(html)) fail(file, 'Open Graph -kuva puuttuu');
   if (!/<meta\s+name=["']twitter:card["']\s+content=["']summary_large_image["']/i.test(html)) fail(file, 'Twitter/X large image -kortti puuttuu');
   if (!/<meta\s+name=["']twitter:image["']\s+content=["']https:\/\/fastfishin\.com\/og-image\.png["']/i.test(html)) fail(file, 'Twitter/X-kuva puuttuu');
-  if (!/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-7506133239289138/i.test(html)) fail(file, 'AdSense-tarkistuskoodi puuttuu tai publisher ID ei täsmää');
+  if (!/name="google-adsense-account" content="ca-pub-7506133239289138"/i.test(html)) fail(file, 'AdSense-julkaisija puuttuu');
+  const loader = html.includes('adsbygoogle.js?client=ca-pub-7506133239289138');
+  if (loader !== html.includes('data-ff-placement="guide"')) fail(file, 'Mainosskripti kuuluu vain artikkelin mainospaikkaan');
   if (visibleWords(html) < 200) fail(file, `näkyvää sisältöä vain ${visibleWords(html)} sanaa`);
 
   if (file === 'index.html') {

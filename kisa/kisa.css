@@ -185,7 +185,6 @@ input:read-only{color:var(--sea)}
 .guide article:last-child [data-icon]{color:var(--warning-text);background:var(--warning-bg)}
 .guide h3{margin:7px 0}
 .guide p{color:var(--muted);font-size:.96rem;line-height:1.6}
-[data-ff-placement]{--ink-soft:var(--muted)}
 .picker{position:relative;margin-top:16px}
 #image{position:absolute;width:1px;height:1px;min-height:0;padding:0;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
 .choose{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;cursor:pointer;background:var(--surface);color:var(--sea);border:1px dashed var(--border-strong);border-radius:12px;padding:13px;margin:0}
