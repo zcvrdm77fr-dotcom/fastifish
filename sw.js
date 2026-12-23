@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v37';
+const CACHE_VERSION = 'v38';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -16,7 +16,10 @@ async function saveTile(request, response) {
 
 const STATIC_ASSETS = [
   '/index.html',
-  '/jarvi.webp',
+  '/web/ui/aamu.jpg',
+  '/web/ui/reitti.jpg',
+  '/web/ui/vaappu.jpg',
+  '/web/ui/mokki.jpg',
   '/404.html',
   '/app.js',
   '/web/actions.js',

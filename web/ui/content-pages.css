@@ -1,13 +1,17 @@
 /* Reading views, with the same measure for every section and its title. */
 :root{--read-width:min(68ch,100% - var(--gutter)*2)}
 body{line-height:1.65}
-.topbar{border-bottom:1px solid var(--border-subtle);font-size:var(--body-sm)}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border-subtle);font-size:var(--body-sm)}
 .topbar-inner,.topbar>.nav,.topbar nav,.footer-links,.article-meta,.panel-title{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap}
 .topbar-inner,.topbar>.nav{width:min(var(--max-width),100% - var(--gutter)*2);margin:auto;min-height:72px;padding-block:8px}
 .topbar a,.brand,.back-link{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:var(--text-secondary)}
 .brand,.topbar .brand{margin-right:auto;letter-spacing:-.04em;font-size:1.25rem;font-weight:750;color:var(--ink)}
 .topbar .brand a{color:inherit}
-.topbar a:hover{color:var(--accent)}
+.topbar a:hover,.topbar [aria-current=page]{color:var(--accent)}
+.topbar .theme-toggle,.topbar .theme-toggle-fab{border-radius:50%}
+.hero .guide-cover{width:100%;height:auto;border-radius:var(--lg);margin:24px 0}
+.hero .lead,.hero .lede{color:var(--text-primary)}
+.hero .eyebrow{color:var(--sun)}
 .theme-toggle,.theme-toggle-fab{width:44px;height:44px;flex:none;padding:0;border:1px solid var(--border-default);background:var(--surface)}
 .topbar svg{width:20px;height:20px}
 [data-theme=dark] .icon-moon,[data-theme=light] .icon-sun{display:none}
@@ -27,7 +31,7 @@ strong,b{color:var(--text-primary)}
 .article-meta{gap:4px 16px;margin-block:20px}
 .article-meta span{max-width:100%}
 .hero .button,.hero .btn{margin-block:8px}
-.toc,.hero-panel,.checksheet,.callout{padding:20px 24px;margin-top:32px;background:var(--surface);border-radius:var(--lg)}
+.toc,.hero-panel,.checksheet,.callout{border:1px solid var(--border-subtle);padding:20px 24px;margin-top:32px;background:var(--surface);border-radius:var(--lg)}
 summary{cursor:pointer;font-weight:650;color:var(--accent);min-height:44px;padding-block:8px}
 .toc ul,.toc ol{margin:8px 0 0;padding-inline-start:20px}
 .toc a,.related a,.footer-links a{display:inline-block;padding-block:6px}

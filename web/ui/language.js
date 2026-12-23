@@ -13,7 +13,22 @@ import { selection } from '../state.js';
 import { renderDeviceSelector } from './devices.js';
 import { renderConsentBanner, openGooglePrivacyChoices } from './privacy.js';
 
+function updateOutingDate() {
+  const date = document.getElementById('outingDate');
+  if (!date) return;
+  const now = new Date();
+  const locale = document.documentElement.lang === 'fi' ? 'fi-FI' : 'en-GB';
+  date.dateTime = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map(value => String(value).padStart(2, '0')).join('-');
+  date.textContent = now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateOutingDate();
+});
+
 function translateNavigation(lang) {
+  updateOutingDate();
   document.querySelectorAll('[data-en]').forEach(node => {
     node.dataset.fi ??= node.textContent;
     node.textContent = node.dataset[lang];

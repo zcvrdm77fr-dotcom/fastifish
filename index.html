@@ -13,7 +13,7 @@
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="manifest" href="/manifest.json">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="FastFishing for language models">
-<meta name="theme-color" content="#071a20">
+<meta name="theme-color" content="#081722">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="https://fastfishin.com/">
@@ -159,9 +159,9 @@
   })();
 </script>
 <link rel="stylesheet" href="/web/forecast/dashboard.css">
-<link rel="stylesheet" href="/web/map/map.css?v=36">
+<link rel="stylesheet" href="/web/map/map.css?v=38">
 <link rel="stylesheet" href="/web/feed/feed.css">
-<link rel="stylesheet" href="/web/ui/app-ui.css?v=6">
+<link rel="stylesheet" href="/web/ui/app-ui.css?v=7">
 <!-- Saalisfeedin palvelimen osoite. Muokkaa web/feed/feed-config.js:ää, älä tätä riviä. -->
 <link rel="stylesheet" href="/web/feed/profiles.css">
 <link rel="stylesheet" href="/web/ui/navigation.css">
@@ -178,8 +178,11 @@
 <header class="topbar">
   <div class="shell nav">
     <h1><a class="brand" href="/" data-go="alku">
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 10Q11 3 19 6l9 3M5 16q6-6 14-4l4 1M5 23q4-4 9-5v5a4 4 0 0 0 8 0v-3l-2 2"/>
+      <svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true" fill="currentColor">
+        <circle cx="27" cy="10" r="8" fill="var(--sun)"/>
+        <path d="M2 12q6 0 10 5C19 9 31 5 43 13c-5 9-16 14-29 10 8 0 16-3 21-8-10 5-18 3-24 8l-8 5 3-9Z" stroke="var(--canvas)" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="36" cy="13" r="1.45" fill="var(--canvas)"/>
+        <path d="M7 32c10-11 20 2 34-11C31 36 18 25 7 32"/>
       </svg>FastFishing</a></h1>
     <nav class="tabs" aria-label="Sivut" id="navTabs">
       <button class="tab-btn active" data-page="alku" data-en="Home">Koti</button>
@@ -255,15 +258,24 @@
 <main class="shell" id="main" tabindex="-1">
   <section id="alku" class="page active" aria-label="Etusivu">
     <div class="outing">
-      <img src="/jarvi.webp" width="1040" height="354" alt="Kalastaja järvellä" fetchpriority="high">
+      <img src="/web/ui/aamu.jpg" width="1632" height="544" alt="Kalastaja järvellä" fetchpriority="high">
       <div class="outing-copy">
-        <h2 data-en="Going fishing?">Kalaan tänään?</h2>
+        <div class="outing-date">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 16h20m-16 4h12M6 16a6 6 0 0 1 12 0M12 3v3M4 7l2 2m12 0 2-2M2 12h1m18 0h1"/>
+          </svg>
+          <time id="outingDate"></time>
+        </div>
+        <h2><span data-en="Going">Kalaan</span> <em data-en="fishing?">tänään?</em></h2>
         <p data-en="Check the seven-day forecast and pick the best time to fish.">Vertaa seitsemän päivän kalakeliä ja löydä paras aika lähteä vesille.</p>
         <div class="outing-links">
           <a class="button" href="#keli" data-go="kelimittari"><span data-en="See forecast">Katso kalakeli</span>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           </a>
-          <a href="#merikartta" data-go="merikartta" data-en="Open map">Avaa kartta</a>
+          <a href="#merikartta" data-go="merikartta">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15"/></svg>
+            <span data-en="Open map">Avaa kartta</span>
+          </a>
         </div>
       </div>
     </div>
@@ -284,9 +296,18 @@
     </div>
     <section class="trip-links">
       <h2 data-en="Plan your trip">Ennen reissua</h2>
-      <a href="kalareissun-suunnittelu.html" data-en="Make a trip plan">Tee reissusuunnitelma</a>
-      <a href="vieheen-valinta.html" data-en="Choose your lure">Valitse viehe</a>
-      <a href="kalastusoppaat.html" data-en="Browse fishing guides">Selaa kalastusoppaita</a>
+      <a href="kalareissun-suunnittelu.html">
+        <img src="/web/ui/reitti.jpg" alt="Kompassi ja järvikartta" aria-hidden="true" width="672" height="220" loading="lazy">
+        <span data-en="Make a trip plan">Tee reissusuunnitelma</span>
+      </a>
+      <a href="vieheen-valinta.html">
+        <img src="/web/ui/vaappu.jpg" alt="Ahvenkuvioinen vaappu" aria-hidden="true" width="672" height="220" loading="lazy">
+        <span data-en="Choose your lure">Valitse viehe</span>
+      </a>
+      <a href="kalastusoppaat.html">
+        <img src="/web/ui/mokki.jpg" alt="Saarimökki iltahämärässä" aria-hidden="true" width="672" height="220" loading="lazy">
+        <span data-en="Browse fishing guides">Selaa kalastusoppaita</span>
+      </a>
     </section>
   </section>
   <section id="kelimittari" class="page">
