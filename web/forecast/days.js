@@ -49,7 +49,7 @@ function renderDailyForecast(summaries,selectedKey){
       <div class="day-name">${nameText}</div>
       <div class="day-date">${fmtDayDate(day.date)}</div>
       <div class="day-score" style="background:${lbl.color}">${day.best.score}</div>
-      <div class="day-label" style="color:${lbl.color}">${lbl.text}</div>
+      <div class="day-label">${lbl.text}</div>
       <div class="day-best">${atLabel} ${fmtTime(day.best.time)}</div>
     </button>`;
   }).join("");
@@ -78,11 +78,37 @@ function renderHourlyChart(timeline, contextLabel){
   const pointsLabel = selection.currentLang === 'fi' ? 'p.' : 'pts';
 
   document.getElementById("bestWindow").innerHTML=`${bestLabel} <strong>${fmtTime(timeline[bestIdx].time)}</strong> (${timeline[bestIdx].score} ${pointsLabel})`;
-  host.innerHTML=`<div class="hbar-chart">${timeline.map((t,i)=>{
-    const lbl=scoreLabel(t.score), show=t.time.getMinutes()===0&&t.time.getHours()%3===0;
-    return `<div class="hbar-col" title="${fmtTime(t.time)} - ${t.score} ${pointsLabel}"><div class="hbar ${i===bestIdx?"hbar-best":""}" style="height:${Math.max(6,t.score)}%;background:${lbl.color}"></div><div class="hbar-time">${show?fmtTime(t.time):""}</div></div>`;
-  }).join("")}</div>`;
+  // Use 24-hour ticks so a whole day fits, including 23/25-hour clock changes.
+  host.innerHTML = `<div class="hbar-chart">${timeline.map((t, i) => {
+    const hour = t.time.getHours();
+    const tick = hour % 3 === 0 ? String(hour).padStart(2, '0') : '';
+    const description = `${fmtTime(t.time)} · ${t.score} ${pointsLabel}`;
+    return `<div class="hbar-col" role="img" aria-label="${description}" title="${description}">
+      <div class="hbar-track">
+        <div class="hbar${i === bestIdx ? ' hbar-best' : ''}" style="height:${Math.max(3, t.score)}%;--band:${scoreLabel(t.score).color}"></div>
+      </div>
+      <div class="hbar-time">${tick}</div>
+    </div>`;
+  }).join('')}</div>`;
 }
+// The text beside each symbol also carries its meaning.
+const weatherSymbols = {
+  pressure: 'M3 19a10 10 0 1 1 18 0H3Zm9-5 5-6M5 13h2m5-7v2m5 5h2',
+  wind: 'M3 8h10a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M4 16h10a3 3 0 1 1-3 3',
+  cloud: 'M7 19a5 5 0 1 1 0-10 6 6 0 0 1 11.7 2A4 4 0 0 1 18 19Z',
+  temperature: 'M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0Zm3-5v9M18 5h3m-3 4h2',
+  moon: 'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
+  daylight: 'M2 16h20m-16 4h12M6 16a6 6 0 0 1 12 0M12 3v3M4 7l2 2m12 0 2-2'
+};
+
+function statLabel(symbol, label) {
+  return `<div class="label">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${weatherSymbols[symbol]}"/></svg>
+    ${label}
+  </div>`;
+}
+
 function renderStrip(info){
   const trend=pressureTrendText(info.delta);
   const pressureLabel = selection.currentLang === 'fi' ? 'Ilmanpaine' : 'Pressure';
@@ -104,12 +130,12 @@ function renderStrip(info){
   else cloudText = selection.currentLang === 'fi' ? "Pilvinen" : "Overcast";
 
   document.getElementById("stripHost").innerHTML=`<div class="strip">
-    <div class="stat"><div class="label">${pressureLabel}</div><div class="value">${info.pressureNow?info.pressureNow.toFixed(0):"--"} hPa</div><div class="sub ${trend.cls}">${trend.text}</div></div>
-    <div class="stat"><div class="label">${windLabel}</div><div class="value">${info.wind.toFixed(1)} m/s</div><div class="sub">${dirLabel} ${info.windCompass||"-"}</div></div>
-    <div class="stat"><div class="label">${cloudLabel}</div><div class="value">${info.cloud.toFixed(0)}%</div><div class="sub">${cloudText}</div></div>
-    <div class="stat"><div class="label">${tempLabel}</div><div class="value">${info.temp.toFixed(1)}°C</div><div class="sub">${airTempLabel}</div></div>
-    <div class="stat"><div class="label">${moonLabel}</div><div class="value">${info.moon.icon}</div><div class="sub">${info.moon.name}</div></div>
-    <div class="stat"><div class="label">${dayTimeLabel}</div><div class="value" style="font-size:20px">${info.isPrimeTime?primeLabel:normalLabel}</div><div class="sub">${riseLabel} ${fmtTime(info.sunrise)} · ${setLabel} ${fmtTime(info.sunset)}</div></div>
+    <div class="stat">${statLabel('pressure', pressureLabel)}<div class="value">${info.pressureNow?info.pressureNow.toFixed(0):"--"} hPa</div><div class="sub ${trend.cls}">${trend.text}</div></div>
+    <div class="stat">${statLabel('wind', windLabel)}<div class="value">${info.wind.toFixed(1)} m/s</div><div class="sub">${dirLabel} ${info.windCompass||"-"}</div></div>
+    <div class="stat">${statLabel('cloud', cloudLabel)}<div class="value">${info.cloud.toFixed(0)}%</div><div class="sub">${cloudText}</div></div>
+    <div class="stat">${statLabel('temperature', tempLabel)}<div class="value">${info.temp.toFixed(1)}°C</div><div class="sub">${airTempLabel}</div></div>
+    <div class="stat">${statLabel('moon', moonLabel)}<div class="value">${info.moon.icon}</div><div class="sub">${info.moon.name}</div></div>
+    <div class="stat">${statLabel('daylight', dayTimeLabel)}<div class="value time-of-day">${info.isPrimeTime?primeLabel:normalLabel}</div><div class="sub">${riseLabel} ${fmtTime(info.sunrise)} · ${setLabel} ${fmtTime(info.sunset)}</div></div>
   </div>`;
 }
 function verdictSentence(info){

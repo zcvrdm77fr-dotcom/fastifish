@@ -5,7 +5,7 @@
     "list auth"
     "status auth"
     "more auth";
-  align-items: start; justify-content: space-between; column-gap: clamp(28px, 4vw, 52px); padding-top: 18px;
+  align-items: start; justify-content: space-between; column-gap: clamp(28px, 4vw, 52px); padding-top: 0;
 }
 #feedi > .section-head { display: none; }
 .feed-auth-card {
@@ -92,11 +92,11 @@
 .feed-expiry.is-pinned { font-weight:800; color:var(--lake-deep); }
 .feed-post-card:has(.is-pinned) { border-color:var(--lake); }
 .feed-post-header .feed-pin-btn { flex:none; margin-left:auto; background:var(--mist); color:var(--lake-deep); }
-.feed-post-header .feed-pin-btn[aria-pressed="true"] { background:var(--lake-soft); color:#372206; }
+.feed-post-header .feed-pin-btn[aria-pressed="true"] { background:var(--warning-bg); color:var(--warning-text); }
 @media (max-width:390px){.feed-post-header {gap:8px;padding:12px}.feed-post-header .feed-pin-btn {gap:4px;padding-inline:7px}}
 .feed-post-avatar {
   flex: 0 0 auto; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%;
-  background: var(--mist); color: var(--lake-deep); font-size: .95rem; font-weight: 800; text-transform: uppercase;
+  background: var(--accent-soft); color: var(--accent); font-size: .95rem; font-weight: 800; text-transform: uppercase;
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .feed-post-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -106,7 +106,7 @@
   --feed-image-max-height: min(56vh, 560px);
   position: relative; width: 100%; aspect-ratio: var(--feed-image-ratio, 4/3);
   min-height: 260px; max-height: var(--feed-image-max-height); display: grid; place-items: center; overflow: hidden;
-  padding: 0; border: 0; border-block: 1px solid var(--line); background: var(--mist); color: var(--ink-soft); cursor: zoom-in;
+  padding: 0; border: 0; border-block: 1px solid var(--line); background: var(--surface-sunken); color: var(--ink-soft); cursor: zoom-in;
 }
 .feed-post-image {
   display: block; width: auto; max-width: 100%; height: auto; max-height: var(--feed-image-max-height);
@@ -201,7 +201,20 @@
 }
 
 
-#feedi .feed-toolbar { position: static; gap: 8px; padding-block: 0 8px; }
+#feedi .feed-toolbar { position: static; gap: 8px; padding-block: 0 16px; }
+#feedFilters > summary {
+  width: fit-content;
+  padding-inline: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--md);
+  font-size: var(--caption);
+}
+#feedFilters[open] { margin-top: 12px; }
+#feedi .feed-auth-card {
+  background: linear-gradient(160deg, var(--accent-soft), var(--surface) 180px);
+  border-color: var(--border-subtle);
+}
 #feedi h2, #feedi h3 { margin: 0; }
 #feedi .feed-toolbar:has(details[open]) { display: block; }
 #feedi :is(button, input:not([type=checkbox]), select, .btn, summary, .feed-location-share, .ff-next-profile-trigger) {
@@ -212,7 +225,7 @@
 #feedi summary { cursor: pointer; line-height: 44px; font-weight: 650; color: var(--lake-deep); }
 #feedi .feed-post-card { content-visibility: auto; contain-intrinsic-size: auto 480px; overflow-wrap: anywhere; }
 #feedi .feed-post-actions, #feedi .feed-user-bar { flex-wrap: wrap; }
-#feedi .feed-post-header { padding-block: 8px; }
+#feedi .feed-post-header { padding-block: 14px; }
 #feedi .feed-post-body { padding-block: 12px 4px; }
 #feedi .feed-post-body details { margin-top: 8px; border-top: 1px solid var(--line); }
 #feedi .feed-post-body h3 { font-size: 1.15rem; line-height: 1.45; }
@@ -235,4 +248,5 @@
 .feed-toolbar-controls label{margin:0}
 #feedi .feed-toolbar-controls{padding-top:12px;gap:12px}
 #feedi :is(.feed-search,.feed-filter){border:1px solid var(--border-strong);color:var(--ink);background:var(--surface-sunken);border-radius:var(--sm);font-size:var(--body)}
-#feedi .feed-auth-card,#feedi .feed-post-card{box-shadow:none;background:var(--surface);border-radius:var(--lg)}
+#feedi .feed-auth-card,#feedi .feed-post-card{box-shadow:none;border-radius:var(--lg)}
+#feedi .feed-post-card:not(:has(.is-pinned)):not(:hover){border-color:var(--border-subtle)}

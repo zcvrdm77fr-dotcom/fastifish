@@ -80,7 +80,6 @@
   box-shadow: none;
   white-space: nowrap;
 }
-html[data-theme="dark"] .sea-chart-close-btn { background: rgba(20, 37, 34, .95); }
 /* Jokainen kartan paneeli voidaan piilottaa erikseen (✕) ja tuoda takaisin pienestä
    "chip"-painikkeesta samalla paikalla - sama malli kuin varoitusbannerin ⚠️-badge jo käytti.
    Aina palautuva seuraavalla avauskerralla, ei poista mitään pysyvästi. */
@@ -102,7 +101,6 @@ html[data-theme="dark"] .sea-chart-close-btn { background: rgba(20, 37, 34, .95)
   align-items: center;
   justify-content: center;
 }
-html[data-theme="dark"] .sea-panel-close { background: rgba(20, 37, 34, .9); }
 .sea-chart-reopen-badge {
   position: absolute;
   z-index: 900;
@@ -116,7 +114,6 @@ html[data-theme="dark"] .sea-panel-close { background: rgba(20, 37, 34, .9); }
   cursor: pointer;
   box-shadow: none;
 }
-html[data-theme="dark"] .sea-chart-reopen-badge { background: rgba(20, 37, 34, .95); }
 .sea-toolbar-reopen-badge { top: 36px; left: 8px; }
 .sea-hud-reopen-badge { bottom: 12px; left: 12px; }
 .sea-chart-hud { padding-right: 30px; }
@@ -149,7 +146,10 @@ html[data-theme="dark"] .sea-chart-reopen-badge { background: rgba(20, 37, 34, .
   box-shadow: none;
   backdrop-filter: blur(16px);
 }
-html[data-theme="dark"] .sea-chart-toolbar { background: rgba(20, 37, 34, .96); }
+.sea-chart-toolbar, .potential-results-panel {
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  box-shadow: var(--shadow);
+}
 .sea-chart-maximized .sea-chart-toolbar { max-height: calc(100svh - 96px); overflow-y: auto; overscroll-behavior: contain; }
 .sea-route-panel-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .sea-route-details { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); }
@@ -164,10 +164,9 @@ html[data-theme="dark"] .sea-chart-toolbar { background: rgba(20, 37, 34, .96); 
   min-height: 42px;
   margin: 0;
   padding: 8px 11px;
-  border: 1px solid rgba(47,111,115,.3);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: 12px;
-  background: var(--mist);
-  background: color-mix(in srgb, var(--mist) 72%, transparent);
+  background: var(--accent-soft);
 }
 .sea-primary-toggle input { flex: 0 0 auto; }
 .sea-route-status { margin-top: 8px; color: var(--ink-soft); font-size: .78rem; }
@@ -223,27 +222,26 @@ details[open] > .sea-layer-summary::after { content: '▴'; }
   backdrop-filter: blur(14px);
 }
 .potential-results-panel[hidden] { display: none; }
-html[data-theme="dark"] .potential-results-panel { background: rgba(20,37,34,.97); }
 .potential-results-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 9px; border-bottom: 1px solid var(--line); }
-.potential-results-title { margin: 0; font: 400 1.05rem/1 var(--ui-font); letter-spacing: .02em; }
+.potential-results-title { margin: 0; font: 700 1.1rem/1.2 var(--ui-font); letter-spacing: -.025em; }
 .potential-results-sub { margin-top: 4px; color: var(--ink-soft); font-size: .75rem; }
-.potential-results-close { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+.potential-results-close { flex: none; padding: 0; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
 .potential-results-list { padding: 7px; overflow-y: auto; overscroll-behavior: contain; }
-.potential-result-row { display: grid; grid-template-columns: minmax(0,1fr) 34px; gap: 4px; align-items: stretch; }
+.potential-result-row { display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 4px; align-items: stretch; }
 .potential-result-main { width: 100%; display: grid; grid-template-columns: 30px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 8px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .potential-result-main:hover { background: var(--mist); border-radius: 10px; }
 .potential-result-rank { color: var(--ink-soft); font: 700 .75rem/1 var(--mono); }
 .potential-result-copy { min-width: 0; }
-.potential-result-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; font-weight: 800; }
+.potential-result-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; font-weight: 650; }
 .potential-result-kind { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); font-size: .75rem; }
 .potential-result-score { min-width: 38px; padding: 6px 5px; border-radius: 9px; color: #fff; font: 700 .72rem/1 var(--mono); text-align: center; }
-.potential-result-fav { border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--orange-dark); font-size: 1.05rem; cursor: pointer; }
-.potential-result-fav:hover { background: var(--tan); border-radius: 10px; }
+.potential-result-fav { padding: 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--orange-dark); font-size: 1.05rem; cursor: pointer; }
+.potential-result-fav:hover { background: var(--tan); color: var(--sun); border-radius: 10px; }
 .potential-results-empty { margin: 0; padding: 16px 12px; color: var(--ink-soft); font-size: .78rem; }
 .sea-chart-attribution { margin-top: 10px; color: var(--ink-soft); font-size: .76rem; }
 .sea-chart-attribution a { color: inherit; text-decoration: underline; }
 .sea-chart-bottom-left { position: absolute; bottom: 12px; left: 12px; z-index: 900; display: flex; flex-direction: column; gap: 6px; max-width: calc(100% - 24px); }
-.sea-chart-zoom-hint { position: static; margin: 0; padding: 6px 10px; border-radius: 10px; background: rgba(20,37,34,.85); color: #fff; font-size: .72rem; max-width: 240px; }
+.sea-chart-zoom-hint { position: static; margin: 0; padding: 6px 10px; border-radius: 10px; background: #081722e6; color: #fff; font-size: .72rem; max-width: 240px; }
 .sea-chart-basemap { filter: saturate(1.5) hue-rotate(-8deg) brightness(0.97) contrast(1.05); }
 .sea-mark-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lake-leaf); border: 1.5px solid var(--lake-surface); box-shadow: 0 0 0 1px rgba(23,52,47,.5); }
 .sea-hazard-mark { width: 16px; height: 16px; position: relative; }
@@ -358,7 +356,7 @@ html[data-theme="dark"] .potential-results-panel { background: rgba(20,37,34,.97
 .leaflet-popup-content-wrapper{border-radius:16px;box-shadow:0 14px 38px rgba(0,0,0,.22)}
 .leaflet-popup-content{margin:14px 16px;max-width:min(310px,72vw)}
 .leaflet-control-attribution{font-size:10px!important;background:rgba(255,255,255,.76)!important;backdrop-filter:blur(6px)}
-html[data-theme="dark"] .leaflet-control-attribution{background:rgba(13,26,22,.78)!important;color:#d7e5df}
+html[data-theme="dark"] .leaflet-control-attribution{background:#06121bd9!important;color:#d7e5df}
 .sea-chart-maximized .sea-chart-activate-overlay{display:none!important}
 @media(max-width:680px){
  #merikartta.shell,#merikartta{padding-left:8px;padding-right:8px}
