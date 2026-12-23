@@ -29,6 +29,7 @@ const files = new Set([
   '/web/editorial/adsense-quality.css',
   '/web/editorial/adsense-quality.js',
   '/web/map/map.css',
+  '/web/map/model.js',
   '/web/feed/feed.css',
   '/web/forecast/dashboard.css',
   '/web/ui/app-ui.css',

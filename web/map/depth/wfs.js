@@ -1,11 +1,11 @@
 import { TRAFICOM_WFS, WFS_UTILS, depth } from './settings.js';
 
-async function responseText(url, accept, timeoutMs = 10000) {
+async function responseText(url, accept, timeoutMs = 10000, signal) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
-      signal: controller.signal,
+      signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
       headers: { Accept: accept || '*/*' }
     });
     return {
@@ -65,7 +65,7 @@ function parseCapabilitiesLocal(xml) {
 }
 
 async function discoverTraficom() {
-  if (depth.discoveredLayers) return depth.discoveredLayers;
+  if (depth.discoveredLayers && Date.now() < depth.discoveryExpiry) return depth.discoveredLayers;
   if (!depth.capabilitiesPromise) {
     depth.capabilitiesPromise = (async () => {
       const utils = await WFS_UTILS;
@@ -75,7 +75,7 @@ async function discoverTraficom() {
       for (const version of ['2.0.0', '1.1.0']) {
         try {
           const url = `${TRAFICOM_WFS}?service=WFS&version=${version}&request=GetCapabilities`;
-          const response = await responseText(url, 'application/xml,text/xml,*/*', 9000);
+          const response = await responseText(url, 'application/xml,text/xml,*/*', 3500);
           if (!response.ok) {
             errors.push(`GetCapabilities ${version}: HTTP ${response.status}`);
             continue;
@@ -111,9 +111,10 @@ async function discoverTraficom() {
         capabilitiesErrors: errors,
         available: false
       };
-    })();
+    })().finally(() => { depth.capabilitiesPromise = null; });
   }
   depth.discoveredLayers = await depth.capabilitiesPromise;
+  depth.discoveryExpiry = Date.now() + (depth.discoveredLayers.available ? 3600000 : 120000);
   return depth.discoveredLayers;
 }
 
@@ -190,7 +191,7 @@ function parseGmlFeatures(xml) {
   return out;
 }
 
-async function fetchWfsLayer(typeName, bounds, count, formats) {
+async function fetchWfsLayer(typeName, bounds, count, formats, signal) {
   if (!typeName) return { features: [], attempt: null };
   const utils = await WFS_UTILS;
   const candidates = utils?.buildWfsCandidates?.({
@@ -202,12 +203,14 @@ async function fetchWfsLayer(typeName, bounds, count, formats) {
   }) || [];
   const attempts = [];
 
+  const deadline = AbortSignal.timeout(7500);
   for (const candidate of candidates) {
+    if (signal?.aborted || deadline.aborted) break;
     try {
       const response = await responseText(
         candidate.url,
         'application/json,application/geo+json,application/xml,text/xml;q=.8,*/*;q=.2',
-        12000
+        4000, signal ? AbortSignal.any([deadline, signal]) : deadline
       );
       const describe = message => utils?.describeWfsAttempt
         ? utils.describeWfsAttempt({

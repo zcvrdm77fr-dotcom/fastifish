@@ -53,3 +53,46 @@ function contains(outer, inner) {
 }
 
 export { clamp, distance, average, expanded, contains };
+
+export function inside(point, bounds) {
+  return Number.isFinite(point?.lat) && Number.isFinite(point.lon)
+    && point.lat >= bounds.south && point.lat <= bounds.north
+    && point.lon >= bounds.west && point.lon <= bounds.east;
+}
+
+// Intersect a horizontal scan line with all rings. Even/odd pairs exclude holes.
+// Use the widest interior span, not an arbitrary vertex or a centroid on dry land.
+export function polygonAnchor(geometry) {
+  const polygons = geometry?.type === 'MultiPolygon' ? geometry.coordinates
+    : geometry?.type === 'Polygon' ? [geometry.coordinates] : [];
+  let best = null, width = 0;
+  for (const rings of polygons || []) {
+    if (!rings?.[0]?.length) continue;
+    let min = Infinity, max = -Infinity;
+    for (const [, y] of rings[0]) {
+      min = Math.min(min, y);
+      max = Math.max(max, y);
+    }
+    for (const fraction of [0.5, 0.25, 0.75]) {
+      const lat = min + (max - min) * fraction;
+      const xs = [];
+      for (const ring of rings) {
+        let prev = ring.at(-1);
+        for (const p of ring) {
+          if ((prev[1] > lat) !== (p[1] > lat)) {
+            xs.push(prev[0] + (p[0] - prev[0]) * (lat - prev[1]) / (p[1] - prev[1]));
+          }
+          prev = p;
+        }
+      }
+      xs.sort((a, b) => a - b);
+      for (let i = 1; i < xs.length; i += 2) {
+        if (xs[i] - xs[i - 1] > width) {
+          width = xs[i] - xs[i - 1];
+          best = { lat, lon: (xs[i] + xs[i - 1]) / 2 };
+        }
+      }
+    }
+  }
+  return best;
+}

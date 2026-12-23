@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v35';
+const CACHE_VERSION = 'v36';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -189,8 +189,8 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname === '/kalapaikat.json') {
     event.respondWith(
-      caches.match(request)
-        .then((cached) => cached || fetch(request).then((response) => {
+      caches.match(request, {cacheName: CACHE_NAME})
+        .then((cached) => (request.cache !== 'reload' && cached) || fetch(request).then((response) => {
           if (!cacheable(response)) return response;
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
@@ -221,7 +221,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/inland-depth/tiles/')) {
     event.respondWith(
-      caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+      caches.match(request).then((cached) => (request.cache !== 'reload' && cached) || fetch(request).then((response) => {
         if (cacheable(response)) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));

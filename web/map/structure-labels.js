@@ -1,6 +1,5 @@
 export const STRUCTURE_META = {
   reedbed: {
-    score: 89,
     species: ['hauki', 'ahven', 'kuha'],
     kindFi: 'Kaislikon / ruovikon reuna', kindEn: 'Reed-bed edge',
     nameFi: 'Kaislikon reuna', nameEn: 'Reed-bed edge',
@@ -10,7 +9,6 @@ export const STRUCTURE_META = {
     warningEn: 'Vegetation can be extremely shallow and snaggy.'
   },
   shoal: {
-    score: 92,
     species: ['ahven', 'hauki', 'kuha', 'siika'],
     kindFi: 'Matalikko', kindEn: 'Shoal',
     nameFi: 'Matalikko', nameEn: 'Shoal',
@@ -20,7 +18,6 @@ export const STRUCTURE_META = {
     warningEn: 'Shoals are a boating hazard. Do not use this point for navigation.'
   },
   reef: {
-    score: 91,
     species: ['ahven', 'kuha', 'siika', 'taimen'],
     kindFi: 'Riutta / karikko', kindEn: 'Reef / rocky shoal',
     nameFi: 'Riutta tai karikko', nameEn: 'Reef or rocky shoal',
@@ -30,7 +27,6 @@ export const STRUCTURE_META = {
     warningEn: 'Rocky shoals can be extremely dangerous to boats. Use an official nautical chart and local knowledge.'
   },
   rock: {
-    score: 87,
     species: ['ahven', 'kuha', 'siika', 'taimen'],
     kindFi: 'Vedenalainen kivi / kari', kindEn: 'Underwater rock / skerry',
     nameFi: 'Kivi tai kari', nameEn: 'Rock or skerry',
@@ -40,7 +36,6 @@ export const STRUCTURE_META = {
     warningEn: 'The rock may be awash or submerged. This point is not navigational guidance.'
   },
   rock_cluster: {
-    score: 93,
     species: ['ahven', 'hauki', 'kuha', 'siika', 'taimen'],
     kindFi: 'Kivikko / karikko', kindEn: 'Rock field / skerry',
     nameFi: 'Kivikkoinen alue', nameEn: 'Rocky area',
@@ -50,7 +45,6 @@ export const STRUCTURE_META = {
     warningEn: 'Rock fields are hazardous to boats. Do not drive directly to this point based on the marker.'
   },
   islet_edge: {
-    score: 84,
     species: ['ahven', 'hauki', 'kuha', 'taimen'],
     kindFi: 'Luodon / pienen saaren reuna', kindEn: 'Islet edge',
     nameFi: 'Luodon reuna', nameEn: 'Islet edge',
@@ -58,15 +52,5 @@ export const STRUCTURE_META = {
     reasonEn: 'Bottom shape, wind and current often change around a small islet, creating a natural travel and feeding edge.',
     warningFi: 'Ranta voi olla yksityinen ja ympärillä voi olla näkymättömiä kiviä. Pidä veneellä turvaetäisyys.',
     warningEn: 'The shore may be private and hidden rocks may surround the islet. Keep a safe boating distance.'
-  },
-  fairway_edge: {
-    score: 82,
-    species: ['kuha', 'ahven', 'hauki'],
-    kindFi: 'Väylän reuna', kindEn: 'Fairway edge',
-    nameFi: 'Väylän reuna', nameEn: 'Fairway edge',
-    reasonFi: 'Väyläalueen reuna on todellinen vedenalaisen rakenteen raja ja voi toimia kalojen kulkulinjana. Se ei kuitenkaan automaattisesti tarkoita jyrkkää syvyyspenkkaa.',
-    reasonEn: 'A fairway-area boundary is a real underwater-use edge and can act as a fish travel line, although it does not automatically mean a steep depth break.',
-    warningFi: 'Älä kalasta tai ankkuroidu vilkkaan väylän keskelle. Väylän reuna ei ole sama asia kuin varmistettu syvyyskäyrä.',
-    warningEn: 'Do not fish or anchor in active traffic. A fairway edge is not the same as a verified bathymetric contour.'
   }
 };

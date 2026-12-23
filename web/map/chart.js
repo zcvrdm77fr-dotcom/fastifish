@@ -5,6 +5,42 @@ import { seaRoutePlacing, onSeaChartMapClick } from './routes.js';
 import { schedulePotentialSpotUpdate, togglePotentialSpots } from './spots.js';
 import { spotsState } from './state.js';
 
+function polishMapInstance() {
+  const seaChartMap = chart.seaChartMap;
+  const wrap = document.getElementById('seaChartWrap');
+  const container = seaChartMap.getContainer?.();
+  if (!wrap || !container) return false;
+
+  if (!container.dataset.ffPolished) {
+    container.dataset.ffPolished = '1';
+    container.tabIndex = 0;
+    container.setAttribute('role', 'application');
+    container.setAttribute('aria-label', 'FastFishing kalastuskartta. Vedä karttaa hiirellä tai sormella ja zoomaa nipistämällä.');
+    if (typeof setSeaChartInteractive === 'function') setSeaChartInteractive(true);
+    seaChartMap.keyboard?.enable();
+    seaChartMap.scrollWheelZoom?.disable();
+
+    const enableWheel = () => seaChartMap.scrollWheelZoom?.enable();
+    const disableWheel = () => {
+      if (!wrap.classList.contains('sea-chart-maximized')) seaChartMap.scrollWheelZoom?.disable();
+    };
+    container.addEventListener('click', () => {
+      container.focus({ preventScroll: true });
+      if (matchMedia('(pointer:fine)').matches) enableWheel();
+    });
+    container.addEventListener('focus', () => {
+      if (matchMedia('(pointer:fine)').matches) enableWheel();
+    });
+    container.addEventListener('blur', disableWheel);
+    container.addEventListener('mouseleave', disableWheel);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => seaChartMap.invalidateSize({ pan: false }));
+      observer.observe(wrap);
+    }
+  }
+}
+
 function renderSeaChart(){
   const mapEl=document.getElementById("seaChartMap");
   if(!mapEl) return;
@@ -17,10 +53,6 @@ function renderSeaChart(){
     return;
   }
 
-  // Zoomaus hiiren rullalla ja kahden sormen nipistyksellä (touchZoom on Leafletissä oletuksena
-  // päällä) - ei erillisiä +/- -painikkeita, käyttäjän toiveen mukaisesti. Kartta luodaan
-  // aluksi ei-vuorovaikutteisena (dragging/zoom pois päältä) - käyttäjän pitää ensin avata
-  // kartta suureksi "Avaa kartta suureksi" -painikkeesta ennen kuin sitä voi käyttää.
   chart.seaChartMap=L.map(mapEl,{
     scrollWheelZoom:false, zoomControl:false, dragging:false,
     touchZoom:false, doubleClickZoom:false, boxZoom:false, keyboard:false
@@ -49,6 +81,7 @@ function renderSeaChart(){
   chart.seaChartMap.on('moveend zoomend', updateOfficialLayers);
   chart.seaChartMap.on('moveend zoomend', schedulePotentialSpotUpdate);
   chart.seaChartMap.on('moveend', updateSeaChartWeather);
+  polishMapInstance();
   updateOfficialLayers();
   updateSeaChartWeather();
   const potentialToggle=document.getElementById('potentialSpotsToggle');
@@ -107,7 +140,7 @@ function exitSeaChartFullscreen(){
   wrap.classList.remove("sea-chart-maximized");
   if (overlay) overlay.hidden = false;
   if (closeBtn) closeBtn.hidden = true;
-  setSeaChartInteractive(false);
+  chart.seaChartMap.scrollWheelZoom.disable();
   // Jokainen erikseen piilotettu paneeli palautetaan näkyviin seuraavaa avauskertaa varten -
   // piilotus on kertakäyttöinen siistimistila tälle istunnolle, ei pysyvä asetus.
   setSeaPanelHidden("seaChartToolbar", "seaToolbarReopenBtn", false);

@@ -15,7 +15,8 @@ function togglePotentialResultsPanel(show){
 function focusPotentialSpot(id){
   const marker=potentialSpotMarkersById.get(id);
   if (!marker || !chart.seaChartMap) return;
-  chart.seaChartMap.panTo(marker.getLatLng(),{animate:true});
+  togglePotentialResultsPanel(false);
+  chart.seaChartMap.panTo(marker.getLatLng(),{animate:false});
   marker.openPopup();
 }
 
@@ -27,11 +28,11 @@ function renderPotentialResults(spots){
   const fi=selection.currentLang==='fi';
   const ranked=spots.slice().sort((a,b)=>potentialRankScore(b)-potentialRankScore(a)).slice(0,10);
   if (sub) sub.textContent=fi
-    ? `${spots.length} näkyvissä · rakenne${ranked.some(s=>s.liveWeather)?' + tämänhetkinen keli':''}`
-    : `${spots.length} visible · structure${ranked.some(s=>s.liveWeather)?' + current conditions':''}`;
+    ? `${spots.length} näkyvissä · rakenne${ranked.some(s=>s.liveWeather)?' + sääennuste':''}`
+    : `${spots.length} visible · structure${ranked.some(s=>s.liveWeather)?' + forecast':''}`;
   if (!ranked.length) {
     list.innerHTML=`<p class="potential-results-empty">${fi?'Nykyisellä suodattimella ei ole paikkoja.':'No spots match the current filter.'}</p>`;
-    panel.hidden=true;
+    togglePotentialResultsPanel(false);
     return;
   }
   const center=chart.seaChartMap.getCenter();
@@ -41,7 +42,7 @@ function renderPotentialResults(spots){
     return `<div class="potential-result-row">
       <button class="potential-result-main" type="button" data-potential-jump="${escapeHtml(spot.id)}">
         <span class="potential-result-rank">#${index+1}</span>
-        <span class="potential-result-copy"><span class="potential-result-name">${escapeHtml(spot.name)}</span><span class="potential-result-kind">${escapeHtml(spot.kind)}${spot.mergedCount>1?(fi?` · alue, ${spot.mergedCount} kohdetta`:` · area, ${spot.mergedCount} features`):''} · ${fmtKm(distance)}</span></span>
+        <span class="potential-result-copy"><span class="potential-result-name">${escapeHtml(spot.name)}</span><span class="potential-result-kind">${escapeHtml(spot.kind)}${spot.mergedCount>1?(fi?` · lähialue`:` · area`):''} · ${fmtKm(distance)}</span></span>
         <span class="potential-result-score" style="background:${potentialSpotColor(score)}">${score}</span>
       </button>
       <button class="potential-result-fav" type="button" data-potential-fav="${escapeHtml(spot.id)}" aria-label="${fi?'Tallenna suosikiksi':'Save favorite'}">${isPotentialFavorite(spot.id)?'★':'☆'}</button>
@@ -54,14 +55,11 @@ function renderPotentialResults(spots){
   }));
 }
 
-// Kun merkki edustaa useaa lähekkäistä kohdetta, se sanotaan ääneen - muuten lukija luulee
-// näkevänsä yhden tarkan pisteen, vaikka kyse on laajemmasta matalikosta tai kivikosta.
 function potentialAreaNote(spot, fi){
-  if (!spot.mergedCount || spot.mergedCount<2) return '';
-  const radius=Math.max(50, Math.round((spot.areaRadiusM||0)/50)*50);
+  if (spot.mergedCount < 2) return '';
   return `<p class="potential-area">${fi
-    ? `Tämä merkki edustaa koko aluetta: lähistöllä on ${spot.mergedCount} samankaltaista kohdetta noin ${radius} metrin säteellä. Zoomaa lähemmäs nähdäksesi ne erikseen.`
-    : `This marker represents a whole area: ${spot.mergedCount} similar features within about ${radius} m. Zoom in to see them separately.`}</p>`;
+    ? 'Lähekkäiset karttahavainnot on yhdistetty. Merkki näyttää valitun kohteen sijainnin.'
+    : 'Nearby observations are grouped at the selected feature.'}</p>`;
 }
 
 function potentialWeatherSummary(spot){
@@ -69,8 +67,8 @@ function potentialWeatherSummary(spot){
   const w=spot.liveWeather, fi=selection.currentLang==='fi';
   const trend=w.delta<=-1?'↘':w.delta>=1?'↗':'→';
   return fi
-    ? `${w.temp.toFixed(0)} °C · tuuli ${w.wind.toFixed(1)} m/s · pilvisyys ${Math.round(w.cloud)} % · paine ${trend}${w.isPrimeTime?' · hämärän syönti-ikkuna':''}`
-    : `${w.temp.toFixed(0)} °C · wind ${w.wind.toFixed(1)} m/s · cloud ${Math.round(w.cloud)}% · pressure ${trend}${w.isPrimeTime?' · twilight feeding window':''}`;
+    ? `Ilma ${w.temp.toFixed(0)} °C · tuuli ${w.wind.toFixed(1)} m/s · pilvisyys ${Math.round(w.cloud)} % · paine ${trend}${w.isPrimeTime?' · hämärä':''}${spot.exposure?' · tuuli kohti rantaa':''}`
+    : `${w.temp.toFixed(0)} °C · wind ${w.wind.toFixed(1)} m/s · cloud ${Math.round(w.cloud)}% · pressure ${trend}${w.isPrimeTime?' · twilight':''}${spot.exposure?' · onshore wind':''}`;
 }
 
 export { togglePotentialResultsPanel, renderPotentialResults, potentialAreaNote, potentialWeatherSummary };

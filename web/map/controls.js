@@ -3,6 +3,7 @@ import { officialSubLayers, updateOfficialLayers, toggleOfficialLayers } from '.
 import { togglePotentialResultsPanel } from './results.js';
 import { armSeaRoutePlacement, clearSeaRoute } from './routes.js';
 import { renderPotentialSpotMarkers, updatePotentialSpots, togglePotentialSpots } from './spots.js';
+import { chart } from './instance.js';
 import { spotsState } from './state.js';
 import { storage } from '../shared/storage.js';
 
@@ -24,11 +25,16 @@ import { storage } from '../shared/storage.js';
   if (potentialToggle) potentialToggle.addEventListener("change",()=>togglePotentialSpots(potentialToggle.checked));
   const potentialSpecies=document.getElementById("potentialSpotSpecies");
   if (potentialSpecies) potentialSpecies.addEventListener("change",()=>{
-    if (spotsState.potentialSpotsWanted) updatePotentialSpots();
+    if (spotsState.potentialSpotsWanted) renderPotentialSpotMarkers();
+  });
+  document.getElementById('potentialSpotRetry')?.addEventListener('click', () => updatePotentialSpots());
+  document.getElementById('potentialSpotNearest')?.addEventListener('click', () => {
+    const point = spotsState.nearest;
+    if (point) chart.seaChartMap.setView([point.lat, point.lon], 14);
   });
   const potentialQuality=document.getElementById("potentialSpotQuality");
   if (potentialQuality) potentialQuality.addEventListener("change",()=>{
-    if (spotsState.potentialSpotsWanted && spotsState.potentialSpotLastElements.length) renderPotentialSpotMarkers(spotsState.potentialSpotLastElements);
+    if (spotsState.potentialSpotsWanted) renderPotentialSpotMarkers();
   });
   const potentialResultsToggle=document.getElementById("potentialResultsToggle");
   if (potentialResultsToggle) potentialResultsToggle.addEventListener("click",()=>{

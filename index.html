@@ -159,7 +159,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/web/forecast/dashboard.css">
-<link rel="stylesheet" href="/web/map/map.css">
+<link rel="stylesheet" href="/web/map/map.css?v=36">
 <link rel="stylesheet" href="/web/feed/feed.css">
 <link rel="stylesheet" href="/web/ui/app-ui.css?v=6">
 <!-- Saalisfeedin palvelimen osoite. Muokkaa web/feed/feed-config.js:ää, älä tätä riviä. -->
@@ -674,7 +674,9 @@
         </div>
         <div class="sea-spot-panel" id="potentialSpotPanel" hidden>
           <div class="sea-spot-toprow">
-            <div class="sea-spot-status" id="potentialSpotStatus" role="status" aria-live="polite">Valmis aineisto avautuu ilman verkkohakua.</div>
+            <div class="sea-spot-status" id="potentialSpotStatus" role="status" aria-live="polite">Haetaan kalapaikkoja…</div>
+            <button type="button" class="btn" id="potentialSpotNearest" hidden>Lähin merkitty</button>
+            <button type="button" class="btn" id="potentialSpotRetry" hidden>Yritä uudelleen</button>
             <button class="btn potential-list-toggle" id="potentialResultsToggle" type="button">Top-lista</button>
           </div>
           <details class="sea-spot-filters-details">
@@ -694,17 +696,17 @@
               <label class="sea-spot-filter" for="potentialSpotQuality">
                 <span id="potentialSpotQualityLabel">Näytä</span>
                 <select id="potentialSpotQuality">
-                  <option value="80">Vahvat 80+</option>
-                  <option value="75">Myös salmet 75+</option>
-                  <option value="0">Kaikki havainnot</option>
+                  <option value="0">Alueen parhaat</option>
+                  <option value="60">Hyvät 60+</option>
+                  <option value="75">Vahvat 75+</option>
                 </select>
               </label>
             </div>
             <div class="potential-mini-legend" id="potentialMiniLegend" aria-label="Pisteiden selite">
-              <span><i class="potential-legend-dot"></i> 85+ erittäin lupaava</span>
-              <span><i class="potential-legend-dot"></i> 70–84 hyvä</span>
+              <span><i class="potential-legend-dot"></i> 75+ vahva</span>
+              <span><i class="potential-legend-dot"></i> 60–74 hyvä</span>
               <span><i class="potential-legend-dot"></i> tutkittava</span>
-              <span><i class="potential-legend-dot"></i> valkoinen kehä = keli mukana</span>
+              <span><i class="potential-legend-dot"></i> valkoinen kehä = sääennuste mukana</span>
             </div>
           </details>
         </div>
@@ -724,7 +726,7 @@
         <div class="potential-results-head">
           <div>
             <h3 class="potential-results-title" id="potentialResultsTitle">Parhaat paikat</h3>
-            <div class="potential-results-sub" id="potentialResultsSub">Rakenne + tämänhetkinen keli</div>
+            <div class="potential-results-sub" id="potentialResultsSub">Paikat kartan alueelta</div>
           </div>
           <button class="potential-results-close" id="potentialResultsClose" type="button" aria-label="Sulje lista">✕</button>
         </div>
@@ -743,7 +745,7 @@
       </div>
       <button type="button" class="sea-chart-reopen-badge sea-hud-reopen-badge" id="seaHudReopenBtn" hidden title="Näytä mittarit">📊</button>
     </div>
-    <p class="sea-chart-attribution">Väylätiedot: <a href="https://vayla.fi" target="_blank" rel="noopener">Väylävirasto</a>, CC BY 4.0. Merikartta-aineisto: <a href="https://traficom.fi" target="_blank" rel="noopener">Traficom</a>, CC BY 4.0. Potentiaalisten paikkojen rakennetiedot ja karttapohja: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-tekijät. Reaaliaikainen keli: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Potentiaalipisteet ovat arvioita, eivät saalistakuita.</p>
+    <p class="sea-chart-attribution">Väylätiedot: <a href="https://vayla.fi" target="_blank" rel="noopener">Väylävirasto</a>, CC BY 4.0. Merikartta-aineisto: <a href="https://traficom.fi" target="_blank" rel="noopener">Traficom</a>, CC BY 4.0. Potentiaalisten paikkojen rakennetiedot ja karttapohja: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-tekijät. Syvyys ja pohja: Syke ja GTK (CC BY 4.0, muokattu) sekä EMODnet Bathymetry. Sääennuste: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. <a href="/metodologia.html#kartta">Näin kalapaikat pisteytetään</a>.</p>
     <div class="sea-route-info" id="seaRouteInfo" hidden></div>
   </section>
 
@@ -815,7 +817,7 @@
 <script defer src="/web/shared/client.js"></script>
 <script defer src="/web/feed/feed-config.js?v=4"></script>
 <script defer src="/web/ui/fishing-gauge.js"></script>
-<script defer src="/app.js?v=33"></script>
+<script defer src="/app.js?v=34"></script>
 <script type="module" src="/web/main.js"></script>
 <script type="module" src="/web/ui/navigation.js"></script>
 <script type="module" src="/web/editorial/adsense-quality.js"></script>

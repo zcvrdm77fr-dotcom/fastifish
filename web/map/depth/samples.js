@@ -1,4 +1,4 @@
-import { distance, average } from './geometry.js';
+import { distance, average, polygonAnchor } from './geometry.js';
 import { TRAFICOM_SOURCE, MAX_SOUNDINGS, MAX_SAMPLES, META } from './settings.js';
 
 function geometryParts(geometry) {
@@ -130,12 +130,13 @@ function depthElement(kind, point, options = {}) {
   const prefix = options.dataset === 'emodnet' ? 'EMODnet ~115 m · ' : '';
   return {
     type: 'depth',
-    id: `depth-${kind}-${options.id || Math.random().toString(36).slice(2)}`,
+    id: `depth-${options.dataset || "traficom"}-${kind}-${point.lat.toFixed(5)}-${point.lon.toFixed(5)}`,
     lat: point.lat,
     lon: point.lon,
     tags: { name: `${prefix}${META[kind].fi}${label ? ` ${label}` : ''}` },
     _fastDepthStructure: true,
     _depthType: kind,
+    _isArea: options.id?.startsWith('area-'),
     _gradient: options.gradient || 0,
     _depth: firstDepth,
     _otherDepth: secondDepth,
@@ -204,7 +205,7 @@ function areaSpots(features) {
   const seen = new Set();
   for (let i = 0; i < features.length; i++) {
     const range = depthRange(features[i].properties || {});
-    const center = featureCenter(features[i]);
+    const center = polygonAnchor(features[i].geometry);
     if (!range || !center) continue;
     let kind = null;
     if (range.max <= 3.5) kind = 'pike_flat';

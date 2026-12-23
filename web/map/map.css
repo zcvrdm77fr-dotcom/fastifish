@@ -378,3 +378,26 @@ html[data-theme="dark"] .leaflet-control-attribution{background:rgba(13,26,22,.7
 .potential-mini-legend span:nth-child(3) i{background:#6e7772}
 .potential-mini-legend span:nth-child(4) i{background:white;border:2px solid #2f6f73}
 .leaflet-container .leaflet-popup-content-wrapper,.leaflet-container .leaflet-popup-tip{color:var(--ink);background:var(--surface)}
+
+/* Keep the score, filter and retry action accessible on small screens. */
+#potentialSpotNearest[hidden], #potentialSpotRetry[hidden], .potential-popup [data-map-advice-status]:empty { display: none; }
+.sea-spot-toprow { display: flex; flex-flow: row wrap; align-items: center; }
+.sea-spot-status { min-width: 100px; flex: 1 1 125px; font-variant-numeric: tabular-nums; }
+.sea-spot-status::before { flex-shrink: 0; }
+.sea-spot-panel .potential-list-toggle { width: auto; }
+.sea-spot-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sea-spot-filter select { min-width: 0; width: 100%; }
+.potential-popup .potential-breakdown span { font-variant-numeric: tabular-nums; }
+.potential-popup .potential-muted, .potential-popup .potential-warning-short { font-size: .73rem; }
+.potential-popup .potential-nearby { font-weight: 650; font-size: .79rem; }
+.potential-popup .potential-kind { font-size: .68rem; letter-spacing: .02em; }
+.potential-popup .potential-more[open] { max-height: 145px; overflow-y: auto; }
+.potential-popup .potential-actions .btn { flex: 1 0 auto; padding: 6px 9px; font-size: .75rem; }
+.ff-spot-card .leaflet-popup-content { overscroll-behavior: contain; margin: 15px 16px; }
+.ff-spot-card .leaflet-popup-content p { margin: 6px 0; line-height: 1.35; }
+.ff-spot-card .leaflet-popup-content h4 { padding-right: 12px; }
+.ff-spot-card .leaflet-popup-close-button { font-size: 23px; }
+#seaChartWrap:has(.ff-spot-card) :is(.sea-chart-toolbar,.sea-chart-activate-overlay,.sea-chart-bottom-left,.sea-toolbar-reopen-badge) {
+  visibility: hidden;
+}
+#seaChartWrap.sea-chart-maximized { height: 100dvh !important; border-radius: 0 !important; }

@@ -3,15 +3,22 @@ import { contourSamples, contourBreaks, areaSpots, soundingSpots } from './sampl
 import { INLAND_MANIFEST, MAX_CONTOURS, MAX_AREAS, MAX_SOUNDINGS, depth, inlandTileCache, META } from './settings.js';
 import { discoverTraficom, fetchWfsLayer } from './wfs.js';
 
-async function inlandManifest() {
-  if (!depth.inlandManifestPromise) {
-    depth.inlandManifestPromise = fetch(INLAND_MANIFEST, { cache: 'force-cache' })
-      .then(response => {
-        if (!response.ok) throw new Error(String(response.status));
-        return response.json();
-      })
-      .catch(() => null);
-  }
+// Shared requests have their own deadline. A single pan must not poison the cache.
+async function localData(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
+
+function inlandManifest() {
+  depth.inlandManifestPromise ??= localData(INLAND_MANIFEST)
+    .then(data => {
+      if (!Array.isArray(data?.tiles) || !(data.tileSizeDegrees > 0)) throw new Error('Invalid tile index');
+      return data;
+    }).catch(error => {
+      depth.inlandManifestPromise = null;
+      throw error;
+    });
   return depth.inlandManifestPromise;
 }
 
@@ -26,29 +33,35 @@ function inlandKeys(bounds, manifest) {
   return keys;
 }
 
-async function inlandTile(key) {
+function inlandTile(key) {
   if (inlandTileCache.has(key)) return inlandTileCache.get(key);
-  const promise = fetch(`/inland-depth/tiles/${encodeURIComponent(key)}.json`, { cache: 'force-cache' })
-    .then(response => response.ok ? response.json() : { spots: [] })
-    .then(data => Array.isArray(data.spots) ? data.spots : [])
-    .catch(() => []);
+  const promise = localData(`/inland-depth/tiles/${encodeURIComponent(key)}.json`)
+    .then(data => {
+      if (!Array.isArray(data?.spots)) throw new Error('Missing lake data');
+      return data.spots;
+    }).catch(error => {
+      inlandTileCache.delete(key);
+      throw error;
+    });
+  if (inlandTileCache.size >= 8) inlandTileCache.delete(inlandTileCache.keys().next().value);
   inlandTileCache.set(key, promise);
   return promise;
 }
 
-async function loadInland(bounds) {
+export async function loadInland(bounds, signal) {
   const manifest = await inlandManifest();
-  if (!manifest || !Array.isArray(manifest.tiles)) return [];
+  signal.throwIfAborted();
   const allowed = new Set(manifest.tiles);
   const keys = inlandKeys(bounds, manifest).filter(key => allowed.has(key));
-  const spots = (await Promise.all(keys.map(inlandTile))).flat();
-  return spots
+  const results = await Promise.allSettled(keys.map(inlandTile));
+  const spots = results.filter(r => r.status === 'fulfilled').flatMap(r => r.value);
+  const items = spots
     .filter(spot => spot && spot.lat >= bounds.south && spot.lat <= bounds.north && spot.lon >= bounds.west && spot.lon <= bounds.east)
     .map(spot => {
       const kind = META[spot.kind] ? spot.kind : 'shallow_edge';
-      const low = Number(spot.minDepth);
-      const high = Number(spot.maxDepth);
-      const name = spot.name ? `${spot.name} · ${META[kind].fi}` : META[kind].fi;
+      const low = spot.minDepth;
+      const high = spot.maxDepth;
+      const name = spot.name || '';
       return {
         type: 'syke-depth',
         id: spot.id || `syke-${spot.lat}-${spot.lon}`,
@@ -57,16 +70,17 @@ async function loadInland(bounds) {
         tags: { name },
         _fastDepthStructure: true,
         _depthType: kind,
-        _baseScore: Number(spot.score) || Math.min(92, META[kind].score),
+        _areaM2: spot.areaM2,
         _depth: Number.isFinite(low) ? low : null,
         _otherDepth: Number.isFinite(high) ? high : null,
         _depthDataset: 'syke',
         _sourceUrl: manifest.sourceUrl || 'https://www.avoindata.fi/data/fi/dataset/jarvien-ja-jokien-syvyysaineisto'
       };
     });
+  return { items, partial: results.some(r => r.status === 'rejected') };
 }
 
-async function loadTraficom(bounds, discovered) {
+async function loadTraficom(bounds, discovered, signal) {
   if (!discovered.available) {
     return {
       contourFeatures: [], areaFeatures: [], soundingFeatures: [], errors: [], attempts: [], available: false
@@ -79,7 +93,7 @@ async function loadTraficom(bounds, discovered) {
     ['sounding', discovered.sounding, MAX_SOUNDINGS]
   ].filter(([, layer]) => layer);
   const settled = await Promise.allSettled(
-    specs.map(([, layer, count]) => fetchWfsLayer(layer, bounds, count, discovered.formats))
+    specs.map(([, layer, count]) => fetchWfsLayer(layer, bounds, count, discovered.formats, signal))
   );
   const output = { contourFeatures: [], areaFeatures: [], soundingFeatures: [], errors: [], attempts: [], available: true };
   settled.forEach((result, index) => {
@@ -94,12 +108,11 @@ async function loadTraficom(bounds, discovered) {
   return output;
 }
 
-async function loadDepth(bounds) {
-  const [discovered, inland] = await Promise.all([
-    discoverTraficom(),
-    loadInland(bounds).catch(() => [])
-  ]);
-  const traficom = await loadTraficom(bounds, discovered);
+async function loadDepth(bounds, signal) {
+  const discovered = await discoverTraficom();
+  signal.throwIfAborted();
+  const traficom = await loadTraficom(bounds, discovered, signal);
+  signal.throwIfAborted();
   const samples = contourSamples(traficom.contourFeatures);
   const breaks = contourBreaks(samples);
   const areas = areaSpots(traficom.areaFeatures);
@@ -117,7 +130,7 @@ async function loadDepth(bounds) {
   let emodnetItems = [];
   if (fallbackReason) {
     try {
-      emodnet = await fetchEmodnet(bounds);
+      emodnet = await fetchEmodnet(bounds, signal);
       emodnetItems = emodnetSpots(emodnet.samples);
     } catch (error) {
       emodnetError = error?.name === 'AbortError' ? 'timeout' : (error?.message || 'EMODnet fallback failed');
@@ -139,7 +152,6 @@ async function loadDepth(bounds) {
     emodnetSpots: emodnetItems.length,
     emodnetProfilesFailed: Number(emodnet?.profilesFailed) || 0,
     emodnetError,
-    inlandSpots: inland.length,
     layers: {
       contour: discovered.contour,
       area: discovered.area,
@@ -154,7 +166,7 @@ async function loadDepth(bounds) {
   };
 
   return {
-    items: [...traficomItems, ...emodnetItems, ...inland],
+    items: [...traficomItems, ...emodnetItems],
     failed: marineFailed,
     diag
   };

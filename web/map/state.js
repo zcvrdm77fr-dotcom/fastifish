@@ -12,15 +12,16 @@ const FINLAND_DATA_BOUNDS = { south:59.3, west:19.0, north:70.3, east:31.7 };
 
 spotsState.potentialSpotLayerGroup=null;
 spotsState.potentialSpotsWanted=false;
-spotsState.potentialSpotFetchToken=0;
 spotsState.potentialSpotUpdateTimer=null;
 spotsState.potentialSpotDataPromise=null;
-spotsState.potentialSpotDatasetMeta=null;
 const potentialWeatherCache=new Map();
 const potentialSpotMarkersById=new Map();
 spotsState.potentialSpotLastElements=[];
 spotsState.potentialSpotLastSpots=[];
-spotsState.potentialWeatherFetchSignature='';
+spotsState.pending = 0;
+spotsState.nearest = null;
+spotsState.failures = new Set();
+spotsState.weatherLoading = false;
 spotsState.potentialFavoriteSetCache=null;
 
 function potentialSpotStatus(fi, en, loading=false){

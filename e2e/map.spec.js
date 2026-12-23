@@ -57,3 +57,40 @@ test('map toolbar stays inside the viewport on mobile', async ({ page }, testInf
   expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
   expect(box.height).toBeLessThan(viewport.height * 0.4);
 });
+
+test('Naantali keeps a mapped spot through a retry, an outage and species changes', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('https://**/*', route => route.abort());
+  let requests = 0;
+  await page.route('**/kalapaikat.json', route => {
+    if (++requests === 1) return route.fulfill({ status: 503, body: '' });
+    return route.continue();
+  });
+  await page.goto('/#merikartta');
+  await expect(page.locator('#seaChartMap')).toHaveAttribute('data-ff-polished', '1');
+  await page.evaluate(() => { window.seaChartMap.setView([60.4615066, 22.0207796], 15, { animate: false }); });
+  const point = page.locator('#seaChartMap [aria-label^="Naantalinsalmi,"]');
+  await expect(point).toHaveCount(1);
+  await expect(page.locator('#potentialSpotRetry')).toBeVisible();
+  expect(requests).toBe(2);
+  const filters = page.locator('.sea-spot-filters-details');
+  await filters.locator('summary').click();
+  await page.locator('#potentialSpotSpecies').selectOption('kuha');
+  await page.locator('#potentialSpotQuality').selectOption('75');
+  await expect(point).toHaveCount(0);
+  await page.locator('#potentialSpotQuality').selectOption('0');
+  await expect(point).toHaveCount(1);
+  await filters.locator('summary').click();
+  await page.locator('#potentialResultsToggle').click();
+  await page.locator('[data-potential-jump]').filter({ hasText: 'Naantalinsalmi' }).first().click();
+  await expect(page.locator('.potential-popup')).toContainText('Rakenne 46');
+  await page.locator('[data-save-spot]').click();
+  await expect(page.locator('[data-save-spot]')).toContainText('Suosikki');
+  await page.locator('.ff-spot-card .leaflet-popup-close-button').click();
+  await page.locator('#potentialSpotsToggle').uncheck();
+  await expect(point).toHaveCount(0);
+  await page.locator('#potentialSpotsToggle').check();
+  await expect(point).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

@@ -1,5 +1,5 @@
 import { actions } from '../actions.js';
-import { haversineMeters } from './graph.js';
+import { distance } from './depth/geometry.js';
 import { chart } from './instance.js';
 import { spotsState } from './state.js';
 import { storage } from '../shared/storage.js';
@@ -11,59 +11,52 @@ function potentialMetersPerPixel(){
   return 156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,chart.seaChartMap.getZoom());
 }
 
-// Mitä kauempaa katsotaan, sitä harvempi valikoima: yksi merkki edustaa laajempaa aluetta.
-//
-// Aiemmin nämä katot (120/70/40/25) sallivat kymmeniä merkkejä ruudulla yhtä aikaa, mikä
-// näytti käyttökelvottomalta ruuhkalta - itse merkkien limittymisen esto (ks. minSeparation
-// alla) ei riittänyt, koska pelkkä "eivät mene päällekkäin" ei tarkoita "on helppo silmäillä".
-// Käytännölliseen karttaan mahtuu kerralla vain kourallinen kohteita; loput löytyvät zoomaamalla.
-function potentialMaxResults(){
-  const zoom=chart.seaChartMap?chart.seaChartMap.getZoom():12;
-  if (zoom>=14) return 30;
-  if (zoom>=12) return 18;
-  if (zoom>=10) return 10;
-  return 6;
-}
-
-// Yhdistää lähekkäiset kohteet yhdeksi merkiksi, joka edustaa koko aluetta.
-//
-// Vähimmäisväli oli aiemmin kiinteä 260 metriä. Lähelle zoomattuna se riitti, mutta
-// uloszoomattuna 260 metriä on ruudulla alle pikselin - silloin kymmenet saman matalikon tai
-// kivikon pisteet piirtyivät päällekkäin ja kartta näytti sadalta merkiltä vierekkäin. Väli
-// lasketaan siksi ruudun pikseleinä: vierekkäisten merkkien välissä on aina vähintään merkin
-// oma leveys, oli zoom mikä tahansa. Sulautetut kohteet lasketaan mukaan mergedCountiin, jotta
-// käyttäjälle voi kertoa merkin edustavan aluetta eikä yhtä pistettä.
-function dedupePotentialSpots(spots){
-  const kept=[];
-  const maxResults=potentialMaxResults();
-  const minSeparation=Math.max(300, 64*potentialMetersPerPixel());
-  spots.sort((a,b)=>b.score-a.score);
+// Rank only visible candidates, then enforce BOTH geographic and visual separation.
+// Don't move a marker to an average coordinate (which could be on an island).
+export function selectSpots(spots, map, threshold = 0, favorite = isPotentialFavorite, openId = null) {
+  const size = map.getSize();
+  const zoom = map.getZoom();
+  const phone = size.x < 640;
+  const pixels = phone ? 94 : 106;
+  const limit = Math.min(zoom < 9 ? 7 : zoom < 12 ? 12 : 20,
+    Math.max(3, Math.floor(size.x * size.y / (phone ? 34000 : 53000))));
+  const ranked = [];
   for (const spot of spots) {
-    let host=null, hostDistance=Infinity;
-    for (const k of kept) {
-      const d=haversineMeters({lat:k.lat,lng:k.lon},{lat:spot.lat,lng:spot.lon});
-      if (d<minSeparation && d<hostDistance) { host=k; hostDistance=d; }
+    const saved = favorite(spot.id);
+    if (!saved && potentialRankScore(spot) < threshold) continue;
+    const { x, y } = map.latLngToContainerPoint([spot.lat, spot.lon]);
+    if (x < 0 || y < 0 || x > size.x || y > size.y) continue;
+    ranked.push({ spot, x, y, saved, active: spot.id === openId,
+      offset: Math.hypot(x - size.x / 2, y - size.y / 2) });
+  }
+  ranked.sort((a, b) => b.active - a.active || b.saved - a.saved
+    || potentialRankScore(b.spot) - potentialRankScore(a.spot)
+    || a.offset - b.offset || a.spot.id.localeCompare(b.spot.id));
+  const kept = [];
+  for (const item of ranked) {
+    let host = null, nearest = Infinity, density = 0;
+    for (const other of kept) {
+      const px = Math.hypot(item.x - other.x, item.y - other.y);
+      const metres = distance(item.spot, other.spot);
+      const same = item.spot.typeKey === other.spot.typeKey;
+      if (metres < (same ? 650 : 420) || px < (same ? pixels * 1.4 : pixels)) {
+        if (metres < nearest) { host = other; nearest = metres; }
+      }
+      if (metres < 1150 || px < 2 * pixels) density++;
     }
     if (host) {
-      // Paras piste jää edustamaan aluetta, heikommat sulautuvat siihen.
-      host.mergedCount=(host.mergedCount||1)+1;
-      host.areaRadiusM=Math.max(host.areaRadiusM||0, hostDistance);
+      if (nearest <= 650) host.count++;
       continue;
     }
-    // Rajan täytyttyä ei enää lisätä uusia, mutta sulautuminen jatkuu jotta alueiden
-    // kohdemäärät pysyvät oikeina.
-    if (kept.length>=maxResults) continue;
-    spot.mergedCount=1;
-    spot.areaRadiusM=0;
-    kept.push(spot);
+    if (kept.length < limit && density < 2) kept.push({ ...item, count: 1 });
   }
-  return kept;
+  return kept.map(item => ({ ...item.spot, mergedCount: item.count }))
+    .sort((a,b) => potentialRankScore(b) - potentialRankScore(a));
 }
 
 function potentialSpotColor(score){
-  if (score>=86) return '#2f6f73';
-  if (score>=72) return '#22634e';
-  if (score>=60) return '#386375';
+  if (score>=75) return '#2f6f73';
+  if (score>=60) return '#22634e';
   return '#4b6269';
 }
 
@@ -73,7 +66,7 @@ function potentialRankScore(spot){
 
 function potentialQualityThreshold(){
   const el=document.getElementById('potentialSpotQuality');
-  return el ? Number(el.value)||0 : 80;
+  return el ? Number(el.value)||0 : 0;
 }
 
 function potentialFavoriteIds(){
@@ -94,4 +87,4 @@ function togglePotentialFavorite(spot){
   if (spotsState.potentialSpotLastSpots.length) actions.drawPotentialSpotMarkers(spotsState.potentialSpotLastSpots);
 }
 
-export { potentialMetersPerPixel, dedupePotentialSpots, potentialSpotColor, potentialRankScore, potentialQualityThreshold, isPotentialFavorite, togglePotentialFavorite };
+export { potentialMetersPerPixel, potentialSpotColor, potentialRankScore, potentialQualityThreshold, isPotentialFavorite, togglePotentialFavorite };

@@ -2,7 +2,7 @@ import { distance } from './geometry.js';
 import { depthElement } from './samples.js';
 import { API_BASE, EMODNET_SOURCE } from './settings.js';
 
-async function fetchEmodnet(bounds) {
+async function fetchEmodnet(bounds, signal) {
   const url = new URL(`${API_BASE}/api/depth/emodnet`);
   url.searchParams.set('west', bounds.west.toFixed(6));
   url.searchParams.set('south', bounds.south.toFixed(6));
@@ -12,7 +12,7 @@ async function fetchEmodnet(bounds) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch(url, { signal: controller.signal, credentials: 'include' });
+    const response = await fetch(url, { signal: AbortSignal.any([signal, controller.signal]), credentials: 'include' });
     if (!response.ok) throw new Error(`FastFishing depth API HTTP ${response.status}`);
     const data = await response.json();
     if (!Array.isArray(data.samples)) throw new Error('FastFishing depth API: samples puuttuu');
@@ -25,7 +25,8 @@ async function fetchEmodnet(bounds) {
 function emodnetSpots(samples) {
   const groups = new Map();
   for (const raw of samples || []) {
-    const depth = Number(raw?.depth);
+    if (raw?.depth == null || raw.depth === '') continue;
+    const depth = Number(raw.depth);
     const lat = Number(raw?.lat);
     const lon = Number(raw?.lon);
     if (!Number.isFinite(depth) || !Number.isFinite(lat) || !Number.isFinite(lon) || depth < 0 || depth > 200) continue;

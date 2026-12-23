@@ -1,35 +1,28 @@
 let leafletLoadPromise=null;
 const MAP_ANALYSIS_SCRIPTS = [
-  '/web/map/fishing-structures.js?v=14',
-  '/web/map/depth-structures.js?v=14',
-  '/web/map/gtk-substrate.js?v=14',
-  '/web/map/gtk-habitats.js?v=14',
-  '/web/map/velmu-fish.js?v=14',
+  '/web/map/fishing-structures.js?v=15',
+  '/web/map/depth-structures.js?v=15',
+  '/web/map/gtk-substrate.js?v=15',
+  '/web/map/gtk-habitats.js?v=15',
+  '/web/map/velmu-fish.js?v=15',
 ];
-let mapAnalysisLoadPromise=null;
 
-function loadOptionalScript(src){
-  return new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.src=src;
-    if (src.includes('-structures.js')) script.type = 'module';
-    script.async=false;
-    script.onload=resolve;
-    script.onerror=()=>reject(new Error(`Valinnaisen kartta-aineiston lataus epäonnistui: ${src}`));
-    document.head.appendChild(script);
-  });
-}
-
-function ensureMapAnalysisModules(){
-  if (mapAnalysisLoadPromise) return mapAnalysisLoadPromise;
-  mapAnalysisLoadPromise=MAP_ANALYSIS_SCRIPTS.reduce(
-    (pending,src)=>pending.then(()=>loadOptionalScript(src)),
-    Promise.resolve()
-  ).catch(error=>{
-    mapAnalysisLoadPromise=null;
-    throw error;
-  });
-  return mapAnalysisLoadPromise;
+// Independent imports: an unavailable data provider must never block the other layers.
+const mapModules = new Map();
+const retries = new Map();
+function ensureMapAnalysisModules(name) {
+  const src = MAP_ANALYSIS_SCRIPTS.find(path => path.startsWith('/web/map/' + name + '.js?'));
+  if (!src) return Promise.reject(new Error('Unknown map layer'));
+  if (!mapModules.has(src)) {
+    const attempt = retries.get(src) || 0;
+    const url = attempt ? src + '&retry=' + attempt : src;
+    mapModules.set(src, import(url).catch(error => {
+      mapModules.delete(src);
+      retries.set(src, attempt + 1);
+      throw error;
+    }));
+  }
+  return mapModules.get(src);
 }
 
 function ensureLeaflet(){

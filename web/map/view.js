@@ -1,17 +1,13 @@
 import { actions } from '../actions.js';
 import { selection } from '../state.js';
-import { renderSeaChart, setSeaChartInteractive, exitSeaChartFullscreen } from './chart.js';
-import { classifyPotentialSpot } from './classifier.js';
+import { renderSeaChart } from './chart.js';
 import './controls.js';
 import { chart } from './instance.js';
 import { drawPotentialSpotMarkers } from './markers.js';
-import { fetchVaylapilviCollection } from './service.js';
-import { updatePotentialSpotLanguage, renderPotentialSpotMarkers } from './spots.js';
-import { spotsState, potentialSpotStatus } from './state.js';
+import { updatePotentialSpotLanguage } from './spots.js';
+import { spotsState } from './state.js';
 
-// The optional classic map layers extend the classifier and read the active map.
-Object.assign(window, { classifyPotentialSpot, renderPotentialSpotMarkers, potentialSpotStatus,
-  setSeaChartInteractive, exitSeaChartFullscreen, fetchVaylapilviCollection });
+// Keep the read-only map handles used by existing integrations.
 Object.defineProperties(window, {
   seaChartMap: { get: () => chart.seaChartMap },
   potentialSpotLastElements: { get: () => spotsState.potentialSpotLastElements },
@@ -27,12 +23,5 @@ export async function openMap() {
   await window.ensureLeaflet();
   if (!document.querySelector('#merikartta.active')) return;
   renderSeaChart();
-  try {
-    await window.ensureMapAnalysisModules();
-  } catch {
-    potentialSpotStatus(
-      'Kartta toimii, mutta osa rakenneaineistoista puuttuu. Avaa kartta uudelleen.',
-      'Some structure layers are unavailable. Reopen the map to retry.'
-    );
-  }
+  window.ensureMapAnalysisModules('velmu-fish').then(layer => layer.attach()).catch(() => {});
 }
