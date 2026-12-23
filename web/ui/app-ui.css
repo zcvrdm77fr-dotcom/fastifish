@@ -15,7 +15,8 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-position: 55% center;
+  object-fit: cover;
+  object-position: 42% center;
   z-index: -2;
 }
 .outing::before {
@@ -195,7 +196,7 @@ html body .outing-links a:focus-visible { outline-color: white; }
 }
 @media (max-width: 749px) {
   .outing { padding-top: clamp(144px, 45vw, 240px); border-radius: var(--lg); }
-  .outing img, .outing::before { height: clamp(192px, 58vw, 304px); object-position: 80% center; }
+  .outing img, .outing::before { height: clamp(192px, 58vw, 304px); object-position: 26% center; }
   .outing::before { background: linear-gradient(transparent 58%, #06202d 98%); }
   .outing-copy { padding: 12px 20px 24px; }
   .outing-date { font-size: .6875rem; gap: 8px; margin-bottom: 10px; }
@@ -240,10 +241,10 @@ body:has(dialog[open]){overflow:hidden}
               var(--scene) 72% 60% / cover no-repeat #072531;
 }
 #merikartta .sea-chart-compact-head {
-  --scene: url(./saaristo.jpg);
+  --scene: image-set(url(./saaristo-sm.webp) 1x, url(./saaristo.webp) 2x);
   padding-block: clamp(14px, 2vw, 26px);
 }
-.feed-cover { --scene: url(./vene.jpg); }
+.feed-cover { --scene: image-set(url(./vene-sm.webp) 1x, url(./vene.webp) 2x); }
 .feed-cover h2 { font-size: clamp(1.75rem, 3.6vw, 2.85rem); }
 .feed-cover p, #merikartta .sea-chart-compact-head p { color: #e5f1f7; max-width: 55%; }
 .feed-cover p { margin-top: 6px; }
@@ -262,3 +263,10 @@ body:has(dialog[open]){overflow:hidden}
 #linksGrid .card-links { width: 100%; gap: 6px; }
 #linksGrid .btn { flex: 1 1 auto; border-color: var(--border-default); }
 #linksGrid .btn:hover { color: var(--accent); border-color: var(--accent); }
+
+@media (min-width: 761px) {
+  .outing::before { background: linear-gradient(270deg, #031721ed 3%, #031721bc 40%, transparent 68%); }
+  .outing-copy { margin-left: 46%; }
+  .outing-copy p { max-width: 40ch; }
+  .outing img { object-position: center 64%; }
+}

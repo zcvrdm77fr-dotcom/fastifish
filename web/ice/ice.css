@@ -76,7 +76,7 @@ html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: 
   border-radius: var(--lg);
   color: #fff;
   background: linear-gradient(90deg, #04152ae8, #06132288 32%, transparent 62%),
-              url(../ui/pilkki.jpg) right 60% / cover no-repeat #0a2335;
+              image-set(url(../ui/pilkki-sm.webp) 1x, url(../ui/pilkki.webp) 2x) right 60% / cover no-repeat #0a2335;
 }
 .ice-hero h1 { font-size: clamp(2.2rem, 5vw, 3.75rem); line-height: 1.05; letter-spacing: -.05em; }
 .ice-hero .ice-primary { background: #ffb673; color: #14212a; padding-inline: 20px; }
@@ -86,7 +86,7 @@ html body .ice-hero .ice-primary:focus-visible { outline-color: white; }
   .ice-hero {
     margin: 16px 0;
     gap: 14px;
-    background-image: linear-gradient(90deg, #04152aed, #04152a99 48%, transparent 82%), url(../ui/pilkki.jpg);
+    background-image: linear-gradient(90deg, #04152aed, #04152a99 48%, transparent 82%), image-set(url(../ui/pilkki-sm.webp) 1x, url(../ui/pilkki.webp) 2x);
     background-position: center, 92% center;
   }
 }

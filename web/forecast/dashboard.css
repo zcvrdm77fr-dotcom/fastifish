@@ -125,7 +125,7 @@
   min-height: 62px;
   width: clamp(88px, 18vw, 180px);
   flex: none;
-  background: url(../ui/vaappu.jpg) center / cover;
+  background: image-set(url(../ui/vaappu-sm.webp) 1x, url(../ui/vaappu.webp) 2x) center / cover;
 }
 .lab-link svg { flex: none; color: var(--accent); }
 .lab-link:hover { border-color: var(--accent); }
@@ -371,3 +371,5 @@
   .hour-detail { text-wrap: balance; }
   #placeMatches { max-height: min(28dvh, 214px); }
 }
+
+.fish-name { display: grid; place-items: center; height: 100%; color: #b6e4d8; font: italic 1.25rem Georgia, serif; }

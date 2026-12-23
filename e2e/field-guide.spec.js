@@ -8,16 +8,16 @@ test.beforeEach(async ({ page }) => {
 
 test('choose a fish and keep it when opening lure advice', async ({ page }) => {
   await page.goto('/#kalalajit');
-  await expect(page.locator('#fishVisual img')).toHaveAttribute('src', '/web/lures/hauki.jpg');
+  await expect(page.locator('#fishVisual img')).toHaveAttribute('src', '/web/lures/hauki.webp');
   const perch = page.locator('#speciesButtons [data-fish="ahven"]');
   await perch.click();
   await expect(perch).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#fishSeasonsGrid article')).toHaveCount(4);
-  await expect(page.locator('#fishVisual img')).toHaveAttribute('src', '/web/lures/ahven.jpg');
+  await expect(page.locator('#fishVisual img')).toHaveAttribute('src', '/web/lures/ahven.webp');
   await page.locator('.fish-lures').click();
   await expect(page.locator('#uistinDetail')).toBeVisible();
   await expect(page.locator('#detailFishInfo h3')).toHaveText('Ahven');
-  await expect(page.locator('#detailFishVisual img')).toHaveAttribute('src', '/web/lures/ahven.jpg');
+  await expect(page.locator('#detailFishVisual img')).toHaveAttribute('src', '/web/lures/ahven.webp');
   await page.locator('#lureBackBtn').click();
   const images = page.locator('#lureSpeciesButtons img');
   await expect(images).toHaveCount(5);

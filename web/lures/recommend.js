@@ -133,7 +133,8 @@ function renderSpeciesButtons(){
   host.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{spSel.value=b.dataset.fish;actions.refresh()}));
 }
 function fishImage(f) {
-  return `<img src="${f.image}" width="504" height="328" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}">`;
+  if (!f.image) return '<span class="fish-name">Luciobarbus</span>';
+  return `<img src="${f.image}" srcset="${f.image.replace('.webp','-sm.webp')} 400w, ${f.image} 800w" sizes="(max-width: 600px) 90vw, 400px" width="800" height="520" alt="${f.alt}"  loading="lazy" data-fish-fallback="${f.color}">`;
 }
 
 function renderLureSpeciesButtons(){
@@ -171,14 +172,10 @@ document.addEventListener('error', event => {
   const img = event.target;
   const color = img?.dataset?.fishFallback;
   if (color && img.tagName === 'IMG' && Object.values(selection.FISH_INFO).some(f => f.color === color)) {
-    img.parentElement.innerHTML = fishSvg();
+    img.parentElement.textContent = img.alt;
   }
 }, true);
 
-function fishSvg(){
-  // Keep the illustration frame if a local image fails to decode.
-  return '<svg viewBox="0 0 240 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M75 61q45-37 80-5l20-12-5 15 5 15-20-10q-35 31-80-3Z M103 45q13-12 30-7l-4 5m-17 33 12 7 3-7M98 52q-6 7 0 15m10-6 13-4-7 9M65 42h17m73 39h28M139 87h9"/><circle cx="87" cy="58" r="1"/></svg>';
-}
 function renderFishInfo(id=spSel.value){
   const f=selection.FISH_INFO[id]||selection.FISH_INFO.ahven;
   const whereLabel = selection.currentLang === 'fi' ? 'Mistä etsiä:' : 'Where to look:';

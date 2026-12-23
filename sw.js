@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v41';
+const CACHE_VERSION = 'v42';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -16,22 +16,6 @@ async function saveTile(request, response) {
 
 const STATIC_ASSETS = [
   '/index.html',
-  '/web/lures/hauki.jpg',
-  '/web/lures/kuha.jpg',
-  '/web/lures/ahven.jpg',
-  '/web/lures/taimen.jpg',
-  '/web/lures/sarki.jpg',
-  '/web/lures/karppi.jpg',
-  '/web/lures/monni.jpg',
-  '/web/lures/mustebassi.jpg',
-  '/web/lures/barbo.jpg',
-  '/web/ui/pilkki.jpg',
-  '/web/ui/vene.jpg',
-  '/web/ui/saaristo.jpg',
-  '/web/ui/aamu.jpg',
-  '/web/ui/reitti.jpg',
-  '/web/ui/vaappu.jpg',
-  '/web/ui/mokki.jpg',
   '/404.html',
   '/app.js',
   '/web/actions.js',
@@ -240,7 +224,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/inland-depth/tiles/')) {
+  if (url.pathname.startsWith('/inland-depth/tiles/') || /^\/web\/(ui|lures)\/[a-z-]+\.webp$/.test(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => (request.cache !== 'reload' && cached) || fetch(request).then((response) => {
         if (cacheable(response)) {

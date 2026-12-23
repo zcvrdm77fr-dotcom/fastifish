@@ -81,7 +81,7 @@ const SPECIES_MODIFIERS = {
   monni:c=>((c.isPrimeTime?12:0)+(c.temp>=16?8:0)+(c.temp<10?-16:0)+(c.cloud>=40?4:0)),
   // Mustebassi on kylmäverisenä hyvin lämpötilaherkkä - viileä vesi laskee aktiivisuutta merkittävästi
   mustebassi:c=>((c.temp>=18&&c.temp<=27?10:0)+(c.temp<12?-15:0)+(c.wind>=1&&c.wind<=6?4:0)+(c.cloud>=30?3:0)),
-  // Toutain/barbo syö aktiivisesti lämpimässä virtaavassa vedessä, erityisesti sateen nostaman virtaaman jälkeen
+  // Luciobarbus/barbo syö aktiivisesti lämpimässä virtaavassa vedessä, erityisesti sateen nostaman virtaaman jälkeen
   barbo:c=>((c.temp>=14?8:0)+(c.temp<8?-10:0)+(c.cloud>=40?3:0))
 };
 function isBalticCoast(name){

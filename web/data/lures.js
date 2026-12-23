@@ -41,9 +41,9 @@ const LURES_TRANS = {
       cold:{tag:"Kylmä vesi (kevätsyksy)", name:"Hidas jig ja pieni syötti", desc:"Pieni jig-and-pig tai droptshot-rigattu pienempi soft plastic hitaasti syvänteen pohjaa pitkin, mustebassi on kylmässä vedessä laiska."}
     },
     barbo: {
-      clear:{tag:"Kirkas vesi", name:"Pieni luonnonsyötti pohjassa", desc:"Kastemato tai maissi kevyellä pohjasiimalla virtaavan veden alavirran puolella, kun toutain näkee syötin kaukaa."},
+      clear:{tag:"Kirkas vesi", name:"Pieni luonnonsyötti pohjassa", desc:"Kastemato tai maissi kevyellä pohjasiimalla virtaavan veden alavirran puolella, kun kala näkee syötin kaukaa."},
       murky:{tag:"Samea vesi", name:"Tuoksuva pellettisyötti", desc:"Pellettiseos tai mäskitahna houkuttimena, syötti pysyy pohjassa virran hidastumakohdassa."},
-      cold:{tag:"Kylmä vesi (talvi)", name:"Pieni, hidas pohjasyötti", desc:"Toutain vetäytyy syvempiin patoaltaisiin talvella - tarjoile pieni syötti hitaasti aivan pohjan tuntumassa."}
+      cold:{tag:"Kylmä vesi (talvi)", name:"Pieni, hidas pohjasyötti", desc:"Luciobarbus vetäytyy syvempiin patoaltaisiin talvella - tarjoile pieni syötti hitaasti aivan pohjan tuntumassa."}
     }
   },
   en: {
@@ -88,9 +88,9 @@ const LURES_TRANS = {
       cold:{tag:"Cold Water (Spring/Autumn)", name:"Slow Jig & Small Bait", desc:"A small jig-and-pig or a drop-shotted small soft plastic worked slowly along a deep bottom - bass are sluggish in cold water."}
     },
     barbo: {
-      clear:{tag:"Clear Water", name:"Small Natural Bottom Bait", desc:"An earthworm or sweetcorn on a light bottom rig on the downstream side of the current, since barbel can spot bait from far away in clear water."},
+      clear:{tag:"Clear Water", name:"Small Natural Bottom Bait", desc:"An earthworm or sweetcorn on a light bottom rig on the downstream side of the current, since the fish can spot bait from far away in clear water."},
       murky:{tag:"Murky Water", name:"Scented Pellet Bait", desc:"A pellet mix or groundbait paste as an attractor, with the bait held on the bottom where the current slows."},
-      cold:{tag:"Cold Water (Winter)", name:"Small, Slow Bottom Bait", desc:"Barbel retreat to deeper pools below dams in winter - offer a small bait worked slowly right on the bottom."}
+      cold:{tag:"Cold Water (Winter)", name:"Small, Slow Bottom Bait", desc:"Luciobarbus retreat to deeper pools below dams in winter - offer a small bait worked slowly right on the bottom."}
     }
   }
 };
@@ -172,7 +172,7 @@ const REAL_LURES_TRANS = {
     barbo: [
       {brand:"Sensas", model:"Pellettiseos + pohjasiima", type:"Pohjakalastus", note:"Pelletti tai mäskitahna houkuttimena, syötti kastematoa tai maissia pidettynä virran hidastumakohdassa."},
       {brand:"Rive", model:"Kevyt feeder-koriyhdistelmä", type:"Syöttikalastus", note:"Pitää syötin paikallaan virtaavassa vedessä ja levittää tuoksua tehokkaasti alavirtaan."},
-      {brand:"Kastemato", model:"Iso kastemato pohjakoukussa", type:"Luonnonsyötti", note:"Klassinen toutainsyötti, joka toimii erityisen hyvin sateen jälkeen kohonneessa virtaamassa."}
+      {brand:"Kastemato", model:"Iso kastemato pohjakoukussa", type:"Luonnonsyötti", note:"Klassinen pohjasyötti, joka toimii erityisen hyvin sateen jälkeen kohonneessa virtaamassa."}
     ]
   },
   en: {
@@ -251,7 +251,7 @@ const REAL_LURES_TRANS = {
     barbo: [
       {brand:"Sensas", model:"Pellet mix + bottom rig", type:"Bottom fishing", note:"Pellets or groundbait paste as an attractor, with earthworm or sweetcorn held where the current slows."},
       {brand:"Rive", model:"Light feeder cage", type:"Feeder fishing", note:"Holds the bait in place in flowing water and spreads scent efficiently downstream."},
-      {brand:"Earthworm", model:"Large earthworm on a bottom hook", type:"Natural bait", note:"A classic barbel bait, especially effective after rain when the flow picks up."}
+      {brand:"Earthworm", model:"Large earthworm on a bottom hook", type:"Natural bait", note:"A classic bottom bait, especially effective after rain when the flow picks up."}
     ]
   }
 };

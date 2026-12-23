@@ -8,7 +8,7 @@ const SPECIES_TRANS = {
     {id:"karppi", name:"Karppi"},
     {id:"monni", name:"Monni"},
     {id:"mustebassi", name:"Mustebassi"},
-    {id:"barbo", name:"Toutain"}
+    {id:"barbo", name:"Luciobarbus"}
   ],
   en: [
     {id:"hauki", name:"Pike"},
@@ -19,7 +19,7 @@ const SPECIES_TRANS = {
     {id:"karppi", name:"Carp"},
     {id:"monni", name:"Wels Catfish"},
     {id:"mustebassi", name:"Black Bass"},
-    {id:"barbo", name:"Barbel"}
+    {id:"barbo", name:"Luciobarbus"}
   ]
 };
 
@@ -50,7 +50,7 @@ const SPECIES_COUNTRY_MAP = {
   // Mustebassi (Black bass / Micropterus salmoides) - suosittu urheilukalastuslaji Etelä- ja Keski-Ranskan
   // järvissä sekä erityisesti Portugalin Alqueva-tekojärvellä, joka tunnetaan maailmanlaajuisesti bassivetenä
   mustebassi: ["FR","PT"],
-  // Toutain/Barbo (Iberian barbel, Luciobarbus spp.) - Portugalin joki- ja patoalueiden perinteinen kohdelaji
+  // Luciobarbus/Barbo (Luciobarbus spp.) - Portugalin joki- ja patoalueiden perinteinen kohdelaji
   barbo: ["PT"]
 };
 
