@@ -179,8 +179,10 @@ input:read-only{color:var(--sea)}
 /* Julkinen kisaopas ja yksityiset saaliskuvat */
 .guide{margin:48px 0}
 .guide>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:24px}
-.guide article{border-top:1px solid var(--line);padding-top:20px}
-.guide [data-icon]{color:var(--sea)}
+.guide article{padding:22px;border-radius:var(--lg);background:var(--surface);border:1px solid var(--border-subtle)}
+.guide [data-icon]{display:grid;place-items:center;width:42px;height:42px;color:var(--sea);background:var(--accent-soft);border-radius:50%;margin-bottom:16px}
+.guide article:nth-child(2) [data-icon]{color:var(--info-text);background:var(--info-bg)}
+.guide article:last-child [data-icon]{color:var(--warning-text);background:var(--warning-bg)}
 .guide h3{margin:7px 0}
 .guide p{color:var(--muted);font-size:.96rem;line-height:1.6}
 [data-ff-placement]{--ink-soft:var(--muted)}
@@ -229,4 +231,25 @@ button.icon, .plain, .tab, .account { min-height: 44px; min-width: 44px; }
  .hero::before{display:none}
  .hero .copy h1{font-size:var(--h2)}
  .hero .actions > *{flex:1 1 112px;padding-inline:8px}
+}
+
+/* Lobby only. Keep the compact scoreboard separate. */
+#hero:not(.mini) { background: #071d2b; color: white; }
+#hero:not(.mini)::before {
+  display: block;
+  inset: 0;
+  mask-image: none;
+  background: linear-gradient(90deg, #071d2bed, #071d2b9c 34%, transparent 72%),
+              url(./saaret.svg) 73% center / cover no-repeat;
+}
+#hero .actions :is(button, .button):not(.ghost) { color: #14212a; background: #ffb673; }
+#hero .actions .ghost { color: white; background: #061928b8; border: 1px solid #ffffff99; }
+#hero .actions :is(button, .button):hover { color: #14212a; background: #ffcd99; }
+html body #hero .actions :focus-visible { outline-color: #fff; }
+@media (max-width: 775px) {
+  #hero:not(.mini)::before {
+    background-image: linear-gradient(0deg, #071d2bf0, #071d2b33 88%), url(./saaret.svg);
+  }
+  #hero .copy { padding-top: 68px; }
+  #hero .copy h1 { font-size: 2rem; }
 }

@@ -75,16 +75,61 @@
 .condition-chip { display: flex; flex-direction: column; gap: 2px; padding: 10px 16px; border-radius: 14px; background: var(--paper-bright); border: 1px solid var(--line); box-shadow: none; min-width: 128px; }
 .condition-chip .cc-label { font: 700 .75rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
 .condition-chip .cc-value { font-family: var(--ui-font); font-size: 1.05rem; letter-spacing: .01em; color: var(--ink); }
-.lure-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 8px; }
-.lure-pick-card { display: flex; flex-direction: column; gap: 10px; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--paper-bright); overflow: hidden; text-align: left; cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s; }
-.lure-pick-card:hover, .lure-pick-card:focus-visible { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--orange); }
-.lure-pick-visual { width: 100%; aspect-ratio: 16/10; background: var(--mist); overflow: hidden; }
-.lure-pick-visual img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; display: block; }
-.lure-pick-body { padding: 4px 18px 18px; }
-.lure-pick-body h3 { margin: 6px 0 6px; font-family: var(--ui-font); font-size: 1.35rem; font-weight: 400; }
-.lure-pick-body p { margin: 0; color: var(--ink-soft); font-size: .9rem; }
-.lure-pick-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--orange-dark); font: 700 .74rem/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.lure-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.lure-pick-card {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--lg);
+  overflow: hidden;
+  transition: box-shadow var(--fast), border-color var(--fast);
+}
+.lure-pick-card:is(:hover, :focus-visible) { box-shadow: var(--shadow); border-color: var(--accent); }
+.lure-pick-visual { display: block; width: 100%; aspect-ratio: 504 / 328; background: #093539; overflow: hidden; }
+.lure-pick-visual img { width: 100%; height: auto; transition: transform var(--panel); }
+.lure-pick-card:hover img { transform: scale(1.025); }
+.lure-pick-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.lure-pick-body strong { font-size: 1.18rem; line-height: 1.2; letter-spacing: -.03em; }
+.lure-pick-cta { margin-top: auto; color: var(--accent); font-size: var(--caption); }
 
+.lab-link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--ink);
+  text-decoration: none;
+  padding-right: 16px;
+  border-radius: var(--md);
+  border: 1px solid var(--border-default);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow: hidden;
+}
+.lab-link::before {
+  content: '';
+  align-self: stretch;
+  min-height: 62px;
+  width: clamp(88px, 18vw, 180px);
+  flex: none;
+  background: url(../ui/vaappu.jpg) center / cover;
+}
+.lab-link svg { flex: none; color: var(--accent); }
+.lab-link:hover { border-color: var(--accent); }
+.lab-link span { padding-block: 10px; }
 .lure-back-btn { display: inline-flex; align-items: center; border: 0; background: none; padding: 6px 0; color: var(--ink-soft); font-weight: 700; cursor: pointer; text-decoration: underline; }
 .lure-back-btn:hover { color: var(--orange-dark); }
 
@@ -95,12 +140,24 @@
 .mini-link { min-height: 38px; padding: 7px 12px; font-size: .78rem; }
 .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .fish-card { overflow: hidden; border-radius: var(--lg); }
-.fish-hero { display: block; }
-.fish-card.large { display: grid; grid-template-columns: minmax(230px, 360px) 1fr; align-items: stretch; }
-.fish-body { padding: 28px; display: flex; flex-direction: column; justify-content: center; }
-.fish-visual { width: 100%; aspect-ratio: 21 / 9; background: var(--mist); overflow: hidden; }
-.fish-card.large .fish-visual { height: 100%; aspect-ratio: auto; min-height: 260px; }
-.fish-visual img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; display: block; }
+.fish-card.large { display: grid; grid-template-columns: 41% minmax(0, 1fr); }
+.fish-body { padding: clamp(20px, 3vw, 36px); display: flex; flex-direction: column; justify-content: center; }
+.fish-visual {
+  background: #05272f;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+}
+.fish-visual img {
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(transparent, black 12% 86%, transparent);
+}
+.fish-body .columns { color: var(--text-secondary); }
+.fish-body strong { color: var(--ink); }
+.fish-body .checklist { padding-top: 16px; border-top: 1px solid var(--border-default); }
+.fish-lures { align-self: flex-start; color: var(--text-on-accent); background: var(--accent); border: none; }
+.fish-lures:hover { background: var(--accent-hover); }
 .checklist { display: grid; gap: 12px; padding: 0 0 4px; }
 .check { display: grid; grid-template-columns: 24px 1fr; gap: 10px; color: var(--ink-soft); }
 .check::before { content: ""; width: 9px; height: 9px; margin-top: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 5px var(--tan); }
@@ -126,7 +183,8 @@
 .gauge-card output span { color: var(--accent); }
 #hourlyHost:empty,.best-window:empty{display:none}
 .species-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
-.species-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.species-btn { border-radius: var(--full); background: var(--surface); border-color: var(--border-default); }
+.species-btn.active { color: var(--text-on-accent); background: var(--accent); border-color: var(--accent); }
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .grid article,.fish-card{background:var(--surface);border:1px solid var(--border-subtle);border-radius:var(--lg);min-width:0}
 .grid article{display:flex;flex-direction:column;align-items:flex-start;padding:24px;gap:12px}
@@ -134,14 +192,28 @@
 .grid article > a:last-child{margin-top:auto;padding-top:8px}
 .grid .tag,.fish-body .tag{align-self:flex-start;line-height:1.35}
 .tip-card-now{grid-column:1/-1}
-.now-badge{color:var(--accent)}
+.now-badge{color:var(--sun);font-weight:750}
+.grid .tip-card-now { background: linear-gradient(110deg, var(--accent-soft), var(--surface) 72%); }
+.grid .water-match { border-color: var(--accent); }
+.grid .water-match .tag { background: var(--accent); color: var(--text-on-accent); }
+#fishSeasonsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#fishSeasonsGrid h3 { display: flex; align-items: center; gap: 10px; }
+#fishSeasonsGrid svg { color: var(--accent); }
+#fishSeasonsGrid article:nth-child(4) svg { color: var(--info-text); }
+#fishSeasonsGrid article:nth-child(2) svg { color: var(--sun); }
+#fishSeasonsGrid article:nth-child(3) svg { color: var(--danger-text); }
+#lureRules .tag { color: var(--text-muted); background: none; padding: 0; font-weight: 600; }
+#lureRules { counter-reset: rule; }
+#lureRules .tag::before { counter-increment: rule; content: counter(rule, decimal-leading-zero); margin-right: 6px; color: var(--accent); font-family: var(--mono); }
 .lure-combo-tags{display:flex;flex-wrap:wrap;gap:8px}
 .fish-body{min-width:0;gap:12px}
 @media(max-width:1023px){
   .dashboard{grid-template-columns:1fr}
   .grid,.controls{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fish-card.large{grid-template-columns:1fr}
-  .fish-card.large .fish-visual{aspect-ratio:3/1;min-height:0;height:auto}
+  .fish-visual { place-items: center; }
+  .fish-visual img { max-width: 480px; mask-image: linear-gradient(90deg, transparent, black 4% 96%, transparent); }
+  .lure-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fish-visual svg{max-height:100%;margin:auto;display:block}
 }
 @media(max-width:639px){
@@ -162,14 +234,18 @@
   .daily-forecast-row{grid-template-columns:repeat(7,minmax(96px,1fr));overflow-x:auto;scroll-snap-type:x proximity;padding:6px}
 }
 :is(.lure-pick-visual,.fish-visual) svg{width:100%;height:100%;color:var(--accent)}
-.lure-pick-card{align-items:stretch;text-align:left;justify-content:flex-start;box-shadow:none}
-.lure-pick-body{display:flex;flex-direction:column;flex:1}
-.lure-pick-cta{margin-top:auto;padding-top:12px}
-.lure-pick-body h3,.fish-body h3{font-weight:650;letter-spacing:-.03em}
-.fish-body h3{font-size:var(--h2)}
+.fish-body h3{font-size:var(--h2);font-weight:700;letter-spacing:-.03em}
 #biteGauge:not(:defined){min-height:210px}
 .ff-method-note{margin-top:24px;color:var(--text-muted);font-size:var(--caption)}
-#uistimet>p{margin-bottom:20px}
+@media(max-width:639px){
+  #fishSeasonsGrid { grid-template-columns: 1fr; }
+  .fish-visual img { mask-image: none; }
+  .lure-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lure-pick-body { padding: 12px 10px; gap: 6px; }
+  .lure-pick-body strong { font-size: var(--body); }
+  .lure-pick-cta { font-size: .8125rem; }
+  .lab-link { font-size: var(--caption); gap: 10px; padding-right: 10px; }
+}
 #lureSpeciesButtons:empty{min-height:60svh}
 #kalalajit .fish-card:has(#fishInfo:empty){min-height:60svh}
 #speciesButtons:empty{min-height:44px}

@@ -64,8 +64,37 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: 
 .ice-icon-btn svg { width: 18px; height: 18px; }
 html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: none; }
 
-.ice-hero { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 24px 0; }
-.ice-hero h1 { font-size: clamp(1.35rem, 5vw, 2rem); letter-spacing: -.04em; }
+.ice-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 18px;
+  min-height: clamp(178px, 21vw, 248px);
+  margin: 24px 0;
+  padding: clamp(22px, 4vw, 44px);
+  border-radius: var(--lg);
+  color: #fff;
+  background: linear-gradient(90deg, #04152ae8, #06132288 32%, transparent 62%),
+              url(../ui/pilkki.jpg) right 60% / cover no-repeat #0a2335;
+}
+.ice-hero h1 { font-size: clamp(2.2rem, 5vw, 3.75rem); line-height: 1.05; letter-spacing: -.05em; }
+.ice-hero .ice-primary { background: #ffb673; color: #14212a; padding-inline: 20px; }
+.ice-hero .ice-primary:hover { background: #ffcd99; }
+html body .ice-hero .ice-primary:focus-visible { outline-color: white; }
+@media (max-width: 720px) {
+  .ice-hero {
+    margin: 16px 0;
+    gap: 14px;
+    background-image: linear-gradient(90deg, #04152aed, #04152a99 48%, transparent 82%), url(../ui/pilkki.jpg);
+    background-position: center, 92% center;
+  }
+}
+@media (max-width: 480px) {
+  .ice-hero { padding: 18px 14px; min-height: 154px; background-position: center, 99% center; }
+  .ice-hero h1 { font-size: 1.8rem; }
+  .ice-hero .ice-primary { padding-inline: 12px; }
+}
 .ice-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ice-kicker { color: var(--ice-blue); font-size: .73rem; font-weight: 800; letter-spacing: .115em; line-height: 1.3; text-transform: uppercase; }
 .ice-nav {
@@ -79,7 +108,8 @@ html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: 
   background: var(--ice-top);
 }
 .ice-nav a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 1px solid transparent; border-radius: 10px; color: var(--ice-dim); font-size: .9rem; font-weight: 750; text-decoration: none; }
-.ice-nav a:hover, .ice-nav a[aria-current] { border-color: var(--ice-line); background: var(--ice-sub); color: var(--ice-blue); }
+.ice-nav a:hover { background: var(--ice-sub); }
+.ice-nav a[aria-current] { background: var(--accent-soft); color: var(--accent); }
 .ice-nav svg { width: 20px; height: 20px; flex: none; }
 .ice-panel { scroll-margin-top: 14px; }
 [data-ice-start][data-entry=kartta] :is(.ice-hero,.ice-panel:not(#kartta)),
@@ -102,6 +132,9 @@ html[data-theme="dark"] .ice-moon, html[data-theme="light"] .ice-sun { display: 
 .ice-feature-icon { display: grid; flex: none; width: 43px; height: 43px; place-items: center; border-radius: 12px; background: var(--ice-sub); color: var(--ice-blue); }
 .ice-feature-icon svg { width: 22px; height: 22px; }
 .ice-feature-warm { background: var(--ice-warm-fill); color: var(--ice-warm); }
+.ice-weather { background: linear-gradient(160deg, color-mix(in srgb, var(--info-bg) 65%, var(--surface)), var(--surface) 224px); }
+.ice-safety { border-color: color-mix(in srgb, var(--warning-border) 52%, var(--ice-line)); }
+.ice-safety .ice-feature-icon { background: var(--warning-bg); color: var(--warning-text); }
 .ice-safety .ice-kicker { color: var(--ice-warm); }
 .ice-safety > p { color: var(--ice-dim); font-size: .94rem; }
 .ice-source-list { display: grid; margin-top: 13px; }

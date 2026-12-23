@@ -74,8 +74,8 @@ function renderWaterVariants(species,activeKey){
   host.innerHTML=order.map(k=>{
     const entry=condSet[k];
     const isActive=k===activeKey;
-    return `<article class="tip-card"${isActive?' style="border-color:var(--orange);box-shadow:0 0 0 1px var(--orange), var(--shadow-small);"':''}>
-      <span class="tag"${isActive?' style="background:var(--orange);color:#fff;"':''}>${entry.tag}</span>
+    return `<article class="tip-card${isActive ? ' water-match' : ''}">
+      <span class="tag">${entry.tag}</span>
       <h3>${entry.name}</h3>
       <p>${entry.desc}</p>
     </article>`;
@@ -104,9 +104,13 @@ function renderRules(){
 }
 function renderSpeciesButtons(){
   const host=document.getElementById("speciesButtons");
-  host.innerHTML=selection.SPECIES.map(s=>`<button class="species-btn ${s.id===spSel.value?"active":""}" data-fish="${s.id}">${s.name}</button>`).join("");
+  host.innerHTML=selection.SPECIES.map(s=>`<button class="species-btn ${s.id===spSel.value?"active":""}" type="button" aria-pressed="${s.id===spSel.value}" data-fish="${s.id}">${s.name}</button>`).join("");
   host.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{spSel.value=b.dataset.fish;renderFishInfo(b.dataset.fish);actions.refresh()}));
 }
+function fishImage(f) {
+  return `<img src="${f.image}" width="504" height="328" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}">`;
+}
+
 function renderLureSpeciesButtons(){
   const host=document.getElementById("lureSpeciesButtons");
   if(!host) return;
@@ -114,13 +118,11 @@ function renderLureSpeciesButtons(){
   host.innerHTML=selection.SPECIES.map(s=>{
     const f=selection.FISH_INFO[s.id]||selection.FISH_INFO.ahven;
     return `<button class="lure-pick-card" data-fish="${s.id}" type="button">
-      <div class="lure-pick-visual"><img src="${f.image}" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}"></div>
-      <div class="lure-pick-body">
-        <span class="tag">${f.mood}</span>
-        <h3>${s.name}</h3>
-        <p>${f.start}</p>
+      <span class="lure-pick-visual" aria-hidden="true">${fishImage(f)}</span>
+      <span class="lure-pick-body">
+        <strong>${s.name}</strong>
         <span class="lure-pick-cta">${trans.lure_pick_cta}</span>
-      </div>
+      </span>
     </button>`;
   }).join("");
   host.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>showLureDetail(b.dataset.fish)));
@@ -135,7 +137,7 @@ function renderDetailFishInfo(id=spSel.value){
   const f=selection.FISH_INFO[id]||selection.FISH_INFO.ahven;
   const trans=UI_TRANS[selection.currentLang];
   document.getElementById("detailFishInfo").innerHTML=`<span class="tag">${f.mood}</span><h3>${f.title}</h3><div class="columns"><div><p><strong>${trans.fish_where}</strong><br>${f.where}</p></div><div><p><strong>${trans.fish_when}</strong><br>${f.when}</p></div></div><div class="checklist"><div class="check"><div><b>${trans.fish_start}</b><br>${f.start}</div></div></div>`;
-  document.getElementById("detailFishVisual").innerHTML=`<img src="${f.image}" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}">`;
+  document.getElementById("detailFishVisual").innerHTML=fishImage(f);
 }
 document.getElementById("lureBackBtn")?.addEventListener("click",()=>actions.showPage("uistimet"));
 document.addEventListener('error', event => {
@@ -147,7 +149,7 @@ document.addEventListener('error', event => {
 }, true);
 
 function fishSvg(){
-  // Retain the photo frame and the name already rendered next to it when Wikimedia is unavailable.
+  // Keep the illustration frame if a local image fails to decode.
   return '<svg viewBox="0 0 240 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M75 61q45-37 80-5l20-12-5 15 5 15-20-10q-35 31-80-3Z M103 45q13-12 30-7l-4 5m-17 33 12 7 3-7M98 52q-6 7 0 15m10-6 13-4-7 9M65 42h17m73 39h28M139 87h9"/><circle cx="87" cy="58" r="1"/></svg>';
 }
 function renderFishInfo(id=spSel.value){
@@ -161,16 +163,35 @@ function renderFishInfo(id=spSel.value){
     : 'Check local regulations, minimum sizes and closed seasons before fishing.';
 
   document.getElementById("fishInfo").innerHTML=`<span class="tag">${f.mood}</span><h3>${f.title}</h3><div class="columns"><div><p><strong>${whereLabel}</strong><br>${f.where}</p></div><div><p><strong>${whenLabel}</strong><br>${f.when}</p></div></div><div class="checklist"><div class="check"><div><b>${startLabel}</b><br>${f.start}</div></div><div class="check"><div><b>${rememberLabel}</b><br>${rememberText}</div></div></div>`;
-  document.getElementById("fishVisual").innerHTML=`<img src="${f.image}" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}">`;
+  document.getElementById("fishVisual").innerHTML=fishImage(f);
+  const suggestions = document.createElement('button');
+  suggestions.type = 'button';
+  suggestions.className = 'fish-lures';
+  suggestions.textContent = UI_TRANS[selection.currentLang].lure_pick_cta;
+  suggestions.addEventListener('click', () => showLureDetail(id));
+  document.getElementById('fishInfo').append(suggestions);
   renderSpeciesButtons();
   renderLureSpeciesButtons();
   renderFishSeasons(id);
 }
+// The seasonal entries run from spring to winter in both languages.
+const seasonIcons = [
+  'M12 22v-8C12 6 18 5 22 5c0 6-3 10-10 10M12 19C5 19 2 15 2 9c6 0 10 3 10 8',
+  'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  'M4 20 15 9M6 18C-1 6 13 5 21 3c-1 11-2 20-15 15ZM10 14h5',
+  'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4m15 9-4 1 1 4M3 14l4 1-1 4m15-9-4-1 1-4'
+];
+
 function renderFishSeasons(id=spSel.value){
   const seasons = (selection.FISH_SEASONS && selection.FISH_SEASONS[id]) || (selection.FISH_SEASONS && selection.FISH_SEASONS.ahven) || [];
   const grid = document.getElementById("fishSeasonsGrid");
   if (!grid) return;
-  grid.innerHTML = seasons.map(s=>`<article class="tip-card"><span class="tag">${s.label}</span><p>${s.text}</p></article>`).join("");
+  grid.innerHTML = seasons.map((s, i) => `<article class="tip-card">
+    <h3><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${seasonIcons[i]}"/></svg>
+      ${s.label}</h3>
+    <p>${s.text}</p>
+  </article>`).join("");
 }
 
 export { renderLures, renderRules, renderDetailFishInfo, renderFishInfo };
