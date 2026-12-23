@@ -1,10 +1,10 @@
 let leafletLoadPromise=null;
 const MAP_ANALYSIS_SCRIPTS = [
-  '/web/map/fishing-structures.js?v=15',
-  '/web/map/depth-structures.js?v=15',
-  '/web/map/gtk-substrate.js?v=15',
-  '/web/map/gtk-habitats.js?v=15',
-  '/web/map/velmu-fish.js?v=15',
+  '/web/map/fishing-structures.js?v=16',
+  '/web/map/depth-structures.js?v=16',
+  '/web/map/gtk-substrate.js?v=16',
+  '/web/map/gtk-habitats.js?v=16',
+  '/web/map/velmu-fish.js?v=16',
 ];
 
 // Independent imports: an unavailable data provider must never block the other layers.

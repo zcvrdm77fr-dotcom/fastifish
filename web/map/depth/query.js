@@ -54,6 +54,7 @@ export async function loadInland(bounds, signal) {
   const allowed = new Set(manifest.tiles);
   const keys = inlandKeys(bounds, manifest).filter(key => allowed.has(key));
   const results = await Promise.allSettled(keys.map(inlandTile));
+  signal.throwIfAborted();
   const spots = results.filter(r => r.status === 'fulfilled').flatMap(r => r.value);
   const items = spots
     .filter(spot => spot && spot.lat >= bounds.south && spot.lat <= bounds.north && spot.lon >= bounds.west && spot.lon <= bounds.east)

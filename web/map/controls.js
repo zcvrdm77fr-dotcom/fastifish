@@ -1,3 +1,4 @@
+import { actions } from '../actions.js';
 import { enterSeaChartFullscreen, exitSeaChartFullscreen, setSeaPanelHidden, toggleSeaChartSeamarks, locateSeaChart } from './chart.js';
 import { officialSubLayers, updateOfficialLayers, toggleOfficialLayers } from './fairways.js';
 import { togglePotentialResultsPanel } from './results.js';
@@ -34,7 +35,7 @@ import { storage } from '../shared/storage.js';
   });
   const potentialQuality=document.getElementById("potentialSpotQuality");
   if (potentialQuality) potentialQuality.addEventListener("change",()=>{
-    if (spotsState.potentialSpotsWanted) renderPotentialSpotMarkers();
+    if (spotsState.potentialSpotsWanted) actions.drawPotentialSpotMarkers(spotsState.potentialSpotLastSpots);
   });
   const potentialResultsToggle=document.getElementById("potentialResultsToggle");
   if (potentialResultsToggle) potentialResultsToggle.addEventListener("click",()=>{

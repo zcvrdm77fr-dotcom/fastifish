@@ -14,7 +14,10 @@ async function openFeature(id, compose) {
   page.setAttribute('aria-busy', 'true');
   page.querySelector('.feature-error')?.remove();
   try {
-    const feature = id === 'merikartta' ? await import('../map/view.js') : await import('../feed/view.js');
+    // Start the library and module graph together, only when opening the map.
+    const feature = id === 'merikartta'
+      ? (await Promise.all([import('../map/view.js'), window.ensureLeaflet()]))[0]
+      : await import('../feed/view.js');
     if (!page.classList.contains('active') || request !== viewRequest) return;
     if (id === 'merikartta') await feature.openMap();
     else await feature.initFeedPage(compose);

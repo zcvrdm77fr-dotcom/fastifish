@@ -6,7 +6,7 @@ const path = process.argv[2] || 'app.js';
 let source = await readFile(path, 'utf8');
 
 // Keep every lazily loaded map-analysis module on the same cache version.
-const version = 15;
+const version = 16;
 const files = [
   'web/map/fishing-structures.js',
   'web/map/depth-structures.js',

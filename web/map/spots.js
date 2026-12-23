@@ -3,7 +3,7 @@ import { classifyPotentialSpot, potentialElementLatLng } from './classifier.js';
 import { chart } from './instance.js';
 import { distance, expanded, inside } from './depth/geometry.js';
 import { scoreCandidates } from './model.js';
-import { selectSpots } from './ranking.js';
+import { potentialQualityThreshold, selectSpots } from './ranking.js';
 import { renderPotentialResults, togglePotentialResultsPanel } from './results.js';
 import { POTENTIAL_SPOT_DATA_URL, POTENTIAL_SPOT_MIN_ZOOM, FINLAND_DATA_BOUNDS, spotsState as state,
   potentialSpotMarkersById, potentialSpotStatus } from './state.js';
@@ -77,6 +77,10 @@ function nearestMapped(view) {
 }
 
 function readLayers(view) {
+  // Ranking thresholds, weather and failed layers do not alter the underlying
+  // structures. Rebuild only for new data, another fish, language or viewport.
+  const key = species() + '/' + selection.currentLang;
+  if (view.modelKey === key) return view.structures;
   const elements = [];
   for (const [key] of view.sources) {
     const layer = layers.get(key);
@@ -88,9 +92,9 @@ function readLayers(view) {
   state.potentialSpotLastElements = elements;
   const scored = scoreCandidates(elements, view.bounds, species(), selection.currentLang === 'fi');
   state.nearest = !scored.length && layers.has('base') ? nearestMapped(view) : null;
-  applyPotentialWeatherFromCache(scored, species());
-  state.potentialSpotLastSpots = scored;
-  actions.drawPotentialSpotMarkers(scored);
+  view.modelKey = key;
+  view.structures = scored;
+  view.runners = scored.slice().sort((a,b) => b.structureScore - a.structureScore).slice(0,20);
   return scored;
 }
 
@@ -98,17 +102,19 @@ function renderPotentialSpotMarkers() {
   const view = active;
   if (!view || !current(view)) return;
   const spots = readLayers(view);
+  applyPotentialWeatherFromCache(spots, species());
+  state.potentialSpotLastSpots = spots;
+  const visible = actions.drawPotentialSpotMarkers(spots);
   clearTimeout(weatherTimer);
   if (!spots.length || view.weatherBusy || view.weatherFailed || view.batches >= 3) return;
-  const targets = selectSpots(spots, chart.seaChartMap);
-  const runners = spots.slice().sort((a,b) => b.structureScore - a.structureScore).slice(0,20);
-  const missing = [...targets, ...runners].filter(spot => !spot.liveWeather);
+  const targets = visible && !potentialQualityThreshold() ? visible : selectSpots(spots, chart.seaChartMap);
+  const missing = [...targets, ...view.runners].filter(spot => !spot.liveWeather);
   if (!missing.length) return;
   weatherTimer = setTimeout(async () => {
     if (!current(view)) return;
     state.weatherLoading = view.weatherBusy = true;
     view.batches++;
-    actions.drawPotentialSpotMarkers(state.potentialSpotLastSpots);
+    actions.drawPotentialSpotMarkers(state.potentialSpotLastSpots, true);
     try {
       await fetchSpotWeather(missing, view.controller.signal);
     } catch {
@@ -124,7 +130,11 @@ function renderPotentialSpotMarkers() {
 
 function repaint() {
   clearTimeout(paintTimer);
-  paintTimer = setTimeout(renderPotentialSpotMarkers, 40);
+  paintTimer = setTimeout(() => {
+    if (!active || !current(active)) return;
+    if (active.modelKey) actions.drawPotentialSpotMarkers(state.potentialSpotLastSpots, true);
+    else renderPotentialSpotMarkers();
+  }, 40);
 }
 
 // Each provider owns only its own slice. A failed request never overwrites
@@ -139,6 +149,8 @@ async function requestLayer(view, key, load) {
     if (!current(view)) return;
     if (result.partial) state.failures.add(key);
     if (!result.partial || result.items.length) {
+      const previous = layers.get(key);
+      if (key === 'base' || result.items.length || previous?.items.length) view.modelKey = null;
       layers.set(key, { ...result, bounds: view.query, zoom: view.zoom });
     }
   } catch {
@@ -170,6 +182,7 @@ function cancelView() {
 function clearResults() {
   state.potentialSpotLayerGroup?.clearLayers();
   potentialSpotMarkersById.clear();
+  state.visibleSpots = [];
   state.potentialSpotLastSpots = [];
   state.potentialSpotLastElements = [];
   state.pending = 0;
@@ -255,12 +268,6 @@ function togglePotentialSpots(show) {
 window.addEventListener('online', () => {
   if (document.querySelector('#merikartta.active')) updatePotentialSpots();
 });
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && document.querySelector('#merikartta.active')) schedulePotentialSpotUpdate();
-});
-document.addEventListener('ff-view', () => {
-  if (!document.querySelector('#merikartta.active')) cancelView();
-});
 
 function updatePotentialSpotLanguage(){
   const fi=selection.currentLang==='fi';
@@ -304,4 +311,4 @@ function updatePotentialSpotLanguage(){
   else potentialSpotStatus('Kalapaikat näkyvät kartan alueelta.','Fishing spots within the map area.');
 }
 
-export { renderPotentialSpotMarkers, updatePotentialSpots, schedulePotentialSpotUpdate, togglePotentialSpots, updatePotentialSpotLanguage };
+export { cancelView, renderPotentialSpotMarkers, updatePotentialSpots, schedulePotentialSpotUpdate, togglePotentialSpots, updatePotentialSpotLanguage };

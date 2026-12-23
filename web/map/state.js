@@ -18,6 +18,7 @@ const potentialWeatherCache=new Map();
 const potentialSpotMarkersById=new Map();
 spotsState.potentialSpotLastElements=[];
 spotsState.potentialSpotLastSpots=[];
+spotsState.visibleSpots = [];
 spotsState.pending = 0;
 spotsState.nearest = null;
 spotsState.failures = new Set();
