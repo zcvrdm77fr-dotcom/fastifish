@@ -45,23 +45,3 @@ test('secondary pages fit narrow screens', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBe(320);
   }
 });
-
-test('review static views', async ({ page, isMobile }) => {
-  const size = isMobile ? {width: 375, height: 820} : {width: 1190, height: 750};
-  await page.setViewportSize(size);
-  await page.route('https://**/api/**', route => route.fulfill({
-    headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4173', 'Access-Control-Allow-Credentials': 'true' },
-    json: { user: null, posts: [] }
-  }));
-  const cases = isMobile
-    ? [['/#uistimet','#lureSpeciesButtons'],['/pilkki.html','#ice-quick-catch'],['/#saaliit','.feed-cover'],['/kisa/','#hero']]
-    : [['/#kalalajit','#fishVisual'],['/#oppaat','#ffGuideHubCallout'],['/pilkki.html','#ice-quick-catch']];
-  for (const [i, [url, selector]] of cases.entries()) {
-    await page.goto(url);
-    await expect(page.locator(selector)).toBeVisible();
-    await page.evaluate(() => Promise.all([...document.images].filter(img=>img.offsetWidth).map(img=>img.decode())));
-    const frame = await page.screenshot({ scale: 'css', type: 'jpeg', quality: 42 });
-    const data = frame.toString('base64');
-    for(let n=0;n<data.length;n+=3600) console.log(`LAKE-${size.width+i}-${n}-${data.slice(n,n+3600)}`);
-  }
-});
