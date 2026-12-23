@@ -37,15 +37,38 @@ function renderConditionsBar(species,info){
   }
   bar.innerHTML=`<div class="condition-chip"><span class="cc-label">${trans.cc_water}</span><span class="cc-value">${waterLabel}</span></div><div class="condition-chip"><span class="cc-label">${trans.cc_time}</span><span class="cc-value">${timeLabel}</span></div>${moonHtml}`;
 }
-function renderLures(species,info){
+function renderLures(species, info, status = ''){
   const grid=document.getElementById("lureGrid");
   const trans=UI_TRANS[selection.currentLang];
+  if (!info) {
+    document.getElementById('conditionsBar').replaceChildren();
+    grid.replaceChildren();
+    const note = document.createElement('div');
+    note.className = 'lure-status';
+    note.role = 'status';
+    const fi = selection.currentLang === 'fi';
+    if (status === 'loading') {
+      note.textContent = fi ? 'Haetaan keliä viehesuositusta varten…' : 'Checking conditions for your lure choice…';
+    } else {
+      note.textContent = fi ? 'Kelitietoa ei saatu. Katso lajille sopivat vieheet alta.' :
+        'Weather unavailable. See the species recommendations below.';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = fi ? 'Yritä uudelleen' : 'Try again';
+      retry.addEventListener('click', () => actions.refresh());
+      note.append(retry);
+    }
+    grid.append(note);
+    renderRealLures(species);
+    renderWaterVariants(species, null);
+    return;
+  }
   const condSet=selection.LURES[species]||selection.LURES.ahven;
   const key=conditionKey(info);
   const condEntry=condSet[key];
   const timeInfo=TIME_TRANS[selection.currentLang][detectTimeOfDay(info)];
   grid.innerHTML=`<article class="tip-card tip-card-now">
-    <span class="now-badge">${trans.lure_now_badge}</span>
+    <span class="now-badge">${status === 'manual' ? (selection.currentLang === 'fi' ? 'Syötetyillä tiedoilla' : 'Based on your inputs') : trans.lure_now_badge}</span>
     <div class="lure-combo-tags"><span class="tag">${condEntry.tag}</span><span class="tag">${timeInfo.label}</span></div>
     <h3>${condEntry.name}</h3>
     <p>${condEntry.desc}</p>
@@ -104,8 +127,10 @@ function renderRules(){
 }
 function renderSpeciesButtons(){
   const host=document.getElementById("speciesButtons");
+  const focused = host.contains(document.activeElement);
   host.innerHTML=selection.SPECIES.map(s=>`<button class="species-btn ${s.id===spSel.value?"active":""}" type="button" aria-pressed="${s.id===spSel.value}" data-fish="${s.id}">${s.name}</button>`).join("");
-  host.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{spSel.value=b.dataset.fish;renderFishInfo(b.dataset.fish);actions.refresh()}));
+  if (focused) host.querySelector('.active')?.focus({ preventScroll: true });
+  host.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{spSel.value=b.dataset.fish;actions.refresh()}));
 }
 function fishImage(f) {
   return `<img src="${f.image}" width="504" height="328" alt="${f.title}" loading="lazy" data-fish-fallback="${f.color}">`;
@@ -114,6 +139,7 @@ function fishImage(f) {
 function renderLureSpeciesButtons(){
   const host=document.getElementById("lureSpeciesButtons");
   if(!host) return;
+  const focused = host.contains(document.activeElement) && document.activeElement.dataset.fish;
   const trans=UI_TRANS[selection.currentLang];
   host.innerHTML=selection.SPECIES.map(s=>{
     const f=selection.FISH_INFO[s.id]||selection.FISH_INFO.ahven;
@@ -125,12 +151,13 @@ function renderLureSpeciesButtons(){
       </span>
     </button>`;
   }).join("");
+  if (focused) host.querySelector('[data-fish="' + focused + '"]')?.focus({ preventScroll: true });
   host.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>showLureDetail(b.dataset.fish)));
 }
-function showLureDetail(id){
+function showLureDetail(id, fromHistory = false){
   spSel.value=id;
   renderDetailFishInfo(id);
-  actions.showPage("uistinDetail");
+  actions.showPage("uistinDetail", fromHistory);
   actions.refresh();
 }
 function renderDetailFishInfo(id=spSel.value){
@@ -194,4 +221,4 @@ function renderFishSeasons(id=spSel.value){
   </article>`).join("");
 }
 
-export { renderLures, renderRules, renderDetailFishInfo, renderFishInfo };
+export { showLureDetail, renderLures, renderRules, renderDetailFishInfo, renderFishInfo };

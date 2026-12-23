@@ -110,7 +110,7 @@ function readLastForecast(key, now) {
     const saved = JSON.parse(sessionStorage.getItem(sessionKey));
     if (saved?.key === key && Number.isFinite(saved.at) && saved.at <= now &&
         now - saved.at < forecastLifetime && typeof saved.xml === "string") {
-      return { at: saved.at, promise: Promise.resolve(parseFmi(saved.xml)) };
+      return { at: saved.at, promise: Promise.resolve({ ...parseFmi(saved.xml), fetchedAt: saved.at }) };
     }
   } catch {
     // Tallennustila voi olla estetty tai vanha ennuste lukukelvoton.
@@ -118,12 +118,12 @@ function readLastForecast(key, now) {
   return null;
 }
 
-export async function fetchNamedForecast(place) {
+export async function fetchNamedForecast(place, force = false) {
   const key = place.lat + "," + place.lon,
     now = Date.now(),
     previous = recent.get(key);
-  if (previous && now - previous.at < forecastLifetime) return previous.promise;
-  if (!previous) {
+  if (!force && previous && now - previous.at < forecastLifetime) return previous.promise;
+  if (!force && !previous) {
     const saved = readLastForecast(key, now);
     if (saved) {
       recent.set(key, saved);
@@ -146,10 +146,12 @@ export async function fetchNamedForecast(place) {
   const promise = (async () => {
     const r = await fetch("https://opendata.fmi.fi/wfs?" + params, {
       signal: AbortSignal.timeout(14000),
+      cache: force ? "no-cache" : "default",
     });
     if (!r.ok) throw Error("FMI " + r.status);
     const xml = await r.text();
-    const forecast = parseFmi(xml);
+    const forecast = { ...parseFmi(xml), fetchedAt: now };
+    if (recent.get(key)?.promise !== promise) return forecast;
     try {
       sessionStorage.setItem(sessionKey, JSON.stringify({ key, at: now, xml }));
     } catch {

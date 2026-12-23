@@ -2,6 +2,7 @@ import { actions } from '../actions.js';
 import { sharing } from '../forecast/share.js';
 import { nearbyMap } from '../places/markers.js';
 import { renderNearbySpots, initGeoLocation } from '../places/nearby.js';
+import { spSel } from '../places/select.js';
 import { selection } from '../state.js';
 
 const routes = { alku: '', kelimittari: 'keli', feedi: 'saaliit' };
@@ -35,7 +36,7 @@ async function openFeature(id, compose) {
 function showPage(id, fromHistory = false, compose = false) {
   if (!document.getElementById(id)?.classList.contains('page')) return;
   if (!fromHistory && location.pathname !== '/saaliit') {
-    const hash = routes[id] ?? (id === 'uistinDetail' ? 'uistimet' : id);
+    const hash = routes[id] ?? (id === 'uistinDetail' ? 'uistimet/' + spSel.value : id);
     if (location.hash.slice(1) !== hash || (!hash && location.search)) {
       history.pushState({tab: id}, '', location.pathname + (hash ? '#' + hash : ''));
     }
@@ -58,6 +59,7 @@ function showPage(id, fromHistory = false, compose = false) {
       && section.dataset.expanded === 'true'
       && ("geolocation" in navigator);
     section.hidden = !shouldShowNearby;
+    syncNearbyToggle();
     if (shouldShowNearby) {
       if (!renderNearbySpots.lastSpots) initGeoLocation(false);
       if (nearbyMap) setTimeout(()=>nearbyMap.invalidateSize(), 50);
@@ -71,9 +73,29 @@ function showPage(id, fromHistory = false, compose = false) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 document.querySelectorAll("[data-page]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
-document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();showPage(a.dataset.go)}));
+document.querySelectorAll('[data-go]').forEach(link => link.addEventListener('click', event => {
+  if (link.matches('a') && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button)) return;
+  event.preventDefault();
+  showPage(link.dataset.go);
+}));
+document.querySelector('.skip').addEventListener('click', event => {
+  event.preventDefault();
+  const main = document.getElementById('main');
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: 'start' });
+});
 
 const nearbyToggleBtn = document.getElementById("toggleNearbyBtn");
+function syncNearbyToggle() {
+  const fi = selection.currentLang === 'fi';
+  const open = !document.getElementById('nearbySection').hidden;
+  nearbyToggleBtn.hidden = !navigator.geolocation;
+  nearbyToggleBtn.setAttribute('aria-expanded', String(open));
+  nearbyToggleBtn.textContent = open
+    ? (fi ? 'Piilota lähimmät kalapaikat' : 'Hide nearby fishing spots')
+    : (fi ? 'Näytä lähimmät kalapaikat' : 'Show nearby fishing spots');
+}
+document.addEventListener('ff-language', syncNearbyToggle);
 if (nearbyToggleBtn) {
   nearbyToggleBtn.addEventListener("click", () => {
     const section = document.getElementById("nearbySection");
@@ -81,8 +103,7 @@ if (nearbyToggleBtn) {
     const willOpen = section.hidden;
     section.dataset.expanded = String(willOpen);
     section.hidden = !willOpen;
-    nearbyToggleBtn.setAttribute("aria-expanded", String(willOpen));
-    nearbyToggleBtn.textContent = willOpen ? "Piilota lähimmät kalapaikat" : "Näytä lähimmät kalapaikat";
+    syncNearbyToggle();
     if (willOpen) {
       if (!renderNearbySpots.lastSpots) initGeoLocation(false);
       if (nearbyMap) setTimeout(() => nearbyMap.invalidateSize(), 50);

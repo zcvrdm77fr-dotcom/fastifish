@@ -16,5 +16,7 @@ selection.lastDailySummaries = null;
 selection.lastSpeciesForDaily = null;
 selection.lastLocForDaily = null;
 selection.selectedDayKey = null;
+selection.dayView = false;
+selection.inspectedTime = null;
 
 export { selection };

@@ -26,7 +26,7 @@ test('trip artwork loads and both primary destinations fit in each language', as
   }
 });
 
-test('hourly forecast keeps a full day on one axis with a single best hour', async ({ page }) => {
+async function openForecast(page) {
   // A full week from a fixed morning, independent of upstream weather and the CI clock.
   await page.clock.setFixedTime(new Date('2026-06-08T06:00:00Z'));
   const series = {
@@ -49,6 +49,10 @@ test('hourly forecast keeps a full day on one axis with a single best hour', asy
   await page.locator('.outing-links .button').click();
   await expect(page.locator('#kelimittari')).toBeVisible();
   await expect(page.locator('#stripHost')).toContainText('1012 hPa');
+}
+
+test('hourly forecast keeps a full day on one axis with a single best hour', async ({ page }) => {
+  await openForecast(page);
   const stats = page.locator('#stripHost .stat');
   await expect(stats).toHaveCount(6);
   const columns = await stats.evaluateAll(items =>
@@ -66,4 +70,38 @@ test('hourly forecast keeps a full day on one axis with a single best hour', asy
   );
   expect(rows).toEqual(1);
   expect(await chart.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test('explore a day and hour, change fish and language, then return to the rolling forecast', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openForecast(page);
+  const day = page.locator('.day-card').nth(3);
+  const slider = page.getByRole('slider', { name: 'Valitse tunti' });
+  await day.click();
+  await expect(day).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.hbar-col').nth(12).click();
+  await expect(slider).toHaveAttribute('aria-valuenow', '13');
+  await expect(slider).toContainText('12:00');
+  await expect(slider).toContainText('14 °C');
+  await slider.press('ArrowRight');
+  await expect(slider).toContainText('13:00');
+  await page.getByRole('button', { name: 'Seuraava tunti' }).click();
+  await page.locator('#speciesSelect').selectOption('kuha');
+  await expect(slider).toContainText('14:00');
+  await page.locator('[data-lang="en"]').click();
+  await expect(day).toHaveAttribute('aria-pressed', 'true');
+  const hour = page.getByRole('slider', { name: 'Choose hour' });
+  await expect(hour).toContainText('2:00 PM');
+  const refreshed = page.waitForRequest(/^https:\/\/opendata\.fmi\.fi\//);
+  await page.locator('#refreshBtn').click();
+  await refreshed;
+  await expect(hour).toHaveAttribute('aria-valuenow', '15');
+  await hour.press('Home');
+  await expect(page.getByRole('button', { name: 'Previous hour' })).toBeDisabled();
+  await hour.press('End');
+  await expect(page.getByRole('button', { name: 'Next hour' })).toBeDisabled();
+  await page.locator('#next24').click();
+  await expect(page.locator('.hbar-col')).toHaveCount(25);
+  await expect(page.locator('.hbar-col.inspected .hbar-best')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });

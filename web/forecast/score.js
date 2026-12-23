@@ -48,16 +48,16 @@ function pressureTrendText(delta){
     return {text:"Stable", cls:"trend-flat"};
   }
 }
-async function fetchWeather(loc){
+async function fetchWeather(loc, force = false){
   if (LOCATIONS.includes(loc)) {
     const {fetchNamedForecast}=await import('/web/forecast/fmi-meter.js');
-    return fetchNamedForecast(loc);
+    return fetchNamedForecast(loc, force);
   }
   const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,cloud_cover&daily=sunrise,sunset&past_days=1&forecast_days=8&timezone=auto&wind_speed_unit=ms`;
   const controller=new AbortController();
   const timeoutId=setTimeout(()=>controller.abort(),6500);
   try{
-    const res=await fetch(url,{signal:controller.signal});
+    const res=await fetch(url,{signal:controller.signal, cache:force ? 'no-cache' : 'default'});
     clearTimeout(timeoutId);
     if(!res.ok) throw new Error("Sään haku epäonnistui");
     return await res.json();
@@ -140,7 +140,7 @@ function scoreForHour(data,idx,species,loc){
   const isPrimeTime=Math.abs(hourDate-sunrise)/60000<=90||Math.abs(hourDate-sunset)/60000<=90;
   const isSeaSummer=isSeaLocation(loc)&&isSummerMonth(hourDate);
   const core=computeCoreScore({delta,wind,cloud,temp,isPrimeTime,species,isSeaSummer});
-  return {time:hourDate,score:core.score,isPrimeTime};
+  return {time:hourDate, localTime:h.time[idx].slice(0,16), score:core.score, isPrimeTime, wind, temp, cloud};
 }
 function buildHourlyTimeline(data,startIdx,species,loc){
   const endIdx=Math.min(data.hourly.time.length-1,startIdx+24), timeline=[];

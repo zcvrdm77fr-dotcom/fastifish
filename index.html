@@ -174,7 +174,7 @@
 <body>
 
 
-<a class="skip" href="#main">Siirry sisältöön</a>
+<a class="skip" href="#main" data-en="Skip to content">Siirry sisältöön</a>
 <header class="topbar">
   <div class="shell nav">
     <h1><a class="brand" href="/" data-go="alku">
@@ -221,12 +221,25 @@
 
 <div class="shell hero ff-home-controls hero-solo">
   <aside class="hero-panel" aria-label="Kalakelin valinnat">
-    <div class="panel-title"><strong>Valitse paikka ja kohdekala</strong></div>
+    <div class="panel-title">
+      <strong>Valitse paikka ja kohdekala</strong>
+      <button type="button" id="savePair" aria-pressed="false" hidden>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"/></svg>
+        <span>Lisää suosikiksi</span>
+      </button>
+    </div>
+    <div id="saveFeedback" role="status"></div>
+    <div class="saved-pairs" id="forecastPairs" hidden></div>
     <div class="controls">
       <div class="field place-search">
-        <label for="locationSearch">Hae paikkaa</label>
-        <input id="locationSearch" type="search" autocomplete="off">
-        <div class="place-count" id="locationCount"></div>
+        <label for="locationSearch" id="placeSearchLabel">Hae paikkaa</label>
+        <input id="locationSearch" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
+          role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="placeMatches">
+        <div class="place-popover" hidden>
+          <div class="place-count" id="locationCount" role="status"></div>
+          <div id="placeMatches" role="listbox" aria-labelledby="placeSearchLabel"></div>
+          <button type="button" id="searchWorld" hidden>Hae maailmalta</button>
+        </div>
       </div>
       <div class="field">
         <label for="locationSelect">Valittu paikka</label>
@@ -239,7 +252,7 @@
       <button class="refresh" id="refreshBtn">Päivitä keli</button>
     </div>
     <div class="updated" id="updatedText" role="status">Valmis hakemaan kelitiedot.</div>
-    <button type="button" id="toggleNearbyBtn" class="ff-nearby-toggle" aria-expanded="false">Näytä lähimmät kalapaikat</button>
+    <button type="button" id="toggleNearbyBtn" aria-controls="nearbySection" class="ff-nearby-toggle" aria-expanded="false">Näytä lähimmät kalapaikat</button>
   </aside>
 </div>
 
@@ -294,6 +307,7 @@
       </a>
       <a class="home-link" href="/kisa/omat.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0V4ZM6 6H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-4 1h8"/></svg><span data-en="Contests">Kisat</span></a>
     </div>
+    <div class="saved-pairs" id="homePairs" hidden></div>
     <section class="trip-links">
       <h2 data-en="Plan your trip">Ennen reissua</h2>
       <a href="kalareissun-suunnittelu.html">
@@ -332,6 +346,7 @@
 
         <div class="daily-forecast-head">
           <h3 id="dailyForecastTitle">7 vuorokauden kalakeliennuste</h3>
+          <button type="button" class="forecast-range" id="next24" aria-pressed="true" hidden data-en="Next 24 hours">Seuraavat 24 h</button>
           <p id="dailyForecastSub">Valitse päivä nähdäksesi tuntikohtaiset kalakelipisteet</p>
         </div>
         <div id="dailyForecastHost" class="daily-forecast-row"></div>
@@ -408,7 +423,7 @@
 
     <div class="section-head" id="waterVariantsHead">
       <h2 id="waterVariantsTitle">Vaihtoehdot veden mukaan</h2>
-      <p id="waterVariantsDesc">Jos vesi ei juuri nyt ole mitatun kaltaista, kokeile jotain näistä.</p>
+      <p id="waterVariantsDesc">Valitse viehe sen mukaan, miltä vesi näyttää kalapaikalla.</p>
     </div>
     <div class="grid" id="waterVariantsGrid"></div>
   </section>

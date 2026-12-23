@@ -222,7 +222,7 @@ function setLanguage(lang, saveToLocalStorage = true) {
   const currentFishId = spSel.value;
   spSel.innerHTML = "";
   selection.SPECIES.forEach(s => spSel.add(new Option(s.name, s.id)));
-  if (currentFishId) spSel.value = currentFishId;
+  if (selection.SPECIES.some(item => item.id === currentFishId)) spSel.value = currentFishId;
 
   const trans = UI_TRANS[lang];
   document.title = trans.title;
@@ -257,7 +257,7 @@ function setLanguage(lang, saveToLocalStorage = true) {
   // Update consent banner language
   renderConsentBanner(lang);
 
-  if (document.querySelector('#kelimittari.active, #uistinDetail.active')) actions.refresh();
+  if (document.querySelector('#kelimittari.active, #uistinDetail.active') || selection.lastWeatherData) actions.refresh();
 }
 
 // Bind language switching buttons

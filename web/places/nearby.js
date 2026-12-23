@@ -4,7 +4,8 @@ import { scoreLabel, nearestHourIndex, computeScore } from '../forecast/score.js
 import { renderCitySpots, renderWaterInfo, renderStructureHints } from './details.js';
 import { haversineKm, fmtKm } from './distance.js';
 import { renderNearbyMap } from './markers.js';
-import { locSel, spSel, addDynamicLocation } from './select.js';
+import { spSel, addDynamicLocation } from './select.js';
+import { choosePlace } from './search.js';
 import { country, detectCountryCode, applyCountrySpeciesFilter } from './species.js';
 import { NEARBY_SHOW_COUNT } from './waters.js';
 import { fetchWeatherBatch } from './weather.js';
@@ -18,14 +19,31 @@ function renderNearbyError(msg){
   if (wrap) wrap.classList.add("is-empty");
 }
 function useNearbySpot(s){
-  const key=addDynamicLocation({name:s.name, lat:s.lat, lon:s.lon});
-  locSel.value=key;
-  actions.refresh();
-  actions.showPage("kelimittari");
+  const index = LOCATIONS.findIndex(p => p.name === s.name && p.lat === s.lat && p.lon === s.lon);
+  const section = document.getElementById('nearbySection');
+  section.dataset.expanded = 'false';
+  choosePlace(index < 0 ? addDynamicLocation(s) : index);
+  actions.showPage('kelimittari');
+  const main = document.getElementById('main');
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: 'start' });
 }
 
-function renderNearbySpots(spots, userLat, userLon){
-  renderNearbySpots.lastSpots = spots;
+document.addEventListener('ff-selection', () => {
+  const { lastSpots, lastLat, lastLon, lastFish } = renderNearbySpots;
+  if (lastSpots && lastFish !== spSel.value) renderNearbySpots(lastSpots, lastLat, lastLon);
+});
+
+function renderNearbySpots(points, userLat, userLon){
+  // The weather is the same when only the target fish changes.
+  const species = spSel.value;
+  const spots = points.map(({ weather, ...place }) => {
+    const idx = nearestHourIndex(weather.hourly.time);
+    const info = computeScore(weather, idx, species, place);
+    return { ...place, score: info.score, isPrimeTime: info.isPrimeTime };
+  });
+  renderNearbySpots.lastSpots = points;
+  renderNearbySpots.lastFish = species;
   renderNearbySpots.lastLat = userLat;
   renderNearbySpots.lastLon = userLon;
   const grid=document.getElementById("nearbyGrid");
@@ -93,13 +111,8 @@ async function loadNearbySpots(userLat,userLon){
       .map(l=>({name:l.name, lat:l.lat, lon:l.lon, distance:haversineKm(userLat,userLon,l.lat,l.lon)}))
       .sort((a,b)=>a.distance-b.distance);
 
-    // Lähin oikea kalapaikka lisätään listalle valittavaksi vaihtoehdoksi
-    const nearestReal = byDistance[0] || mePoint;
-    addDynamicLocation(nearestReal);
-    // Käyttäjän tarkka oma sijainti lisätään listan kärkeen ja asetetaan oletukseksi
-    const meKey = addDynamicLocation(mePoint);
-    locSel.value=meKey;
-    actions.refresh();
+    // Looking for nearby spots must not overwrite the user's forecast selection.
+    addDynamicLocation(mePoint);
 
     const statusEl = document.getElementById("nearbyStatus");
     if (statusEl) {
@@ -108,26 +121,13 @@ async function loadNearbySpots(userLat,userLon){
         : "Fetching weather data for your nearest fishing spots from Open-Meteo...";
     }
 
-    const CANDIDATE_COUNT=12;
-    const candidates=byDistance.slice(0,CANDIDATE_COUNT);
-    const points=[mePoint, ...candidates];
-
-    const dataArr=await fetchWeatherBatch(points);
-    const species=spSel.value;
-    const scored=points.map((p,i)=>{
-      const data=dataArr[i];
-      if (!data || !data.hourly) {
-        throw new Error("Missing weather hourly data");
-      }
-      const idx=nearestHourIndex(data.hourly.time);
-      const info=computeScore(data,idx,species,p);
-      return {...p,score:info.score,isPrimeTime:info.isPrimeTime};
+    // Request just the public places needed for the distance-sorted cards.
+    const candidates = byDistance.filter(place => place.distance > 0).slice(0, NEARBY_SHOW_COUNT);
+    const forecasts = await fetchWeatherBatch(candidates);
+    const realSpots = candidates.map((place, i) => {
+      if (!forecasts[i]?.hourly) throw new Error('Missing weather hourly data');
+      return { ...place, weather: forecasts[i] };
     });
-
-    // Näytetään oikeasti LÄHIMMÄT kalapaikat (sekoitus järviä/jokia/merta), ei vain parhaiten pisteytettyjä -
-    // muuten esim. lähellä olevat järvet voivat hukkua listalta jos meri sattuu pisteytymään korkeammalle juuri nyt.
-    const realSpots=scored.filter(s=>s.distance>0).sort((a,b)=>a.distance-b.distance).slice(0,NEARBY_SHOW_COUNT);
-
     renderNearbySpots(realSpots, userLat, userLon);
 
   } catch(err) {

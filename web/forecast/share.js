@@ -3,6 +3,7 @@ import { LOCATIONS } from '../data/locations.js';
 import { SPECIES_TRANS } from '../data/species.js';
 import { scoreForHour } from './score.js';
 import { locSel, spSel, resolveLocation } from '../places/select.js';
+import { choosePlace } from '../places/search.js';
 import { selection } from '../state.js';
 
 const sharing = {};
@@ -53,8 +54,7 @@ document.getElementById('ffShareOpen').addEventListener('click',async function()
         selectPublic(id){
           const index=LOCATIONS.findIndex(p=>sharePlaceId(p)===id);
           if(index<0)return;
-          if(!Array.from(locSel.options).some(opt=>opt.value===String(index)))locSel.add(new Option(LOCATIONS[index].name,index));
-          locSel.value=String(index);actions.refresh();
+          choosePlace(index);
         }
       });
     }
