@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 test('choose a fish and keep it when opening lure advice', async ({ page }) => {
   await page.goto('/#kalalajit');
+  await expect(page.locator('#fishVisual img')).toHaveAttribute('src', '/web/lures/hauki.jpg');
   const perch = page.locator('#speciesButtons [data-fish="ahven"]');
   await perch.click();
   await expect(perch).toHaveAttribute('aria-pressed', 'true');
