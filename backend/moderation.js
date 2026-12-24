@@ -1,30 +1,29 @@
 import { fork } from 'node:child_process';
 import sharp from 'sharp';
 import { findBlockedTerm } from './wordlist.js';
-import { isFishPhoto } from './fish-check.js';
 import { logError } from './logger.js';
 
 export class ModerationUnavailableError extends Error {}
 
-function classify(kind, rgb) {
+function classify(kind, input) {
   return new Promise((resolve, reject) => {
     const child = fork(new URL('./image-worker.js', import.meta.url), [kind], {
       execArgv: [], serialization: 'advanced', timeout: 20_000, killSignal: 'SIGKILL',
       stdio: ['ignore', 'ignore', 'inherit', 'ipc']
     });
-    let scores;
-    child.once('message', result => { scores = result; });
+    let result;
+    child.once('message', message => { result = message; });
     child.once('error', reject);
     child.once('close', code => {
-      if (code === 0 && scores) resolve(scores);
+      if (code === 0 && result != null) resolve(result);
       else reject(new Error('Image classifier unavailable'));
     });
-    child.send(rgb, error => { if (error) reject(error); });
+    child.send(input, error => { if (error) reject(error); });
   });
 }
 
 export const imageChecks = {
-  classifyFish: rgb => classify('fish', rgb),
+  classifyFish: views => classify('fish', views),
   classifySafety: rgb => classify('safety', rgb)
 };
 
@@ -34,13 +33,24 @@ async function checkImage(imageBuffer) {
   if (Math.min(width, height) < 128) {
     return { allowed: false, reason: 'Kuva on liian pieni. Valitse tarkempi saaliskuva.' };
   }
-  const rgb = await photo.resize(224, 224, { fit: 'fill' }).toColourspace('srgb').removeAlpha().raw().toBuffer();
-  if (!isFishPhoto(await imageChecks.classifyFish(rgb))) {
-    return { allowed: false, reason: 'Kuvasta ei erottunut kalaa riittävän selvästi. Valitse saaliskuva, jossa kala näkyy läheltä ja kokonaan.' };
+  const rgb = image => image.resize(224, 224, { fit: 'fill' }).toColourspace('srgb').removeAlpha().raw().toBuffer();
+  // Preserve the full frame, plus square views around chest and hand height.
+  // Extract from the source before downsampling so small fish retain detail.
+  const size = Math.floor(Math.min(width, height) * 0.68);
+  const detail = center => rgb(photo.clone().extract({
+    left: Math.floor((width - size) / 2),
+    top: Math.min(height - size, Math.floor(height * center - size / 2)),
+    width: size, height: size
+  }));
+  const views = [await rgb(photo.clone()), await detail(0.5), await detail(0.65)];
+  const detected = await imageChecks.classifyFish(views);
+  if (typeof detected !== 'boolean') throw new Error('Invalid fish classification');
+  if (!detected) {
+    return { allowed: false, reason: 'Kuvasta ei erottunut kalaa riittävän selvästi. Kalastaja saa näkyä kuvassa. Kokeile rajata kuva lähemmäs kalaa.' };
   }
 
-  // Preserve the original center crop for the separate NSFW check.
-  const crop = await sharp(imageBuffer).resize(224, 224).toColourspace('srgb').removeAlpha().raw().toBuffer();
+  // Safety always sees the original center crop, regardless of which view passed.
+  const crop = await photo.resize(224, 224).toColourspace('srgb').removeAlpha().raw().toBuffer();
   const { Porn, Hentai, Sexy } = await imageChecks.classifySafety(crop);
   if (![Porn, Hentai, Sexy].every(p => Number.isFinite(p) && p >= 0 && p <= 1)) {
     throw new Error('Invalid safety classification');
