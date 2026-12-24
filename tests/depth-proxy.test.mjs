@@ -27,7 +27,7 @@ test('buildDepthProfiles creates bounded horizontal transects', () => {
 
 test('profileToSamples maps depth values to coordinates and drops missing or invalid depths', () => {
   const line = { id: 'h0', start: { lon: 24, lat: 60 }, end: { lon: 25, lat: 60 } };
-  const samples = profileToSamples([2, null, 8, 999, 12], line);
+  const samples = profileToSamples([-2, null, -8, 999, -12], line);
   assert.deepEqual(samples.map(item => item.depth), [2, 8, 12]);
   assert.equal(samples[0].lon, 24);
   assert.equal(samples.at(-1).lon, 25);
@@ -36,6 +36,12 @@ test('profileToSamples maps depth values to coordinates and drops missing or inv
 
 test('depth data stays bounded for dense profiles', () => {
   const line = { id: 'h0', start: { lon: 24, lat: 60 }, end: { lon: 25, lat: 60 } };
-  const samples = profileToSamples(Array(10000).fill(10), line);
+  const samples = profileToSamples(Array(10000).fill(-10), line);
   assert.ok(samples.length <= 1024);
+});
+
+test('positive terrain elevations and unknown values are never water depths', () => {
+  const line = { id: 'h0', start: { lon: 23, lat: 61 }, end: { lon: 24, lat: 61 } };
+  const depths = profileToSamples([95, 78, 0, '0', false, null, undefined, -9999, -4.88], line);
+  assert.deepEqual(depths.map(v=>v.depth), [4.88]);
 });

@@ -1,248 +1,63 @@
-import { degToCompass, fetchWeather, nearestHourIndex } from '../forecast/score.js';
-import { layers, updateOfficialLayers } from './fairways.js';
-import { chart } from './instance.js';
-import { seaRoutePlacing, onSeaChartMapClick } from './routes.js';
-import { schedulePotentialSpotUpdate, togglePotentialSpots } from './spots.js';
+import { chart, byId, t, issue } from './instance.js';
+import { updateOfficialLayers } from './fairways.js';
+import { schedulePotentialSpotUpdate } from './spots.js';
 import { spotsState } from './state.js';
+import { takePoint } from './measure.js';
+import { fillDetails, openCard } from './details.js';
+import { locSel, resolveLocation } from '../places/select.js';
 
-function polishMapInstance() {
-  const seaChartMap = chart.seaChartMap;
-  const wrap = document.getElementById('seaChartWrap');
-  const container = seaChartMap.getContainer?.();
-  if (!wrap || !container) return false;
-
-  if (!container.dataset.ffPolished) {
-    container.dataset.ffPolished = '1';
-    container.tabIndex = 0;
-    container.setAttribute('role', 'application');
-    container.setAttribute('aria-label', 'FastFishing kalastuskartta. Vedä karttaa hiirellä tai sormella ja zoomaa nipistämällä.');
-    if (typeof setSeaChartInteractive === 'function') setSeaChartInteractive(true);
-    seaChartMap.keyboard?.enable();
-    seaChartMap.scrollWheelZoom?.disable();
-
-    const enableWheel = () => seaChartMap.scrollWheelZoom?.enable();
-    const disableWheel = () => {
-      if (!wrap.classList.contains('sea-chart-maximized')) seaChartMap.scrollWheelZoom?.disable();
-    };
-    container.addEventListener('click', () => {
-      container.focus({ preventScroll: true });
-      if (matchMedia('(pointer:fine)').matches) enableWheel();
-    });
-    container.addEventListener('focus', () => {
-      if (matchMedia('(pointer:fine)').matches) enableWheel();
-    });
-    container.addEventListener('blur', disableWheel);
-    container.addEventListener('mouseleave', disableWheel);
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => seaChartMap.invalidateSize({ pan: false }));
-      observer.observe(wrap);
-    }
-  }
+export function exitSeaChartFullscreen() {
+  byId('merikartta').classList.remove('chart-full');
+  byId('chartMax').setAttribute('aria-pressed','false');
+  chart.seaChartMap?.invalidateSize();
 }
 
-function renderSeaChart(){
-  const mapEl=document.getElementById("seaChartMap");
-  if(!mapEl) return;
-  if (typeof L==="undefined"){
-    window.ensureLeaflet().then(renderSeaChart).catch(()=>{});
-    return;
-  }
+export function renderSeaChart() {
+  const box=byId('seaChartMap');
   if (chart.seaChartMap) {
-    setTimeout(()=>chart.seaChartMap.invalidateSize(),50);
+    chart.seaChartMap.invalidateSize();
+    schedulePotentialSpotUpdate();
+    updateOfficialLayers();
     return;
   }
-
-  chart.seaChartMap=L.map(mapEl,{
-    scrollWheelZoom:false, zoomControl:false, dragging:false,
-    touchZoom:false, doubleClickZoom:false, boxZoom:false, keyboard:false
-  }).setView([64.2,26.0],6);
-  // Avaimeton OpenStreetMap-karttapohja. CARTO-rasterilaatat vaativat nykyisin API-avaimen
-  // ja näyttävät ilman sitä kartan päällä "API key required" -vesileiman.
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-    maxZoom:18,
-    attribution:'&copy; OpenStreetMap-tekijät',
-    className:'sea-chart-basemap'
-  }).addTo(chart.seaChartMap);
-
-  // OpenSeaMap on vapaaehtoisvoimin ylläpidetty avoin merimerkkidata - ei virallinen
-  // navigointikartta eikä taattu SLA, siksi kerros on aina valinnainen eikä sitä ladata
-  // pohjakartan estäväksi riippuvuudeksi. EI lisätä kartalle oletuksena: se piirtää samat
-  // turvalaitteet toisilla ikoneilla kuin oma "Väylät ja karikot" -taso (turvalaitteet_uusi),
-  // mikä teki kartasta sekavan kahden päällekkäisen merkkijoukon kanssa - käyttäjä saa
-  // päälle halutessaan.
-  chart.seaChartSeamarkLayer=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{
-    maxZoom:18,
-    attribution:'&copy; OpenSeaMap-tekijät'
+  const loc=resolveLocation(locSel.value);
+  const center=loc && loc.lat>=59 && loc.lat<=71 && loc.lon>18 && loc.lon<33?[loc.lat,loc.lon]:[61.55,23.75];
+  const map=chart.seaChartMap=L.map(box,{zoomControl:false,scrollWheelZoom:false,preferCanvas:true}).setView(center,11);
+  map.attributionControl.setPrefix(false);
+  chart.fillDetails=fillDetails;
+  spotsState.potentialSpotLayerGroup=L.layerGroup().addTo(map);
+  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:18, minZoom:5, updateWhenIdle:true,
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   });
-
-  layers.officialLayerGroup=L.layerGroup().addTo(chart.seaChartMap);
-  spotsState.potentialSpotLayerGroup=L.layerGroup().addTo(chart.seaChartMap);
-  chart.seaChartMap.on('moveend zoomend', updateOfficialLayers);
-  chart.seaChartMap.on('moveend zoomend', schedulePotentialSpotUpdate);
-  chart.seaChartMap.on('moveend', updateSeaChartWeather);
-  polishMapInstance();
-  updateOfficialLayers();
-  updateSeaChartWeather();
-  const potentialToggle=document.getElementById('potentialSpotsToggle');
-  if (potentialToggle && potentialToggle.checked) togglePotentialSpots(true);
-
-  // Kaappausvaiheen kuuntelija (capture:true) tarvitaan, koska Leaflet pysäyttää klikkauksen
-  // etenemisen karttatasolle jos käyttäjä klikkaa suoraan väylän/merkin/alueen päälle - ilman
-  // tätä reitin lähtö-/määränpää-asetus ei toiminut kun kartalla oli paljon kerroksia päällekkäin.
-  // stopPropagation on välttämätön: muuten sama klikkaus etenisi kuplavaiheessa myös alla
-  // olevan merkin omaan popup-avaukseen, joka voi panoroida karttaa ja laukaista
-  // virallisten kerrosten päivityksen kesken oman avautumisanimaationsa (kaatava race condition).
-  chart.seaChartMap.getContainer().addEventListener('click', function(domEvent){
-    if (!seaRoutePlacing) return;
-    domEvent.stopPropagation();
-    domEvent.preventDefault();
-    const latlng = chart.seaChartMap.mouseEventToLatLng(domEvent);
-    onSeaChartMapClick(latlng);
-  }, true);
-
-  setTimeout(()=>{ if (chart.seaChartMap) chart.seaChartMap.invalidateSize(); },200);
-}
-
-function setSeaChartInteractive(enabled){
-  if (!chart.seaChartMap) return;
-  ['dragging','scrollWheelZoom','touchZoom','doubleClickZoom','boxZoom'].forEach(name => {
-    const handler = chart.seaChartMap[name];
-    if (!handler) return;
-    if (enabled) handler.enable(); else handler.disable();
+  const failedTiles=new Set();
+  osm.on('tileerror',({tile})=>{
+    failedTiles.add(tile);
+    issue('osm',t('Pohjakartta puuttuu osittain','Base map incomplete'));
   });
-}
-let seaChartWrapOriginalParent=null, seaChartWrapOriginalNextSibling=null;
-function enterSeaChartFullscreen(){
-  const wrap=document.getElementById("seaChartWrap");
-  const overlay=document.getElementById("seaChartActivateOverlay");
-  const closeBtn=document.getElementById("seaChartCloseBtn");
-  if (!wrap) return;
-  // .page-elementeillä on sisääntuloanimaatio (transform), joka jää computed-tyyliin animaation
-  // päätyttyäkin (matrix(1,0,0,1,0,0)) - CSS-spesifikaation mukaan mikä tahansa transform-arvo,
-  // vaikka identiteettimatriisi, luo position:fixed-lapsille oman containing blockin, jolloin
-  // "kiinteä" kartta jäisikin kiinni sivun vieritykseen eikä peittäisi koko näyttöä. Siirretään
-  // siksi kartta suoraan bodyn lapseksi täysinäytön ajaksi ja palautetaan paikalleen suljettaessa.
-  seaChartWrapOriginalParent = wrap.parentElement;
-  seaChartWrapOriginalNextSibling = wrap.nextSibling;
-  document.body.appendChild(wrap);
-  wrap.classList.add("sea-chart-maximized");
-  if (overlay) overlay.hidden = true;
-  if (closeBtn) closeBtn.hidden = false;
-  setSeaChartInteractive(true);
-  setTimeout(()=>{ if (chart.seaChartMap) chart.seaChartMap.invalidateSize(); },50);
-}
-function exitSeaChartFullscreen(){
-  const wrap=document.getElementById("seaChartWrap");
-  const overlay=document.getElementById("seaChartActivateOverlay");
-  const closeBtn=document.getElementById("seaChartCloseBtn");
-  if (!wrap) return;
-  wrap.classList.remove("sea-chart-maximized");
-  if (overlay) overlay.hidden = false;
-  if (closeBtn) closeBtn.hidden = true;
-  chart.seaChartMap.scrollWheelZoom.disable();
-  // Jokainen erikseen piilotettu paneeli palautetaan näkyviin seuraavaa avauskertaa varten -
-  // piilotus on kertakäyttöinen siistimistila tälle istunnolle, ei pysyvä asetus.
-  setSeaPanelHidden("seaChartToolbar", "seaToolbarReopenBtn", false);
-  setSeaPanelHidden("seaChartBottomLeft", "seaHudReopenBtn", false);
-  if (seaChartWrapOriginalParent) {
-    seaChartWrapOriginalParent.insertBefore(wrap, seaChartWrapOriginalNextSibling);
-  }
-  setTimeout(()=>{ if (chart.seaChartMap) chart.seaChartMap.invalidateSize(); },50);
-}
-// Yksi paneeli kerrallaan piiloon/takaisin - sama malli kuin varoitusbannerin ⚠️-badge:
-// pieni "chip" jää samalle paikalle muistuttamaan että paneeli on vain piilossa, ei poistettu.
-function setSeaPanelHidden(panelId, badgeId, hidden){
-  const panel=document.getElementById(panelId);
-  const badge=document.getElementById(badgeId);
-  // Luokka eikä hidden-attribuutti, koska esim. .sea-chart-bottom-left asettaa oman
-  // display:flex-arvonsa, joka muuten ohittaisi selaimen oletus-[hidden]-säännön.
-  if (panel) panel.classList.toggle("sea-panel-hidden", hidden);
-  if (badge) badge.hidden = !hidden;
-}
-function toggleSeaChartSeamarks(show){
-  if (!chart.seaChartMap || !chart.seaChartSeamarkLayer) return;
-  if (show) { if (!chart.seaChartMap.hasLayer(chart.seaChartSeamarkLayer)) chart.seaChartMap.addLayer(chart.seaChartSeamarkLayer); }
-  else { if (chart.seaChartMap.hasLayer(chart.seaChartSeamarkLayer)) chart.seaChartMap.removeLayer(chart.seaChartSeamarkLayer); }
-}
-function locateSeaChart(){
-  if (!("geolocation" in navigator)) return;
-  navigator.geolocation.getCurrentPosition(
-    pos => { if (chart.seaChartMap) chart.seaChartMap.setView([pos.coords.latitude, pos.coords.longitude], 12); },
-    () => {},
-    { timeout: 8000 }
-  );
-  startSeaSpeedWatch();
-}
-
-let seaSpeedWatchId=null, seaMeMarker=null;
-function startSeaSpeedWatch(){
-  if (seaSpeedWatchId !== null) return;
-  if (!("geolocation" in navigator)) return;
-  seaSpeedWatchId = navigator.geolocation.watchPosition(
-    pos => {
-      const el = document.getElementById("seaSpeedValue");
-      if (el && typeof pos.coords.speed === 'number' && pos.coords.speed !== null) {
-        const knots = (pos.coords.speed * 1.94384).toFixed(1);
-        el.textContent = `${knots} kn`;
-      }
-      if (chart.seaChartMap) {
-        const latlng = L.latLng(pos.coords.latitude, pos.coords.longitude);
-        if (!seaMeMarker) {
-          seaMeMarker = L.marker(latlng, { icon: L.divIcon({className:'', html:'<div class="sea-me-dot"></div>', iconSize:[18,18], iconAnchor:[9,9]}), zIndexOffset: 1000 }).addTo(chart.seaChartMap);
-          seaMeMarker.bindPopup('<div class="nearby-popup"><h4>Oma sijaintisi</h4></div>');
-        } else {
-          seaMeMarker.setLatLng(latlng);
-        }
-      }
-    },
-    () => {},
-    { enableHighAccuracy:true, maximumAge:2000 }
-  );
-}
-
-let seaWeatherFetchToken=0;
-async function fetchMarineWeather(loc){
-  const url=`https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lon}&hourly=wave_height,wave_direction&timezone=auto`;
-  const controller=new AbortController();
-  const timeoutId=setTimeout(()=>controller.abort(),6500);
-  try{
-    const res=await fetch(url,{signal:controller.signal});
-    clearTimeout(timeoutId);
-    if(!res.ok) throw new Error("Aallokkotietojen haku epäonnistui");
-    return await res.json();
-  }catch(err){clearTimeout(timeoutId);throw err}
-}
-
-async function updateSeaChartWeather(){
-  if (!chart.seaChartMap) return;
-  const windEl=document.getElementById("seaWindValue");
-  const tempEl=document.getElementById("seaTempValue");
-  const waveEl=document.getElementById("seaWaveValue");
-  if (!windEl || !tempEl) return;
-  const center=chart.seaChartMap.getCenter();
-  const token=++seaWeatherFetchToken;
-  try {
-    const data = await fetchWeather({ lat: center.lat, lon: center.lng });
-    if (token !== seaWeatherFetchToken) return;
-    const idx = nearestHourIndex(data.hourly.time);
-    const windDir = degToCompass(data.hourly.wind_direction_10m[idx]);
-    windEl.textContent = `${data.hourly.wind_speed_10m[idx].toFixed(1)} m/s ${windDir}`;
-    tempEl.textContent = `${data.hourly.temperature_2m[idx].toFixed(0)}°C`;
-  } catch (e) {
-    // Sään haku epäonnistui - HUD näyttää vain "-", kartta toimii silti.
-  }
-  if (waveEl) {
-    try {
-      const marine = await fetchMarineWeather({ lat: center.lat, lon: center.lng });
-      if (token !== seaWeatherFetchToken) return;
-      const idx2 = nearestHourIndex(marine.hourly.time);
-      const h = marine.hourly.wave_height[idx2];
-      waveEl.textContent = (typeof h === 'number') ? `${h.toFixed(1)} m` : 'Ei tietoa';
-    } catch (e) {
-      waveEl.textContent = 'Ei tietoa';
+  osm.on('tileunload',({tile})=>{
+    failedTiles.delete(tile);
+    if(!failedTiles.size) issue('osm');
+  });
+  osm.addTo(map);
+  box.tabIndex=0;
+  box.dataset.ffPolished='1';
+  box.setAttribute('role','application');
+  box.addEventListener('focus',()=>map.scrollWheelZoom.enable());
+  box.addEventListener('mouseleave',()=>map.scrollWheelZoom.disable());
+  box.addEventListener('blur',()=>map.scrollWheelZoom.disable());
+  box.addEventListener('click',e=>{
+    if (e.target.closest('.leaflet-control,.leaflet-popup')) return;
+    if (takePoint(map.mouseEventToLatLng(e))) {
+      e.stopPropagation();
+      e.preventDefault();
     }
-  }
+  },true);
+  map.on('popupopen',({popup})=>{
+    const close=popup.getElement()?.querySelector('.leaflet-popup-close-button');
+    if(close) close.setAttribute('aria-label',t('Sulje kohde','Close feature'));
+  });
+  map.on('click',({latlng:p})=>openCard(p,t('Valittu piste','Selected point'),p.lat.toFixed(5)+', '+p.lng.toFixed(5)));
+  map.on('moveend',()=>{updateOfficialLayers();schedulePotentialSpotUpdate();});
+  if ('ResizeObserver' in window) new ResizeObserver(()=>map.invalidateSize({pan:false})).observe(box);
 }
-
-export { renderSeaChart, setSeaChartInteractive, enterSeaChartFullscreen, exitSeaChartFullscreen, setSeaPanelHidden, toggleSeaChartSeamarks, locateSeaChart };

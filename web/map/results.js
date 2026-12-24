@@ -17,6 +17,7 @@ function focusPotentialSpot(id){
   if (!marker || !chart.seaChartMap) return;
   togglePotentialResultsPanel(false);
   chart.seaChartMap.panTo(marker.getLatLng(),{animate:false});
+  document.getElementById('chartSheet')?.close();
   marker.openPopup();
 }
 

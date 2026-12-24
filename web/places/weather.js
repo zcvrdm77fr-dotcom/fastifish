@@ -1,11 +1,19 @@
-async function fetchWeatherBatch(locs, signal){
-  const lats=locs.map(l=>l.lat).join(","), lons=locs.map(l=>l.lon).join(",");
-  const url=`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,cloud_cover&daily=sunrise,sunset&past_days=1&forecast_days=2&timezone=auto&wind_speed_unit=ms`;
-  const timeout = AbortSignal.timeout(9000);
-  const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
-  if(!res.ok) throw new Error("Sään haku epäonnistui");
-  const json=await res.json();
-  return Array.isArray(json)?json:[json];
+// Limit concurrent point forecasts, allow a missing cell without inventing weather.
+export async function fetchWeatherBatch(locs, signal) {
+  const { fetchNamedForecast } = await import('../forecast/fmi-meter.js');
+  const results = [];
+  let index = 0;
+  async function next() {
+    while (index < locs.length) {
+      signal?.throwIfAborted();
+      const i = index++;
+      try {
+        results[i] = await fetchNamedForecast(locs[i]);
+      } catch {
+        results[i] = null;
+      }
+    }
+  }
+  await Promise.all([next(),next()]);
+  return results;
 }
-
-export { fetchWeatherBatch };

@@ -17,6 +17,10 @@ Palvelun `saaliit` lähde on main. Tarkasta muutokset komennolla `railway config
 
 Oman palvelimen eväste on SameSite=Lax. Sallitulta ulkoiselta HTTPS-sivulta käytetään Secure-, HttpOnly- ja Partitioned-evästettä. Selain voi estää tallennuksen. FastFishing tarkistaa sen erillisellä istuntopyynnöllä.
 
+## Sää ja kartta
+
+Aseta ulkomaan ennusteille kaupallisen Open-Meteo-tilin `OPEN_METEO_API_KEY` Railwayn `saaliit`-palvelun salaisuuksiin. Julkaise palvelin ennen käyttöliittymää. Puuttuva avain palauttaa `/api/weather`-hausta HTTP 503. Suomen alueella käytetään FMI:n avointa dataa. Lisätiedot ovat [karttalähteissä](../KARTTALAHTEET.md).
+
 ## Kuvat ja tiedot
 
 Sharp poistaa kuvan metatiedot. TinyCLIP ja NSFWJS käsittelevät kuvat paikallisesti. Epäselvä sisältö voi palauttaa 400:n, mallipalvelun häiriö 503:n. Docker rakentaa mallivälimuistin lukitusta lähteestä.

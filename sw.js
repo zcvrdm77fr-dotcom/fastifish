@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v42';
+const CACHE_VERSION = 'v43';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -224,7 +224,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/inland-depth/tiles/') || /^\/web\/(ui|lures)\/[a-z-]+\.webp$/.test(url.pathname)) {
+  if (url.pathname === '/web/map/ramps.json' || url.pathname.startsWith('/inland-depth/tiles/') || /^\/web\/(ui|lures)\/[a-z-]+\.webp$/.test(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => (request.cache !== 'reload' && cached) || fetch(request).then((response) => {
         if (cacheable(response)) {

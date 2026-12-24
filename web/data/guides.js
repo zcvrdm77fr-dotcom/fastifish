@@ -47,12 +47,12 @@ const GEAR_PROMO_TRANS = {
 const LINKS_TRANS = {
   fi: [
     {tag:"Viralliset", title:"Luvat ja rajoitukset", desc:"Tarkista kalastonhoitomaksu, aluekohtaiset luvat ja rauhoitusalueet ennen reissua.", links:[{label:"Eräluvat", url:"https://www.eraluvat.fi/kalastus"},{label:"Kalastusrajoitus.fi", url:"https://kalastusrajoitus.fi/"}]},
-    {tag:"Sää", title:"Sää ja tuuli", desc:"Kelimittari käyttää Open-Meteoa, mutta reissulle kannattaa tarkistaa myös sadetutka ja tuuliennuste.", links:[{label:"Ilmatieteen laitos", url:"https://www.ilmatieteenlaitos.fi/saa"},{label:"Yr", url:"https://www.yr.no/"}]},
+    {tag:"Sää", title:"Sää ja tuuli", desc:"Kelimittari käyttää Ilmatieteen laitoksen tietoja, mutta reissulle kannattaa tarkistaa myös sadetutka ja tuuliennuste.", links:[{label:"Ilmatieteen laitos", url:"https://www.ilmatieteenlaitos.fi/saa"},{label:"Yr", url:"https://www.yr.no/"}]},
     {tag:"Kartat", title:"Paikan etsiminen", desc:"Syvänteet, karikot, salmet ja kasvillisuusrajat ovat usein parempia kuin satunnainen suora ranta.", links:[{label:"Karttapaikka", url:"https://asiointi.maanmittauslaitos.fi/karttapaikka/"},{label:"Retkikartta", url:"https://www.retkikartta.fi/"}]}
   ],
   en: [
     {tag:"Official", title:"Licenses & Closed Areas", desc:"Check the national fisheries management fee, local permits, and restricted zones before your trip.", links:[{label:"Metsähallitus Permits", url:"https://www.eraluvat.fi/en/fishing.html"},{label:"Fishing Restrictions Map", url:"https://kalastusrajoitus.fi/"}]},
-    {tag:"Weather", title:"Weather & Wind", desc:"The bite index uses Open-Meteo, but you should also check rain radars and local marine forecasts before heading out.", links:[{label:"Finnish Met Institute", url:"https://en.ilmatieteenlaitos.fi/"},{label:"Yr.no", url:"https://www.yr.no/en"}]},
+    {tag:"Weather", title:"Weather & Wind", desc:"The bite index uses FMI, but you should also check rain radars and local marine forecasts before heading out.", links:[{label:"Finnish Met Institute", url:"https://en.ilmatieteenlaitos.fi/"},{label:"Yr.no", url:"https://www.yr.no/en"}]},
     {tag:"Maps", title:"Spot Finding", desc:"Deep trenches, reefs, channels, and weed lines are usually much better than an average uniform shore.", links:[{label:"Maanmittauslaitos Map", url:"https://asiointi.maanmittauslaitos.fi/karttapaikka/?lang=en"},{label:"Retkikartta Outdoors", url:"https://www.retkikartta.fi/?lang=en"}]}
   ]
 };

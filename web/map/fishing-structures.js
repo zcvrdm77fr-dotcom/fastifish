@@ -2,7 +2,9 @@ import { distance, polygonAnchor } from './depth/geometry.js';
 
 const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 
-function overpassQuery(b) {
+function overpassQuery(b, hazardsOnly) {
+  if (hazardsOnly) return `[out:json][timeout:9][bbox:${b.south},${b.west},${b.north},${b.east}];
+    (nw["natural"~"^(shoal|reef)$"];nw["seamark:type"~"^(rock|reef)$"];nw["seamark:rock:water_level"];);out body geom 600;`;
   // "out center" loses the shoreline, "out geom" returns node coordinates and way geometry.
   return `[out:json][timeout:9][bbox:${b.south},${b.west},${b.north},${b.east}];
     (nw["natural"~"^(shoal|reef)$"];nw["seamark:type"~"^(rock|reef)$"];nw["seamark:rock:water_level"];
@@ -18,10 +20,10 @@ function osmKind(tags) {
   return null;
 }
 
-function normalize(el) {
+function normalize(el, hazardsOnly) {
   const tags = el.tags || {};
   const kind = osmKind(tags);
-  if (!kind || el.id == null || tags.fishing === 'no' || ['private','no'].includes(tags.access)) return null;
+  if (!kind || el.id == null || (!hazardsOnly && (tags.fishing === 'no' || ['private','no'].includes(tags.access)))) return null;
   const line = (el.geometry || []).filter(p => Number.isFinite(p?.lat) && Number.isFinite(p.lon));
   const closed = line.length > 3 && distance(line[0], line.at(-1)) < 1;
   let point;
@@ -42,16 +44,16 @@ function normalize(el) {
   return element;
 }
 
-export async function loadStructures(bounds, signal) {
+export async function loadStructures(bounds, signal, hazardsOnly = false) {
   for (const endpoint of endpoints) {
     signal.throwIfAborted();
     try {
-      const url = endpoint + '?data=' + encodeURIComponent(overpassQuery(bounds));
+      const url = endpoint + '?data=' + encodeURIComponent(overpassQuery(bounds, hazardsOnly));
       const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) });
       if (!response.ok) throw new Error(`Overpass ${response.status}`);
       const data = await response.json();
       if (!Array.isArray(data?.elements) || (data.remark && !data.elements.length)) throw new Error('OSM incomplete');
-      return { items: data.elements.map(normalize).filter(Boolean), partial: Boolean(data.remark) };
+      return { items: data.elements.map(el=>normalize(el,hazardsOnly)).filter(Boolean), partial: Boolean(data.remark) || data.elements.length>=600 };
     } catch (error) {
       if (signal.aborted || endpoint === endpoints.at(-1)) throw error;
     }

@@ -49,8 +49,11 @@ export function profileToSamples(values, line) {
   const out = [];
   const step = Math.ceil(values.length / 1024);
   for (let i = 0; i < values.length; i += step) {
-    const depth = finite(values[i]);
-    if (depth == null || depth < 0 || depth > 500) continue;
+    // The REST profile contains signed DTM elevations, including land and lake
+    // surfaces. Only negative elevations can yield a marine depth estimate.
+    const elevation = values[i];
+    if (!Number.isFinite(elevation) || elevation >= 0 || elevation < -500) continue;
+    const depth = -elevation;
     const t = i / denominator;
     out.push({
       profile: line.id,
@@ -83,6 +86,7 @@ async function fetchProfile(line) {
       chunks.push(chunk);
     }
     const values = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (!Array.isArray(values) || !values.length) throw Error('Malformed EMODnet profile');
     return profileToSamples(values, line);
   } finally {
     clearTimeout(timer);
@@ -138,7 +142,7 @@ depthRouter.get('/emodnet', async (req, res, next) => {
     }
     const samples = settled.flatMap(result => result.status === 'fulfilled' ? result.value : []);
     const failures = settled.filter(result => result.status === 'rejected').length;
-    if (samples.length < 2) {
+    if (failures === profiles.length) {
       const error = new Error('EMODnet ei palauttanut käyttökelpoista syvyysprofiilia.');
       error.status = 502;
       throw error;
@@ -146,6 +150,7 @@ depthRouter.get('/emodnet', async (req, res, next) => {
 
     const payload = {
       source: 'EMODnet Bathymetry DTM',
+      depthConvention: 'negative-dtm-to-depth-v1',
       sourceUrl: 'https://emodnet.ec.europa.eu/en/bathymetry',
       licence: 'CC BY 4.0 (verify source metadata where applicable)',
       resolutionMetersApprox: 115,

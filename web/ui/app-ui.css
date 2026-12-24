@@ -266,7 +266,7 @@ body:has(dialog[open]){overflow:hidden}
 
 @media (min-width: 761px) {
   .outing::before { background: linear-gradient(270deg, #031721ed 3%, #031721bc 40%, transparent 68%); }
-  .outing-copy { margin-left: 46%; }
+  .outing-copy { margin-left: min(46%, calc(100% - 510px)); }
   .outing-copy p { max-width: 40ch; }
   .outing img { object-position: center 64%; }
 }

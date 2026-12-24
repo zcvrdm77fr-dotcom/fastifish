@@ -68,12 +68,8 @@ export function createForecastClient({ fetchImpl = (...args) => fetch(...args), 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const params = new URLSearchParams({
-          latitude: String(lat), longitude: String(lon),
-          hourly: 'temperature_2m,pressure_msl,wind_speed_10m,cloud_cover',
-          forecast_days: '3', past_days: '1', timezone: 'auto', timeformat: 'unixtime', wind_speed_unit: 'ms'
-        });
-        const response = await fetchImpl(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: controller.signal });
+        const query = new URLSearchParams({lat:String(lat), lon:String(lon), unix:'1'});
+        const response = await fetchImpl(`${globalThis.FASTFISH_API_BASE || ''}/api/weather?${query}`, { signal: controller.signal });
         if (!response.ok) throw new Error('forecast-unavailable');
         const fresh = { data: await response.json(), fetchedAt: now() };
         const forecast = read(fresh);

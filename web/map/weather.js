@@ -11,7 +11,8 @@ export function readConditions(data, now = Date.now()) {
   const h = data?.hourly, daily = data?.daily;
   if (!Array.isArray(h?.time) || !Array.isArray(daily?.time)) return null;
   const offset = Number.isFinite(data.utc_offset_seconds) ? data.utc_offset_seconds * 1000 : 0;
-  const epoch = value => typeof value === 'string' ? Date.parse(value + 'Z') - offset : NaN;
+  const epoch = value => typeof value !== 'string' ? NaN : /(?:Z|[+-]\d\d:\d\d)$/.test(value)
+    ? Date.parse(value) : Date.parse(value+'Z')-offset;
   let idx = -1, diff = 3600001;
   for (const [i, t] of h.time.entries()) {
     const d = Math.abs(epoch(t) - now);

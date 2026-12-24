@@ -49,11 +49,11 @@ function pressureTrendText(delta){
   }
 }
 async function fetchWeather(loc, force = false){
-  if (LOCATIONS.includes(loc)) {
+  if (LOCATIONS.includes(loc) || (loc.lat>=59 && loc.lat<=71 && loc.lon>=18 && loc.lon<=33)) {
     const {fetchNamedForecast}=await import('/web/forecast/fmi-meter.js');
     return fetchNamedForecast(loc, force);
   }
-  const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,cloud_cover&daily=sunrise,sunset&past_days=1&forecast_days=8&timezone=auto&wind_speed_unit=ms`;
+  const url=`${globalThis.FASTFISH_API_BASE || ''}/api/weather?lat=${loc.lat}&lon=${loc.lon}`;
   const controller=new AbortController();
   const timeoutId=setTimeout(()=>controller.abort(),6500);
   try{

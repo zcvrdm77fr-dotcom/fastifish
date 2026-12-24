@@ -63,9 +63,9 @@ test('simultaneous requests share one fetch and species changes can reuse the ca
   let finish;
   const client = createForecastClient({ now: () => NOW, fetchImpl: async url => {
     calls++;
-    const params = new URL(url).searchParams;
-    assert.equal(params.get('timeformat'), 'unixtime');
-    assert.equal(params.get('wind_speed_unit'), 'ms');
+    const params = new URL(url, 'https://fastfishin.com').searchParams;
+    assert.equal(params.get('unix'), '1');
+    assert.equal(new URL(url, 'https://fastfishin.com').pathname, '/api/weather');
     return new Promise(resolve => { finish = () => resolve(response(weather())); });
   } });
   const first = client.get(60.2, 24.9);
