@@ -1,8 +1,9 @@
 // Run the two models in separate, short-lived processes so their heaps never overlap.
 // Neither model receives the original image, EXIF data, user ID or caption.
 import { readFile } from 'node:fs/promises';
+import { checkFishViews } from './fish-check.js';
 
-async function classifyFish(rgb) {
+async function classifyFish(views) {
   const { InferenceSession, Tensor, env } = await import('onnxruntime-web');
   const folder = new URL('../node_modules/.cache/fastfishing/', import.meta.url);
   const labels = JSON.parse(await readFile(new URL('labels.json', folder), 'utf8'));
@@ -12,6 +13,14 @@ async function classifyFish(rgb) {
     executionProviders: ['wasm'], graphOptimizationLevel: 'basic', enableCpuMemArena: false
   });
 
+  try {
+    return await checkFishViews(views, rgb => scoreView(rgb, session, Tensor, labels));
+  } finally {
+    await session.release();
+  }
+}
+
+async function scoreView(rgb, session, Tensor, labels) {
   const mean = [0.48145466, 0.4578275, 0.40821073];
   const std = [0.26862954, 0.26130258, 0.27577711];
   const area = 224 * 224;
@@ -36,7 +45,6 @@ async function classifyFish(rgb) {
     if (vector.length !== image.length) throw new Error('Invalid label vector');
     scores[label] = vector.reduce((sum, value, i) => sum + value * image[i], 0) / norm;
   }
-  await session.release();
   return scores;
 }
 
@@ -56,8 +64,13 @@ async function classifySafety(rgb) {
   }
 }
 
-process.once('message', async rgb => {
-  if (!Buffer.isBuffer(rgb) || rgb.length !== 224 * 224 * 3) throw new Error('Invalid RGB data');
-  const scores = process.argv[2] === 'fish' ? await classifyFish(rgb) : await classifySafety(rgb);
-  process.send(scores, () => process.disconnect());
+process.once('message', async input => {
+  const fish = process.argv[2] === 'fish';
+  const views = fish ? input : [input];
+  if (!Array.isArray(views) || views.length !== (fish ? 3 : 1) ||
+      !views.every(rgb => Buffer.isBuffer(rgb) && rgb.length === 224 * 224 * 3)) {
+    throw new Error('Invalid RGB data');
+  }
+  const result = fish ? await classifyFish(views) : await classifySafety(input);
+  process.send(result, () => process.disconnect());
 });
