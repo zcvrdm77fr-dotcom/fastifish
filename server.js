@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import { worldWeather } from './backend/world-weather.js';
 import cookieParser from 'cookie-parser';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -85,6 +86,7 @@ app.use('/api/competitions', competitionsRouter);
 app.use('/api/profiles', profilesRouter);
 app.use('/api/insights', insightsRouter);
 app.use('/api/depth', depthRouter);
+app.get('/api/weather', worldWeather);
 app.use('/api', apiNotFound);
 
 const publishedImage = db.prepare("SELECT 1 FROM visible_posts WHERE image_path = ? LIMIT 1");

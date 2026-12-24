@@ -15,6 +15,8 @@ async function fetchEmodnet(bounds, signal) {
     const response = await fetch(url, { signal: AbortSignal.any([signal, controller.signal]), credentials: 'include' });
     if (!response.ok) throw new Error(`FastFishing depth API HTTP ${response.status}`);
     const data = await response.json();
+    // Older deployments returned positive terrain elevations as depth. Never mix versions.
+    if (data.depthConvention !== 'negative-dtm-to-depth-v1') throw Error('Unsupported depth convention');
     if (!Array.isArray(data.samples)) throw new Error('FastFishing depth API: samples puuttuu');
     return data;
   } finally {

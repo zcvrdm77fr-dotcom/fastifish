@@ -1,7 +1,7 @@
 import { actions } from '../actions.js';
 import { selection } from '../state.js';
 import { renderSeaChart } from './chart.js';
-import './controls.js';
+import { updateLabels } from './controls.js';
 import { chart } from './instance.js';
 import { drawPotentialSpotMarkers } from './markers.js';
 import { updatePotentialSpotLanguage } from './spots.js';
@@ -16,12 +16,12 @@ Object.defineProperties(window, {
 });
 
 actions.drawPotentialSpotMarkers = drawPotentialSpotMarkers;
-document.addEventListener('ff-language', updatePotentialSpotLanguage);
+document.addEventListener('ff-language', () => { updatePotentialSpotLanguage(); updateLabels(); });
 
 export async function openMap() {
   updatePotentialSpotLanguage();
   await window.ensureLeaflet();
   if (!document.querySelector('#merikartta.active')) return;
   renderSeaChart();
-  window.ensureMapAnalysisModules('velmu-fish').then(layer => layer.attach()).catch(() => {});
+  updateLabels();
 }

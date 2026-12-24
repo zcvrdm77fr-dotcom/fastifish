@@ -1,4 +1,4 @@
-let mapAdviceClient;
+import { fetchNamedForecast } from '../forecast/fmi-meter.js';
 
 async function showMapFishingAdvice(spot, output, fi) {
   const species = document.getElementById('potentialSpotSpecies')?.value;
@@ -8,16 +8,16 @@ async function showMapFishingAdvice(spot, output, fi) {
   }
   output.textContent = fi ? 'Haetaan ennustetta…' : 'Loading forecast…';
   try {
-    const [{ createForecastClient, upcomingHours }, { findBestWindow, recommendForSpecies }] = await Promise.all([
+    const [{ normalizeForecast, upcomingHours }, { findBestWindow, recommendForSpecies }] = await Promise.all([
       import('../forecast/forecast.js'),
       import('../forecast/fishing-advice.js')
     ]);
-    mapAdviceClient ??= createForecastClient();
     const lang = fi ? 'fi' : 'en';
     let window = null;
     let forecast;
     try {
-      forecast = await mapAdviceClient.get(spot.lat, spot.lon);
+      const data=await fetchNamedForecast(spot);
+      forecast=normalizeForecast({...data,hourly:{...data.hourly,time:data.hourly.time.map(v=>Date.parse(v)/1000)}});
       window = findBestWindow(upcomingHours(forecast), species);
     } catch {
       // The species-specific starting lure is available offline.

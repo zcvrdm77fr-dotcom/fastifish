@@ -1,161 +1,157 @@
-import { haversineMeters } from './graph.js';
-import { chart } from './instance.js';
-import { potentialMetersPerPixel } from './ranking.js';
+import { chart, byId, t, enabled, issue, dateOf } from './instance.js';
+import { openCard, limitText, lakeWms, seaWms, meters } from './details.js';
 import { fetchVaylapilviCollection } from './service.js';
+import { loadStructures } from './fishing-structures.js';
 
-const layers = {};
+let pending, timer, ramps;
+const tiles=new Map();
+const groups=new Map();
+const source='Väylävirasto';
+const keys={
+  lines:['vaylat_uusi','Väylät','Fairways'],
+  marks:['turvalaitteet_uusi','Turvalaitteet','Aids to navigation'],
+  limits:['vesivaylien_nopeusrajoitusalueet','Nopeusrajoitukset','Speed limits']
+};
 
-const SEA_CHART_MIN_ZOOM = 10; // Turvalaitteita on n. 35 000 koko maassa - ei koskaan haeta ilman bbox-rajausta.
-
-layers.officialLayerGroup=null;
-layers.officialLayersWanted=true;
-layers.officialLayersFetchToken=0;
-// Aiemmin yksi "Väylät ja karikot" -kytkin näytti kaiken samalla kertaa - käyttäjä halusi
-// päättää erikseen mitkä tasoista näkyvät. Haku tapahtuu silti yhtenä pyyntönä (yksinkertaisempi
-// ja verkon kannalta sama kuorma kuin ennenkin), mutta piirto suodattuu näiden mukaan.
-let officialSubLayers={ lines:true, areaOutline:true, speedZones:true, equipment:true };
-
-// Käyttäjäpalaute: ei tummennuksia väyläalueelle, vain nopeusrajoitusalueille. Ei täyttöväriä -
-// ohut raja kertoo silti väyläalueen leveyden ilman että se peittää muuta karttaa.
-function styleFairwayArea(){
-  return { fill:false, color:'#2f7fa8', weight:1, opacity:.4 };
-}
-// Väylän keskilinja (vaylat_uusi) on eri kokoelma kuin väyläalue (vaylaalueet_uusi) -
-// tämä on itse merkitty kulkulinja, ei koko väylän leveä alue. Selkeä musta viiva, kuten
-// käyttäjä pyysi - ei tummennuksia tälle tasolle.
-function styleFairwayLine(){
-  return { color:'#111', weight:2.5, opacity:.85, lineCap:'round' };
-}
-// Ainoa taso jota käyttäjän toiveesta tummennetaan/väritetään - nopeusrajoitusalue.
-function styleSpeedZone(){
-  return { color:'#a94635', weight:1, fillColor:'#a94635', fillOpacity:.18 };
-}
-function safetyEquipmentIcon(){
-  return L.divIcon({ className:'', html:'<div class="sea-mark-dot"></div>', iconSize:[14,14], iconAnchor:[7,7] });
-}
-function hazardMarkIcon(){
-  return L.divIcon({ className:'', html:'<div class="sea-hazard-mark"></div>', iconSize:[16,16], iconAnchor:[8,8] });
-}
-// Väylävirasto-datan navigointilajikoodi 3-6 = kardinaalimerkit (pohjois/etelä/länsi/itä),
-// jotka osoittavat kummalta puolelta jokin vaarallinen kohde ohitetaan turvallisesti, ja koodi
-// 7 = erillisvaara-/reunamerkki. HUOM (käyttäjäpalaute): rajapinnan attribuutit eivät kerro
-// TARKKAA syytä - kohde voi olla kivi, kari, matalikko, hylky tai muu este. Ei siis väitetä
-// tekstissä että kyseessä olisi aina nimenomaan kivi, vain että alueella on jokin este.
-const HAZARD_NAV_CODES = new Set([3,4,5,6,7]);
-function isHazardMark(props){
-  return HAZARD_NAV_CODES.has(props && props.navigointilajikoodi);
-}
-
-// Turvalaitteita voi olla tiheässä saaristossa satoja yhden näkymän sisällä - rajapinta ei
-// itse rajoita määrää muuta kuin bbox:lla. Vaaramerkit (kardinaali-/reunamerkit) näytetään
-// aina kaikki, koska ne ovat turvallisuuden kannalta oleellisia ja huomattavasti harvinaisempia.
-// Tavalliset suuntamerkit sulautetaan lähekkäin samaan tapaan kuin kalaspotit (ks.
-// dedupePotentialSpots), jotta kartta pysyy luettavana eikä pelkkä merkkimäärä peitä muuta.
-function thinEquipmentFeatures(features){
-  const hazards=[], plain=[];
-  for (const f of features) {
-    if (!f || !f.geometry || !Array.isArray(f.geometry.coordinates)) continue;
-    (isHazardMark(f.properties||{}) ? hazards : plain).push(f);
+function overlay(id, url, layers, minZoom, opacity, active) {
+  const map=chart.seaChartMap;
+  if (!tiles.has(id)) {
+    const tile=L.tileLayer.wms(url,{layers,format:'image/png',transparent:true,opacity,
+      version:'1.1.1',minZoom,maxNativeZoom:15,maxZoom:18,updateWhenIdle:true,bounds:[[59,18],[71,33]]});
+    tile.on('loading',()=>issue(id));
+    tile.on('tileerror',()=>{ if (map.hasLayer(tile)) issue(id,id+t(' · taso ei latautunut',' · layer failed')); });
+    tiles.set(id,tile);
   }
-  const minSeparation=Math.max(90, 40*potentialMetersPerPixel());
-  const maxPlain=90;
-  const kept=[];
-  for (const f of plain) {
-    const c=f.geometry.coordinates;
-    let merged=false;
-    for (const k of kept) {
-      const kc=k.geometry.coordinates;
-      if (haversineMeters({lat:kc[1],lng:kc[0]},{lat:c[1],lng:c[0]})<minSeparation) {
-        k._mergedCount=(k._mergedCount||1)+1;
-        merged=true;
-        break;
+  const tile=tiles.get(id);
+  if (tile.wmsParams.layers!==layers) tile.setParams({layers},true);
+  if (active && map.getZoom()>=minZoom) {
+    if (!map.hasLayer(tile)) tile.addTo(map);
+    else if (tile._ffLayers!==layers) tile.redraw();
+    tile._ffLayers=layers;
+  }
+  else { tile.remove(); issue(id); }
+}
+
+// Group nearby points in screen space. A group never represents a measured location.
+function points(group,items) {
+  const map=chart.seaChartMap;
+  const zoom=map.getZoom(), cell=zoom<11?76:zoom<14?54:0;
+  const bins=new Map();
+  for (const item of items) {
+    if (!map.getBounds().contains(item.p)) continue;
+    const px=map.project(item.p);
+    const key=cell?Math.floor(px.x/cell)+':'+Math.floor(px.y/cell):bins.size;
+    if (!bins.has(key)) bins.set(key,[]);
+    bins.get(key).push(item);
+  }
+  for (const entries of bins.values()) {
+    const item=entries[0], count=entries.length;
+    const title=count>1 ? count+' · '+t('Lähennä','Zoom in') : item.name;
+    const icon=L.divIcon({className:'chart-point',iconSize:[44,44],iconAnchor:[22,22],
+      html:`<i class="map-key ${item.kind} ${count>1?'cluster':''}">${count>1?count:item.glyph}</i>`});
+    const marker=L.marker(item.p,{icon,title,bubblingMouseEvents:false}).addTo(group);
+    marker.getElement()?.setAttribute('aria-label',title);
+    marker.on('click',()=> count>1 ? map.setView(item.p, Math.min(18,zoom+2)) :
+      openCard(item.p,item.name,item.source,item.note));
+  }
+}
+
+async function boatLayer(id,group,bbox,signal) {
+  const [collection,fi,en]=keys[id];
+  const data=await fetchVaylapilviCollection('vesivaylatiedot:'+collection,bbox,1000,signal);
+  if (signal.aborted) return;
+  if (!Array.isArray(data.features)) throw Error();
+  if (data.numberMatched>data.features.length || data.links?.some(link=>link.rel==='next'))
+    issue(id,t(fi,en)+t(' · osittainen',' · partial'));
+  const stamp=data.features[0]?.properties?.irrotus_pvm?.slice(0,10);
+  dateOf(id,stamp);
+  const credit=[source,stamp].filter(Boolean).join(' · ');
+  if(id==='marks') {
+    const items=[];
+    const seen=new Set();
+    for(const f of data.features) {
+      const props=f.properties, geo=f.geometry;
+      const coords=geo?.type==='Point'?[geo.coordinates]:geo?.type==='MultiPoint'?geo.coordinates:[];
+      // One aid can be referenced by several fairways at the same coordinate.
+      const hazard=[3,4,5,6,7].includes(Number(props.navigointilajikoodi));
+      for(const xy of coords) {
+        const key=[props.turvalaitenumero||f.id, ...xy].join(',');
+        if(seen.has(key)) continue;
+        seen.add(key);
+        items.push({p:L.GeoJSON.coordsToLatLng(xy),kind:hazard?'hazard':'marks',
+        glyph:hazard?'!':'',name:props.nimifi || t('Turvalaite','Aid to navigation'),
+        source:credit,note:props.turvalaitetyyppifi});
       }
     }
-    if (merged) continue;
-    if (kept.length>=maxPlain) continue;
-    f._mergedCount=1;
-    kept.push(f);
-  }
-  return hazards.concat(kept);
-}
-
-async function updateOfficialLayers(){
-  if (!chart.seaChartMap || !layers.officialLayerGroup) return;
-  layers.officialLayerGroup.clearLayers();
-  if (!layers.officialLayersWanted) return;
-
-  const zoomHintEl = document.getElementById("seaChartZoomHint");
-  if (chart.seaChartMap.getZoom() < SEA_CHART_MIN_ZOOM) {
-    if (zoomHintEl) zoomHintEl.hidden = false;
+    points(group,items);
     return;
   }
-  if (zoomHintEl) zoomHintEl.hidden = true;
+  if (id==='limits') chart.limits=data.features;
+  L.geoJSON(data,{bubblingMouseEvents:false,
+    style:id==='lines'?{color:'#075784',weight:3,opacity:.89}:{color:'#9b2248',weight:2,fillOpacity:.16,dashArray:'6 4'},
+    onEachFeature:(f,layer)=>{
+      layer.on('click',({latlng})=>{
+        const props=f.properties;
+        openCard(latlng,props.nimifi || props.nimisijainti || t(fi,en),credit,
+          id==='limits'?limitText(props):props.vaylaluokkafi);
+      });
+    }
+  }).addTo(group);
+}
 
-  const b = chart.seaChartMap.getBounds();
-  const bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-  const token = ++layers.officialLayersFetchToken;
+async function boatRamps(group,signal) {
+  ramps ??= fetch('/web/map/ramps.json').then(r=>{if(!r.ok)throw Error();return r.json();})
+    .catch(e=>{ramps=null;throw e;});
+  const data=await ramps;
+  if (signal.aborted) return;
+  points(group,data.map(([,lat,lon,name,date])=>({name,p:L.latLng(lat,lon),kind:'ramps',glyph:'',
+    source:'Jyväskylän yliopisto · LIPAS · '+date,
+    note:t('Vesillelaskupaikka. Tarkista luiskan sijainti, soveltuvuus ja käyttöoikeus.',
+      'Launching facility. Verify ramp position, suitability and access.')})));
+}
 
-  try {
-    const [areas, fairwayLines, equipment, speedZones] = await Promise.all([
-      fetchVaylapilviCollection('vesivaylatiedot:vaylaalueet_uusi', bbox, 300).catch(()=>null),
-      fetchVaylapilviCollection('vesivaylatiedot:vaylat_uusi', bbox, 300).catch(()=>null),
-      // 500 -> 1000: käyttäjäpalaute oli, että turvalaitteita puuttui kartalta tiheillä
-      // saaristoalueilla - rajapinta itse rajoittaa vastauksen kokoa tarvittaessa, joten
-      // suurempi pyyntö ei riskeeraa mitään, se vain sallii useamman merkin näkyä kerralla.
-      fetchVaylapilviCollection('vesivaylatiedot:turvalaitteet_uusi', bbox, 1000).catch(()=>null),
-      // 100 -> 300: käyttäjäpalaute oli, ettei kaikkia nopeusrajoituksia näkynyt tiheillä
-      // alueilla - sama korjaus kuin turvalaitteille aiemmin.
-      fetchVaylapilviCollection('vesivaylatiedot:vesivaylien_nopeusrajoitusalueet', bbox, 300).catch(()=>null)
-    ]);
-    if (token !== layers.officialLayersFetchToken || !layers.officialLayersWanted) return; // vanhentunut haku (kartta liikkui jo) tai kerros piilotettu haun aikana
+async function hazards(group,bounds,signal) {
+  const result=await loadStructures(bounds,signal,true);
+  if(signal.aborted) return;
+  if (result.partial) issue('rocks',t('Karikot · osittainen','Rocks · partial'));
+  points(group,result.items.map(el=>({p:L.latLng(el.lat,el.lon),kind:'rocks',glyph:'',
+    name:el.tags.name || (el._structureType==='shoal'?t('Matalikko','Shoal'):t('Kivi tai karikko','Rock or reef')),
+    source:'© OpenStreetMap',note:t('Sijainti voi olla alueen sisäpiste.','May indicate a point inside a larger feature.')})));
+}
 
-    if (areas && officialSubLayers.areaOutline) {
-      L.geoJSON(areas, { style: styleFairwayArea }).addTo(layers.officialLayerGroup);
-    }
-    if (fairwayLines && officialSubLayers.lines) {
-      L.geoJSON(fairwayLines, { style: styleFairwayLine }).addTo(layers.officialLayerGroup);
-    }
-    if (speedZones && officialSubLayers.speedZones) {
-      L.geoJSON(speedZones, {
-        style: styleSpeedZone,
-        onEachFeature: (feature, layer) => {
-          const p = feature.properties || {};
-          // Ei enää pysyvää kelluvaa tekstilappua jokaisen alueen päällä (teki kartasta
-          // sekavan monen alueen kanssa) - tiedot näkyvät klikatessa popupista.
-          const label = p.suuruus ? `${p.suuruus} km/h` : 'Nopeusrajoitus';
-          layer.bindPopup(`<div class="nearby-popup"><h4>${label}</h4><p>${p.nimisijainti||''}${p.poikkeus ? ' · '+p.poikkeus : ''}</p></div>`);
-        }
-      }).addTo(layers.officialLayerGroup);
-    }
-    if (equipment && officialSubLayers.equipment) {
-      const thinnedEquipment = { ...equipment, features: thinEquipmentFeatures(equipment.features || []) };
-      L.geoJSON(thinnedEquipment, {
-        pointToLayer: (feature, latlng) => {
-          const p = feature.properties || {};
-          return L.marker(latlng, { icon: isHazardMark(p) ? hazardMarkIcon() : safetyEquipmentIcon(), zIndexOffset: isHazardMark(p) ? 500 : 0 });
-        },
-        onEachFeature: (feature, layer) => {
-          const p = feature.properties || {};
-          const name = p.nimifi || p.turvalaitetyyppifi || 'Turvalaite';
-          const hazard = isHazardMark(p);
-          const hazardNote = hazard
-            ? `<p style="color:#a92f1f;font-weight:700;">⚠️ Virallinen vaaramerkki - alueella on jokin vaarallinen kohde (esim. kivi, kari, matalikko tai hylky - tarkka syy vaihtelee eikä ole aina tiedossa). Pidä etäisyyttä. Ei koskaan navigointiohje, tarkista virallisesta merikartasta.</p>`
-            : '';
-          const mergedNote = feature._mergedCount > 1
-            ? `<p class="potential-area">Tässä kohtaa on ${feature._mergedCount} lähekkäistä turvalaitetta. Zoomaa lähemmäs nähdäksesi ne erikseen.</p>`
-            : '';
-          layer.bindPopup(`<div class="nearby-popup"><h4>${hazard ? '⚠️ ' : ''}${name}</h4><p>${p.turvalaitetyyppifi||''}${p.sijaintifi ? ' · '+p.sijaintifi : ''}</p>${hazardNote}${mergedNote}</div>`);
-        }
-      }).addTo(layers.officialLayerGroup);
-    }
-  } catch (e) {
-    // Verkkovirhe tms. - kartta toimii silti ilman virallista kerrosta, ei kaadu.
+function render() {
+  const map=chart.seaChartMap, z=map.getZoom(),boat=chart.mode==='boat';
+  const b=map.getBounds(), bounds={west:b.getWest(),south:b.getSouth(),east:b.getEast(),north:b.getNorth()};
+  const bbox=Object.values(bounds);
+  const signal=pending.signal;
+  const add=(id,fn,fi,en)=>{
+    if (!enabled(id)) return;
+    const group=L.layerGroup().addTo(map);
+    groups.set(id,group);
+    fn(group).catch(()=>{ if(!signal.aborted) issue(id,t(fi,en)+t(' ei latautunut',' unavailable')); });
+  };
+  if (z>=8) add('ramps',group=>boatRamps(group,signal),'LIPAS','LIPAS');
+  if(boat && z>=10) {
+    for(const [id,[,fi,en]] of Object.entries(keys)) add(id,group=>boatLayer(id,group,bbox,signal),fi,en);
+    if(z>=12) add('rocks',group=>hazards(group,bounds,signal),'Karikkotaso','Rock layer');
   }
+  meters();
 }
 
-function toggleOfficialLayers(show){
-  layers.officialLayersWanted = show;
-  updateOfficialLayers();
+export function updateOfficialLayers() {
+  const map=chart.seaChartMap;
+  if (!map) return;
+  clearTimeout(timer);
+  pending?.abort();
+  pending=new AbortController();
+  chart.limits=null;
+  for(const [id,group] of groups) { group.remove(); issue(id); }
+  groups.clear();
+  const boat=chart.mode==='boat';
+  overlay('Syke',lakeWms,boat?'EL.ContourLine,EL.SpotElevation':'EL.ContourLine',12,.82,enabled('lakes'));
+  overlay('EMODnet',seaWms,'emodnet:contours',11,.8,enabled('sea'));
+  byId('chartHint').textContent=map.getZoom()<12
+    ?t('Lähennä tasolle 12 nähdäksesi yksityiskohdat.','Zoom to level 12 for details.')
+    :t('Napauta kohdetta. Aineistossa on aukkoja.','Tap a feature. Coverage is incomplete.');
+  timer=setTimeout(render,300);
 }
-
-export { layers, officialSubLayers, isHazardMark, updateOfficialLayers, toggleOfficialLayers };

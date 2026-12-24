@@ -4,7 +4,7 @@
 
 GitHub Pages palvelee verkkotunnusta fastfishin.com. Pidä HTML-osoitteet, `CNAME`, robots.txt, ads.txt, sivukartta ja palvelutyöntekijä juuressa. `_config.yml` rajaa palvelin- ja kehitystiedostot pois. Päivitä selaimen resurssit myös tiedostoon `backend/public-assets.js`. Muuttuneet offline-tiedostot tarvitsevat uuden välimuistiversion tiedostossa `sw.js`.
 
-Saalisvirta avautuu reitillä `/#saaliit`. Erillinen `/saaliit/` tarkistaa kirjautumisen evästeellä ennen paluuta. Kutsut ovat URL-fragmentteja. Yksityinen `/kisa/omat.html` ja kirjautuminen eivät lataa mainosskriptejä. Pidä Google CMP:n valinnat erillään sijaintiluvasta. Testaa paikat komennolla `npm run test:e2e -- placements`. Simuloitu mainos ei todista tuotannon täyttöastetta.
+Saalisvirta avautuu reitillä `/#saaliit`. Erillinen `/saaliit/` tarkistaa kirjautumisen evästeellä ennen paluuta. Kutsut ovat URL-fragmentteja. AdSense ladataan vain pitkissä kalastusoppaissa. Poista automaattiset mainokset koko sivustolta AdSensessa (Mainokset → Sivuston mukaan → fastfishin.com → kynä → Automaattiset mainokset pois → Käytä sivustolla). Tarkista myös GTM. Pidä manuaalinen oppaiden yksikkö 2995074124 ja ETA-viesti käytössä. Testaa suostumuksen peruuttaminen oppaan kautta. Pidä Google CMP:n valinnat erillään sijaintiluvasta. Testaa paikat komennolla `npm run test:e2e -- placements`. Simuloitu mainos ei todista tuotannon täyttöastetta.
 
 ## Railway
 
@@ -16,6 +16,10 @@ Palvelun `saaliit` lähde on main. Tarkasta muutokset komennolla `railway config
 4. Tarkista kirjautuminen, saalisvirta, kisan jäsenyys ja kuvan näkyvyys testiympäristössä. Palaa häiriössä edelliseen skeeman kanssa yhteensopivaan versioon.
 
 Oman palvelimen eväste on SameSite=Lax. Sallitulta ulkoiselta HTTPS-sivulta käytetään Secure-, HttpOnly- ja Partitioned-evästettä. Selain voi estää tallennuksen. FastFishing tarkistaa sen erillisellä istuntopyynnöllä.
+
+## Sää ja kartta
+
+Aseta ulkomaan ennusteille kaupallisen Open-Meteo-tilin `OPEN_METEO_API_KEY` Railwayn `saaliit`-palvelun salaisuuksiin. Julkaise palvelin ennen käyttöliittymää. Puuttuva avain palauttaa `/api/weather`-hausta HTTP 503. Suomen alueella käytetään FMI:n avointa dataa. Lisätiedot ovat [karttalähteissä](../KARTTALAHTEET.md).
 
 ## Kuvat ja tiedot
 

@@ -58,11 +58,12 @@ test('shared content page JavaScript does not implement a second consent system'
   assert.doesNotMatch(contentPagesJs, /gtag\(['"]consent['"],\s*['"]update['"]/);
 });
 
-test('each public page sets consent defaults before loading AdSense exactly once', () => {
+test('only guide articles load AdSense, after denied consent defaults', () => {
   for (const file of indexableHtmlFiles) {
     const html = fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8');
     const tags = [...html.matchAll(/<script\b[^>]*src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-7506133239289138"[^>]*>/g)];
-    assert.equal(tags.length, 1, file);
+    assert.equal(tags.length, html.includes('data-ff-placement="guide"') ? 1 : 0, file);
+    if (!tags.length) continue;
     const before = html.slice(0, tags[0].index);
     const defaults = before.match(/gtag\('consent',\s*'default',\s*\{([^}]+)\}/)?.[1];
     assert.ok(defaults, file);
@@ -72,28 +73,27 @@ test('each public page sets consent defaults before loading AdSense exactly once
   }
 });
 
-test('forecast and guide views share one placement loader per page', () => {
+test('only long articles have one in-flow placement', () => {
   const guides = new Set(['ahvenen-kalastus', 'ahvenen-vetouistelu', 'hauen-kalastus',
     'hauen-vetouistelu', 'kuhan-kalastus', 'kuhan-vetouistelu', 'taimenen-vetouistelu',
-    'jigikalastus', 'vieheen-valinta', 'kalareissun-suunnittelu', 'kalastusoppaat']);
+    'jigikalastus', 'vieheen-valinta', 'kalareissun-suunnittelu']);
   for (const file of htmlFiles) {
     const html = fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8');
     const guide = guides.has(file.replace(/\.html$/, ''));
-    const expected = guide || ['index.html', 'pilkki.html'].includes(file) ? 1 : 0;
-    const placements = file === 'pilkki.html' ? 2 : expected;
+    const expected = guide ? 1 : 0;
+    const placements = expected;
     assert.equal(html.match(/data-ff-placement=/g)?.length || 0, placements, file);
     assert.equal(html.match(/src="\/placements.js"/g)?.length || 0, expected, file);
     assert.equal(html.match(/href="\/placements.css"/g)?.length || 0, expected, file);
-    if (guide) assert.match(html, /<\/article>\s*<aside data-ff-placement="guide" hidden><\/aside>\s*<article/, file);
+    if (guide) assert.match(html, /<\/article>\s*<aside data-ff-placement="guide"[^>]*>[^]*?<\/aside>\s*<article/, file);
   }
-  assert.match(index, /class="forecast-overview">\s*<section class="gauge-card">[^]*?<\/section>\s*<aside data-ff-placement="forecast" hidden><\/aside>\s*<\/div>/);
 });
 
-test('public competition and private entry points keep separate ad policies', () => {
+test('competitions and private pages have no ad loader', () => {
   const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   const head = read('kisa/index.html').split('</head>')[0];
   assert.match(head, publisherMeta);
-  assert.match(head, /aloitus\.js[^]*adsbygoogle\.js\?client=ca-pub-7506133239289138/);
+  assert.doesNotMatch(head, /adsbygoogle|placements/);
   assert.match(read('kisa/aloitus.js'), /gtag\('consent','default'/);
   for (const path of ['kisa/omat.html','saaliit/index.html','404.html','tutka/index.html','fasti/index.html']) {
     assert.doesNotMatch(read(path), /adsbygoogle\.js|data-ff-placement/);

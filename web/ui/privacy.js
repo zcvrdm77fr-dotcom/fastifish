@@ -12,6 +12,10 @@ function renderConsentBanner() {
 }
 
 function openGooglePrivacyChoices() {
+  if (!window.googlefc?.showRevocationMessage) {
+    location.assign('/hauen-kalastus.html#suostumus');
+    return;
+  }
   const button = document.getElementById('changeConsentBtn');
   let status = document.getElementById('consentStatus');
   if (!status) {

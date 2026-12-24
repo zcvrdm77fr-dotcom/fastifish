@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v40';
+const CACHE_VERSION = 'v44';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -16,22 +16,6 @@ async function saveTile(request, response) {
 
 const STATIC_ASSETS = [
   '/index.html',
-  '/web/lures/hauki.jpg',
-  '/web/lures/kuha.jpg',
-  '/web/lures/ahven.jpg',
-  '/web/lures/taimen.jpg',
-  '/web/lures/sarki.jpg',
-  '/web/lures/karppi.jpg',
-  '/web/lures/monni.jpg',
-  '/web/lures/mustebassi.jpg',
-  '/web/lures/barbo.jpg',
-  '/web/ui/pilkki.jpg',
-  '/web/ui/vene.jpg',
-  '/web/ui/saaristo.jpg',
-  '/web/ui/aamu.jpg',
-  '/web/ui/reitti.jpg',
-  '/web/ui/vaappu.jpg',
-  '/web/ui/mokki.jpg',
   '/404.html',
   '/app.js',
   '/web/actions.js',
@@ -164,6 +148,15 @@ async function installShell() {
   for (let index = 0; index < STATIC_ASSETS.length; index += batchSize) {
     await cache.addAll(STATIC_ASSETS.slice(index, index + batchSize));
   }
+  // A first visit may start on pilkki.html. Keep the responsive home and guide
+  // images available before claiming that page, even if the device goes offline.
+  const photos = [
+    'ui/aamu', 'ui/reitti', 'ui/vaappu', 'ui/mokki', 'ui/saaristo',
+    'lures/hauki', 'lures/ahven', 'lures/kuha'
+  ];
+  for (const suffix of ['-sm.webp', '.webp']) {
+    await cache.addAll(photos.map(name => '/web/' + name + suffix));
+  }
   await self.skipWaiting();
 }
 
@@ -240,14 +233,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/inland-depth/tiles/')) {
+  if (url.pathname === '/web/map/ramps.json' || url.pathname.startsWith('/inland-depth/tiles/') || /^\/web\/(ui|lures)\/[a-z-]+\.webp$/.test(url.pathname)) {
     event.respondWith(
-      caches.match(request).then((cached) => (request.cache !== 'reload' && cached) || fetch(request).then((response) => {
+      caches.match(request, {cacheName: CACHE_NAME}).then((cached) => (request.cache !== 'reload' && cached) || fetch(request).then((response) => {
         if (cacheable(response)) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }
         return response;
+      }).catch(error => {
+        // A forced reload still needs the last valid local copy when offline.
+        if (cached) return cached;
+        throw error;
       }))
     );
     return;

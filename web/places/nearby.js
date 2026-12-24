@@ -50,8 +50,8 @@ function renderNearbySpots(points, userLat, userLon){
   const statusEl = document.getElementById("nearbyStatus");
   if (statusEl) {
     statusEl.textContent = selection.currentLang === 'fi'
-      ? "Suoraan Open-Meteon säädatasta lasketut kelipisteet juuri nyt lähialueellasi."
-      : "Bite scores calculated directly from Open-Meteo weather data near you right now.";
+      ? "Suoraan Ilmatieteen laitoksen säädatasta lasketut kelipisteet juuri nyt lähialueellasi."
+      : "Bite scores calculated directly from FMI weather data near you right now.";
   }
 
   const biteLabel = selection.currentLang === 'fi' ? 'keli juuri nyt' : 'conditions right now';
@@ -117,21 +117,20 @@ async function loadNearbySpots(userLat,userLon){
     const statusEl = document.getElementById("nearbyStatus");
     if (statusEl) {
       statusEl.textContent = selection.currentLang === 'fi'
-        ? "Haetaan säätietoja lähimmiltä kalapaikoiltasi Open-Meteolta..."
-        : "Fetching weather data for your nearest fishing spots from Open-Meteo...";
+        ? "Haetaan säätietoja lähimmiltä kalapaikoiltasi Ilmatieteen laitokselta..."
+        : "Fetching weather data for your nearest fishing spots from FMI...";
     }
 
     // Request just the public places needed for the distance-sorted cards.
     const candidates = byDistance.filter(place => place.distance > 0).slice(0, NEARBY_SHOW_COUNT);
     const forecasts = await fetchWeatherBatch(candidates);
     const realSpots = candidates.map((place, i) => {
-      if (!forecasts[i]?.hourly) throw new Error('Missing weather hourly data');
       return { ...place, weather: forecasts[i] };
-    });
+    }).filter(place=>place.weather?.hourly);
+    if (!realSpots.length) throw Error('Missing weather');
     renderNearbySpots(realSpots, userLat, userLon);
 
   } catch(err) {
-    console.error("loadNearbySpots failed:", err);
     renderNearbyError(selection.currentLang === 'fi'
       ? "Lähialueen kelien laskenta ei onnistunut juuri nyt. Voit silti valita paikan käsin yllä."
       : "Could not calculate bite index for your local area right now. You can still select a spot manually above.");

@@ -99,10 +99,9 @@ function renderPotentialSpotMarkers() {
   if (!view || !current(view)) return;
   const spots = readLayers(view);
   clearTimeout(weatherTimer);
-  if (!spots.length || view.weatherBusy || view.weatherFailed || view.batches >= 3) return;
+  if (!spots.length || view.weatherBusy || view.weatherFailed || view.batches >= 1) return;
   const targets = selectSpots(spots, chart.seaChartMap);
-  const runners = spots.slice().sort((a,b) => b.structureScore - a.structureScore).slice(0,20);
-  const missing = [...targets, ...runners].filter(spot => !spot.liveWeather);
+  const missing = targets.filter(spot => !spot.liveWeather);
   if (!missing.length) return;
   weatherTimer = setTimeout(async () => {
     if (!current(view)) return;
@@ -266,7 +265,7 @@ function updatePotentialSpotLanguage(){
   const fi=selection.currentLang==='fi';
   const toggleLabel=document.getElementById('potentialSpotsToggleLabel');
   const speciesLabel=document.getElementById('potentialSpotSpeciesLabel');
-  if (toggleLabel) toggleLabel.textContent=fi?'🎣 Parhaat kalapaikat':'🎣 Best fishing spots';
+  if (toggleLabel) toggleLabel.textContent=fi?'Kalapaikat · arviot':'Fishing spots · estimates';
   if (speciesLabel) speciesLabel.textContent=fi?'Kalalaji':'Species';
   const select=document.getElementById('potentialSpotSpecies');
   if (select) {

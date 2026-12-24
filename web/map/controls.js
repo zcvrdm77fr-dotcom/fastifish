@@ -1,100 +1,119 @@
-import { enterSeaChartFullscreen, exitSeaChartFullscreen, setSeaPanelHidden, toggleSeaChartSeamarks, locateSeaChart } from './chart.js';
-import { officialSubLayers, updateOfficialLayers, toggleOfficialLayers } from './fairways.js';
-import { togglePotentialResultsPanel } from './results.js';
-import { armSeaRoutePlacement, clearSeaRoute } from './routes.js';
+import { chart, byId, t, enabled, issue } from './instance.js';
+import { exitSeaChartFullscreen } from './chart.js';
+import { updateOfficialLayers } from './fairways.js';
+import { choosePoint, clearMeasurement } from './measure.js';
 import { renderPotentialSpotMarkers, updatePotentialSpots, togglePotentialSpots } from './spots.js';
-import { chart } from './instance.js';
 import { spotsState } from './state.js';
-import { storage } from '../shared/storage.js';
+import { togglePotentialResultsPanel } from './results.js';
 
-(function(){
-  const toggle=document.getElementById("seamarkToggle");
-  if (toggle) toggle.addEventListener("change",()=>toggleSeaChartSeamarks(toggle.checked));
-  const officialToggle=document.getElementById("officialLayerToggle");
-  if (officialToggle) officialToggle.addEventListener("change",()=>toggleOfficialLayers(officialToggle.checked));
-  [["layerFairwayLines","lines"],["layerFairwayAreaOutline","areaOutline"],["layerSpeedZones","speedZones"],["layerEquipment","equipment"]].forEach(([id,key])=>{
-    const el=document.getElementById(id);
-    if (el) el.addEventListener("change",()=>{ officialSubLayers[key]=el.checked; updateOfficialLayers(); });
-  });
-  [["hudShowSpeed","speed"],["hudShowWind","wind"],["hudShowTemp","temp"],["hudShowWave","wave"]].forEach(([id,key])=>{
-    const el=document.getElementById(id);
-    const chip=document.querySelector(`.condition-chip[data-hud="${key}"]`);
-    if (el && chip) el.addEventListener("change",()=>{ chip.classList.toggle("sea-panel-hidden", !el.checked); });
-  });
-  const potentialToggle=document.getElementById("potentialSpotsToggle");
-  if (potentialToggle) potentialToggle.addEventListener("change",()=>togglePotentialSpots(potentialToggle.checked));
-  const potentialSpecies=document.getElementById("potentialSpotSpecies");
-  if (potentialSpecies) potentialSpecies.addEventListener("change",()=>{
-    if (spotsState.potentialSpotsWanted) renderPotentialSpotMarkers();
-  });
-  document.getElementById('potentialSpotRetry')?.addEventListener('click', () => updatePotentialSpots());
-  document.getElementById('potentialSpotNearest')?.addEventListener('click', () => {
-    const point = spotsState.nearest;
-    if (point) chart.seaChartMap.setView([point.lat, point.lon], 14);
-  });
-  const potentialQuality=document.getElementById("potentialSpotQuality");
-  if (potentialQuality) potentialQuality.addEventListener("change",()=>{
-    if (spotsState.potentialSpotsWanted) renderPotentialSpotMarkers();
-  });
-  const potentialResultsToggle=document.getElementById("potentialResultsToggle");
-  if (potentialResultsToggle) potentialResultsToggle.addEventListener("click",()=>{
-    const panel=document.getElementById("potentialResultsPanel");
-    togglePotentialResultsPanel(panel ? panel.hidden : true);
-  });
-  const potentialResultsClose=document.getElementById("potentialResultsClose");
-  if (potentialResultsClose) potentialResultsClose.addEventListener("click",()=>togglePotentialResultsPanel(false));
-  const locateBtn=document.getElementById("seaChartLocateBtn");
-  if (locateBtn) locateBtn.addEventListener("click",locateSeaChart);
-  const clearRouteBtn=document.getElementById("seaRouteClearBtn");
-  if (clearRouteBtn) clearRouteBtn.addEventListener("click",clearSeaRoute);
-  const setStartBtn=document.getElementById("seaSetStartBtn");
-  if (setStartBtn) setStartBtn.addEventListener("click",()=>armSeaRoutePlacement('start'));
-  const setEndBtn=document.getElementById("seaSetEndBtn");
-  if (setEndBtn) setEndBtn.addEventListener("click",()=>armSeaRoutePlacement('end'));
-
-  const disclaimerToggle=document.getElementById("seaDisclaimerToggle");
-  if (disclaimerToggle) disclaimerToggle.addEventListener("click",()=>{
-    const wrap=document.getElementById("seaChartDisclaimer");
-    const detail=document.getElementById("seaDisclaimerDetail");
-    const expanded = wrap.classList.toggle("expanded");
-    detail.hidden = !expanded;
-    const toolbar=document.getElementById("seaChartToolbar");
-    if (toolbar) toolbar.style.top = (wrap.offsetHeight + 4) + "px";
-  });
-
-  // Varoituksen voi kutistaa pieneksi merkiksi ("älä näytä enää") mutta ei poistaa kokonaan -
-  // aineiston julkaisija (Väylävirasto/Traficom) toteaa itse ettei data sovellu
-  // navigointikäyttöön, joten jonkin pysyvän merkinnän pitää aina olla näkyvissä.
-  const dismissBtn=document.getElementById("seaDisclaimerDismissBtn");
-  const badge=document.getElementById("seaDisclaimerBadge");
-  const disclaimerWrap=document.getElementById("seaChartDisclaimer");
-  function setDisclaimerDismissed(dismissed){
-    storage.setItem('sea_chart_disclaimer_dismissed', dismissed ? '1' : '0');
-    if (disclaimerWrap) disclaimerWrap.hidden = dismissed;
-    if (badge) badge.hidden = !dismissed;
-    const toolbar=document.getElementById("seaChartToolbar");
-    if (toolbar) toolbar.style.top = dismissed ? "12px" : (disclaimerWrap.offsetHeight + 4) + "px";
+const sheet=byId('chartSheet');
+const root=byId('merikartta');
+const map=()=>chart.seaChartMap;
+const layerList=[
+  ['lines','Väylät','Fairways','Väylävirasto · z10','',true],
+  ['marks','Turvalaitteet','Aids to navigation','Väylävirasto · z10','',true],
+  ['limits','Nopeusrajoitukset','Speed limits','Väylävirasto · z10','',true],
+  ['rocks','Kivet ja karikot','Rocks and reefs','© OpenStreetMap · z12','',true],
+  ['potentialSpotsToggle','Kalapaikat · arviot','Fishing spots · estimates','FastFishing · © OSM 2026-08-28, Syke, EMODnet, GTK, FMI','72',false],
+  ['ramps','Vesillelaskupaikat','Launch sites','Jyväskylän yliopisto · LIPAS 2026-12-24 · z8',''],
+  ['lakes','Järvien syvyyskäyrät','Lake contours','Syke · z12',''],
+  ['sea','Meren syvyyskäyrät','Sea contours','EMODnet Bathymetry · EU · z11','']
+];
+const settings=new Map();
+function makeLayers() {
+  const boat=chart.mode==='boat';
+  byId('chartLayers').innerHTML=layerList.filter(row=>row[5]===undefined || row[5]===boat).map(([id,fi,en,source,glyph])=>
+    `<label><i class="map-key ${id}">${glyph}</i><span>${t(fi,en)}<small>${source}<span id="stamp-${id}">${chart.dates[id]?' · '+chart.dates[id]:''}</span></small></span>
+    <input id="${id}" type="checkbox" ${(settings.get(id)??true)?'checked':''}></label>`).join('')+
+    (boat?`<p><i class="map-key hazard">!</i> ${t('Kardinaali- tai erillisvaaramerkki','Cardinal or isolated danger mark')} · Väylävirasto</p>
+    <p>${t('Tuuli ja lämpötila kartan keskellä','Center wind and temperature')} · FMI<span id="stamp-wind">${chart.dates.wind?' · '+chart.dates.wind:''}</span></p>
+    <p>GPS · ${t('Nopeus paikannushetkellä','Speed at last location fix')}</p>`:'');
+  byId('chartSources').innerHTML=t('z tarkoittaa zoomaustasoa. Ryhmän numero kertoo kohteiden määrän. Tiedot ovat osittaisia.','z indicates zoom level. A cluster number counts features. Coverage is partial.')+
+    ' <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="/metodologia.html#kartta">'+t('Lähteet','Sources (FI)')+'</a>';
+}
+function apply() {
+  const boat=chart.mode==='boat',fish=!boat&&enabled('potentialSpotsToggle');
+  root.dataset.mode=chart.mode;
+  byId('boatMode').setAttribute('aria-pressed',String(boat));
+  byId('fishMode').setAttribute('aria-pressed',String(!boat));
+  byId('boatMeters').hidden=!boat;
+  byId('chartFishStatus').hidden=!fish;
+  byId('chartMeasure').hidden=!boat;
+  if(fish!==spotsState.potentialSpotsWanted) togglePotentialSpots(fish);
+  byId('potentialSpotPanel').hidden=!fish;
+  updateOfficialLayers();
+}
+export function updateLabels() {
+  if (!map()) return;
+  map().closePopup();
+  root.setAttribute('aria-label',t('Kartta','Map'));
+  root.querySelector('.chart-modes').setAttribute('aria-label',t('Karttatila','Map mode'));
+  for(const [id,fi,en] of [['seaChartMap','Kartta','Map'],['chartMax','Koko näyttö','Full screen'],
+    ['seaChartLocateBtn','Oma sijainti','My location'],['chartIn','Lähennä','Zoom in'],['chartOut','Loitonna','Zoom out']]) {
+    byId(id).setAttribute('aria-label',t(fi,en));
+    byId(id).title=t(fi,en);
   }
-  if (dismissBtn) dismissBtn.addEventListener("click", () => setDisclaimerDismissed(true));
-  if (badge) badge.addEventListener("click", () => setDisclaimerDismissed(false));
-  if (storage.getItem('sea_chart_disclaimer_dismissed') === '1') setDisclaimerDismissed(true);
+  makeLayers();
+  apply();
+}
 
-  const activateBtn=document.getElementById("seaChartActivateBtn");
-  if (activateBtn) activateBtn.addEventListener("click", enterSeaChartFullscreen);
-  const closeBtn=document.getElementById("seaChartCloseBtn");
-  if (closeBtn) closeBtn.addEventListener("click", exitSeaChartFullscreen);
-  const toolbarCloseBtn=document.getElementById("seaToolbarCloseBtn");
-  if (toolbarCloseBtn) toolbarCloseBtn.addEventListener("click", () => setSeaPanelHidden("seaChartToolbar", "seaToolbarReopenBtn", true));
-  const toolbarReopenBtn=document.getElementById("seaToolbarReopenBtn");
-  if (toolbarReopenBtn) toolbarReopenBtn.addEventListener("click", () => setSeaPanelHidden("seaChartToolbar", "seaToolbarReopenBtn", false));
-  const hudCloseBtn=document.getElementById("seaHudCloseBtn");
-  if (hudCloseBtn) hudCloseBtn.addEventListener("click", () => setSeaPanelHidden("seaChartBottomLeft", "seaHudReopenBtn", true));
-  const hudReopenBtn=document.getElementById("seaHudReopenBtn");
-  if (hudReopenBtn) hudReopenBtn.addEventListener("click", () => setSeaPanelHidden("seaChartBottomLeft", "seaHudReopenBtn", false));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      const wrap=document.getElementById("seaChartWrap");
-      if (wrap && wrap.classList.contains("sea-chart-maximized")) exitSeaChartFullscreen();
-    }
-  });
-})();
+function mode(next) {
+  if (chart.mode===next) return;
+  chart.mode=next;
+  clearMeasurement();
+  updateLabels();
+}
+byId('boatMode').onclick=()=>mode('boat');
+byId('fishMode').onclick=()=>mode('fish');
+byId('chartSettings').onclick=()=>sheet.showModal();
+byId('chartDone').onclick=()=>sheet.close();
+byId('chartLayers').onchange=e=>{
+  settings.set(e.target.id,e.target.checked);
+  apply();
+};
+byId('chartMax').onclick=()=>{
+  const full=root.classList.toggle('chart-full');
+  byId('chartMax').setAttribute('aria-pressed',String(full));
+  map().invalidateSize();
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && !sheet.open && root.classList.contains('chart-full')) exitSeaChartFullscreen();
+});
+byId('chartIn').onclick=()=>map().zoomIn();
+byId('chartOut').onclick=()=>map().zoomOut();
+byId('measureFrom').onclick=()=>choosePoint('start');
+byId('measureTo').onclick=()=>choosePoint('end');
+byId('measureClear').onclick=()=>{clearMeasurement();sheet.close();};
+for(const id of ['potentialSpotSpecies','potentialSpotQuality']) byId(id).onchange=renderPotentialSpotMarkers;
+byId('potentialSpotRetry').onclick=()=>updatePotentialSpots();
+byId('potentialSpotNearest').onclick=()=>{
+  const point=spotsState.nearest;
+  if (point) {sheet.close();map().setView([point.lat,point.lon],14);}
+};
+byId('potentialResultsToggle').onclick=()=>togglePotentialResultsPanel(byId('potentialResultsPanel').hidden);
+
+let position, speedExpiry;
+byId('seaChartLocateBtn').onclick=()=>{
+  const failed=()=>issue('gps',t('Sijaintia ei saatu','Location unavailable'));
+  if (!navigator.geolocation) return failed();
+  issue('gps',t('Paikannetaan…','Locating…'));
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+    if (!root.classList.contains('active')) return;
+    issue('gps');
+    const p=[coords.latitude,coords.longitude];
+    position?.remove();
+    position=L.layerGroup([L.circle(p,{radius:coords.accuracy,interactive:false,weight:1}),
+      L.circleMarker(p,{radius:7,fillOpacity:1,color:'#fff',fillColor:'#0965cb',interactive:false})]).addTo(map());
+    byId('chartSpeed').textContent=Number.isFinite(coords.speed)&&coords.speed>=0?(coords.speed*3.6).toFixed(1)+' km/h':'— km/h';
+    clearTimeout(speedExpiry);
+    speedExpiry=setTimeout(()=>{ byId('chartSpeed').textContent='— km/h'; },15000);
+    map().setView(p,14);
+  },failed,{timeout:10000,enableHighAccuracy:true});
+};
+document.addEventListener('ff-view',()=>{
+  if (!root.classList.contains('active')) {
+    if (sheet.open) sheet.close();
+    if (root.classList.contains('chart-full')) exitSeaChartFullscreen();
+    byId('chartSpeed').textContent='— km/h';
+  }
+});

@@ -19,7 +19,7 @@ function ranking(c){
     <section class="record"><h3>${ico('cup')}${ties>1?'Jaettu kärkisija':'Kisan isoin'}</h3>
       ${k&&photo(k,c)?catchImage(c,k,true):
         k&&k.species!=='Hauki'?`<div class="art"><svg viewBox="0 0 24 24" width="130" height="130" stroke="#92ceb8" stroke-width="0.7" fill="none" aria-hidden="true"><path d="${paths.fish}"/></svg></div>`:
-        '<div class="art"><img src="./hauki.svg" alt=""></div>'}
+        '<div class="art"><img src="/web/lures/hauki.webp" srcset="/web/lures/hauki-sm.webp 400w, /web/lures/hauki.webp 800w" sizes="340px" width="800" height="520" loading="lazy" alt="Hauki – esimerkkikuva"></div>'}
       ${k?`<div class="top"><strong class="big">${best(c,k)}</strong><span>${esc(k.species)}${k.mm&&k.grams?' · '+(c.metric==='length'?weight(k):lengthOf(k)):''}</span></div>
       <div class="who">${avatar(first)}<span class="truncate">${esc(first.username)}${ties>1?' + '+(ties-1):''}</span><small>${ties>1?'Tasatulos':c.id&&!active(c)?'Voittaja':'Kärjessä'}</small></div>`:
       `<h3>${active(c)?'Kärkipaikka on auki':'Ei saaliita'}</h3><p class="sub">${active(c)?'Kirjaa ensimmäinen kala ja ota johto.':'Kukaan ei kirjannut kalaa tähän kisaan.'}</p>`}

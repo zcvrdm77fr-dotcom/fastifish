@@ -18,7 +18,7 @@ export function selectSpots(spots, map, threshold = 0, favorite = isPotentialFav
   const zoom = map.getZoom();
   const phone = size.x < 640;
   const pixels = phone ? 94 : 106;
-  const limit = Math.min(zoom < 9 ? 7 : zoom < 12 ? 12 : 20,
+  const limit = Math.min(zoom < 9 ? 7 : 10,
     Math.max(3, Math.floor(size.x * size.y / (phone ? 34000 : 53000))));
   const ranked = [];
   for (const spot of spots) {

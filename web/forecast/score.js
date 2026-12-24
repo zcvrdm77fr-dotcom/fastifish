@@ -49,11 +49,11 @@ function pressureTrendText(delta){
   }
 }
 async function fetchWeather(loc, force = false){
-  if (LOCATIONS.includes(loc)) {
+  if (LOCATIONS.includes(loc) || (loc.lat>=59 && loc.lat<=71 && loc.lon>=18 && loc.lon<=33)) {
     const {fetchNamedForecast}=await import('/web/forecast/fmi-meter.js');
     return fetchNamedForecast(loc, force);
   }
-  const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,cloud_cover&daily=sunrise,sunset&past_days=1&forecast_days=8&timezone=auto&wind_speed_unit=ms`;
+  const url=`${globalThis.FASTFISH_API_BASE || ''}/api/weather?lat=${loc.lat}&lon=${loc.lon}`;
   const controller=new AbortController();
   const timeoutId=setTimeout(()=>controller.abort(),6500);
   try{
@@ -81,7 +81,7 @@ const SPECIES_MODIFIERS = {
   monni:c=>((c.isPrimeTime?12:0)+(c.temp>=16?8:0)+(c.temp<10?-16:0)+(c.cloud>=40?4:0)),
   // Mustebassi on kylmäverisenä hyvin lämpötilaherkkä - viileä vesi laskee aktiivisuutta merkittävästi
   mustebassi:c=>((c.temp>=18&&c.temp<=27?10:0)+(c.temp<12?-15:0)+(c.wind>=1&&c.wind<=6?4:0)+(c.cloud>=30?3:0)),
-  // Toutain/barbo syö aktiivisesti lämpimässä virtaavassa vedessä, erityisesti sateen nostaman virtaaman jälkeen
+  // Luciobarbus/barbo syö aktiivisesti lämpimässä virtaavassa vedessä, erityisesti sateen nostaman virtaaman jälkeen
   barbo:c=>((c.temp>=14?8:0)+(c.temp<8?-10:0)+(c.cloud>=40?3:0))
 };
 function isBalticCoast(name){

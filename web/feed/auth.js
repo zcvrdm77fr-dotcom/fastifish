@@ -68,7 +68,7 @@ function renderFeedAuth(){
             <select id="feedPostSpecies">
               <option value="">Ei valintaa</option>
               <optgroup label="Petokalat">
-                <option>Ahven</option><option>Hauki</option><option>Kuha</option><option>Toutain</option>
+                <option>Ahven</option><option>Hauki</option><option>Kuha</option><option value="Toutain">Leuciscus aspius</option>
               </optgroup>
               <optgroup label="Lohikalat">
                 <option>Lohi</option><option>Taimen</option><option>Kirjolohi</option><option>Siika</option>

@@ -8,7 +8,7 @@
   padding: clamp(22px, 4vw, 46px);
   border-radius: var(--lg);
   background: linear-gradient(90deg, #061721f7, #061721e0 40%, transparent 80%),
-              url(../ui/reitti.jpg) left center / cover no-repeat #06202d;
+              image-set(url(../ui/reitti-sm.webp) 1x, url(../ui/reitti.webp) 2x) left center / cover no-repeat #06202d;
   color: #fff;
   margin-bottom: 32px;
 }
@@ -42,7 +42,7 @@ html body .ff-guide-hub-actions .btn:focus-visible { outline-color: #fff; }
 @media(max-width: 760px) {
   .ff-guide-hub-callout {
     background: linear-gradient(0deg, #061b29 0 60%, transparent 94%),
-                url(../ui/reitti.jpg) center top / auto 42% no-repeat #061b29;
+                image-set(url(../ui/reitti-sm.webp) 1x, url(../ui/reitti.webp) 2x) center top / auto 42% no-repeat #061b29;
     padding: 130px 18px 22px;
     gap: 16px;
   }

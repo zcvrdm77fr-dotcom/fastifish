@@ -1,7 +1,5 @@
 import { fetchEmodnet, emodnetSpots } from './emodnet.js';
-import { contourSamples, contourBreaks, areaSpots, soundingSpots } from './samples.js';
-import { INLAND_MANIFEST, MAX_CONTOURS, MAX_AREAS, MAX_SOUNDINGS, depth, inlandTileCache, META } from './settings.js';
-import { discoverTraficom, fetchWfsLayer } from './wfs.js';
+import { INLAND_MANIFEST, depth, inlandTileCache, META } from './settings.js';
 
 // Shared requests have their own deadline. A single pan must not poison the cache.
 async function localData(url) {
@@ -80,96 +78,25 @@ export async function loadInland(bounds, signal) {
   return { items, partial: results.some(r => r.status === 'rejected') };
 }
 
-async function loadTraficom(bounds, discovered, signal) {
-  if (!discovered.available) {
+// Only use the reviewed marine grid. WFS discovery must not opt users into new chart licences.
+export async function loadDepth(bounds, signal) {
+  signal.throwIfAborted();
+  try {
+    const {samples, profilesFailed} = await fetchEmodnet(bounds, signal);
+    signal.throwIfAborted();
+    const items = emodnetSpots(samples);
     return {
-      contourFeatures: [], areaFeatures: [], soundingFeatures: [], errors: [], attempts: [], available: false
+      items, failed:false,
+      diag:{
+        source:'emodnet', emodnetSamples:samples.length, emodnetSpots:items.length,
+        emodnetProfilesFailed:Number(profilesFailed)||0, marineFailed:false, marineEmpty:!items.length
+      }
+    };
+  } catch (error) {
+    signal.throwIfAborted();
+    return {
+      items:[], failed:true,
+      diag:{source:'none', marineFailed:true, marineEmpty:false, emodnetError:error.message}
     };
   }
-
-  const specs = [
-    ['contour', discovered.contour, MAX_CONTOURS],
-    ['area', discovered.area, MAX_AREAS],
-    ['sounding', discovered.sounding, MAX_SOUNDINGS]
-  ].filter(([, layer]) => layer);
-  const settled = await Promise.allSettled(
-    specs.map(([, layer, count]) => fetchWfsLayer(layer, bounds, count, discovered.formats, signal))
-  );
-  const output = { contourFeatures: [], areaFeatures: [], soundingFeatures: [], errors: [], attempts: [], available: true };
-  settled.forEach((result, index) => {
-    const [key, layer] = specs[index];
-    if (result.status === 'fulfilled') {
-      output[`${key}Features`] = result.value.features || [];
-      if (result.value.attempt) output.attempts.push(result.value.attempt);
-    } else {
-      output.errors.push({ layer, attempts: result.reason?.attempts || [result.reason?.message || 'WFS-virhe'] });
-    }
-  });
-  return output;
 }
-
-async function loadDepth(bounds, signal) {
-  const discovered = await discoverTraficom();
-  signal.throwIfAborted();
-  const traficom = await loadTraficom(bounds, discovered, signal);
-  signal.throwIfAborted();
-  const samples = contourSamples(traficom.contourFeatures);
-  const breaks = contourBreaks(samples);
-  const areas = areaSpots(traficom.areaFeatures);
-  const sounding = breaks.length < 20 ? soundingSpots(traficom.soundingFeatures) : [];
-  const traficomItems = [...breaks, ...areas, ...sounding];
-  const traficomFeatureCount = traficom.contourFeatures.length + traficom.areaFeatures.length + traficom.soundingFeatures.length;
-
-  let fallbackReason = null;
-  if (!discovered.available) fallbackReason = 'layers_missing';
-  else if (traficom.errors.length && traficomFeatureCount === 0) fallbackReason = 'wfs_failed';
-  else if (traficomFeatureCount === 0) fallbackReason = 'no_data';
-
-  let emodnet = null;
-  let emodnetError = null;
-  let emodnetItems = [];
-  if (fallbackReason) {
-    try {
-      emodnet = await fetchEmodnet(bounds, signal);
-      emodnetItems = emodnetSpots(emodnet.samples);
-    } catch (error) {
-      emodnetError = error?.name === 'AbortError' ? 'timeout' : (error?.message || 'EMODnet fallback failed');
-    }
-  }
-
-  const marineFailed = Boolean(fallbackReason && emodnetError);
-  const diag = {
-    source: emodnet ? 'emodnet' : (traficomFeatureCount ? 'traficom' : 'none'),
-    fallbackReason,
-    contours: traficom.contourFeatures.length,
-    samples: samples.length,
-    depthAreas: traficom.areaFeatures.length,
-    soundings: traficom.soundingFeatures.length,
-    breaks: breaks.length,
-    areaSpots: areas.length,
-    soundingSpots: sounding.length,
-    emodnetSamples: Array.isArray(emodnet?.samples) ? emodnet.samples.length : 0,
-    emodnetSpots: emodnetItems.length,
-    emodnetProfilesFailed: Number(emodnet?.profilesFailed) || 0,
-    emodnetError,
-    layers: {
-      contour: discovered.contour,
-      area: discovered.area,
-      sounding: discovered.sounding
-    },
-    capabilitiesVersion: discovered.capabilitiesVersion,
-    capabilitiesErrors: discovered.capabilitiesErrors || [],
-    wfsErrors: traficom.errors,
-    wfsAttempts: traficom.attempts,
-    marineFailed,
-    marineEmpty: !marineFailed && traficomFeatureCount === 0 && !emodnetItems.length
-  };
-
-  return {
-    items: [...traficomItems, ...emodnetItems],
-    failed: marineFailed,
-    diag
-  };
-}
-
-export { loadDepth };

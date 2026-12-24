@@ -39,7 +39,10 @@ function translateNavigation(lang) {
   theme.setAttribute('aria-label', theme.title);
   document.getElementById('navTabs').setAttribute('aria-label', isFi ? 'Sivut' : 'Pages');
   document.getElementById('alku').setAttribute('aria-label', isFi ? 'Etusivu' : 'Home');
-  document.querySelector('.outing img').alt = isFi ? 'Kalastaja järvellä' : 'An angler on a lake';
+  document.querySelectorAll('img[data-alt-en]').forEach(image => {
+    image.dataset.altFi ??= image.alt;
+    image.alt = isFi ? image.dataset.altFi : image.dataset.altEn;
+  });
 }
 
 function translateControls(trans) {

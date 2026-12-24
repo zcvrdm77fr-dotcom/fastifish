@@ -17,7 +17,7 @@ function usePotentialSpot(spot){
   if (species && species.value!=='all' && spSel.querySelector(`option[value="${species.value}"]`)) spSel.value=species.value;
   actions.refresh();
   const wrap=document.getElementById('seaChartWrap');
-  if (wrap && wrap.classList.contains('sea-chart-maximized')) exitSeaChartFullscreen();
+  if (wrap?.closest('.chart-full')) exitSeaChartFullscreen();
   actions.showPage('kelimittari');
 }
 
@@ -62,9 +62,9 @@ function status(visible, total, fi) {
   if (pending) fragments.push(fi ? 'Haetaan paikkoja…' : 'Loading spots…');
   else if (weatherLoading) fragments.push(fi ? 'Haetaan keliä…' : 'Loading weather…');
   if (failures.size) {
-    const onlyWeather = failures.size === 1 && failures.has('weather');
-    fragments.push(onlyWeather ? (fi ? 'Kelitietoja puuttuu' : 'Weather incomplete')
-      : (fi ? 'Osa tiedoista puuttuu' : 'Some data missing'));
+    const sources = {base:'OSM',osm:'OSM',weather:'FMI',inland:'Syke',marine:'EMODnet',bottom:'GTK'};
+    const unavailable = new Set([...failures].map(key => sources[key] || 'GTK'));
+    fragments.push((fi?'Tietoja puuttuu · ':'Incomplete · ')+[...unavailable].join(', '));
   }
   const text = fragments.join(' · ');
   potentialSpotStatus(text, text, Boolean(pending || weatherLoading));
@@ -86,13 +86,21 @@ function drawPotentialSpotMarkers(spots){
   visible.forEach(spot=>{
     const rankScore=potentialRankScore(spot);
     const icon=L.divIcon({
-      className:'',
+      className:'spot-pin',
       html:`<div class="potential-spot-marker${spot.liveWeather?' has-weather':''}" style="background:${potentialSpotColor(rankScore)}"><span>${rankScore}</span></div>`,
-      iconSize:[38,38],iconAnchor:[19,34],popupAnchor:[0,-31]
+      iconSize:[44,44],iconAnchor:[22,22],popupAnchor:[0,-20]
     });
     const old = potentialSpotMarkersById.get(spot.id);
     const marker = old || L.marker([spot.lat,spot.lon],{icon,zIndexOffset:650, title:spot.name});
-    if (old) marker.setIcon(icon);
+    // Leaflet unbinds the popup on setIcon. Keep the active card open when a score or favourite changes.
+    if (old && !marker.isPopupOpen()) marker.setIcon(icon);
+    else if (old) {
+      const pin=old.getElement()?.querySelector('.potential-spot-marker');
+      if(pin) {
+        pin.style.background=potentialSpotColor(rankScore);
+        pin.firstElementChild.textContent=rankScore;
+      }
+    }
     marker.getElement()?.setAttribute('aria-label', `${spot.name}, ${rankScore}/100`);
     const speciesText=spot.species.length
       ? spot.species.map(potentialSpeciesName).join(', ')
@@ -103,16 +111,16 @@ function drawPotentialSpotMarkers(spots){
     const nearby = spot.support.map(s => `${escapeHtml(s.label)} · ${s.metres} m`).join(' / ');
     const sourceUrl = /^https:\/\//.test(spot.sourceUrl) ? spot.sourceUrl : '/metodologia.html#kartta';
     const html = `<div class="nearby-popup potential-popup">
-      <span class="potential-kind">${escapeHtml(spot.kind)}</span>
+      <span class="potential-kind">${fi?'Arvio':'Estimate'} · ${escapeHtml(spot.kind)}</span>
       <h4>${escapeHtml(spot.name)}</h4>
       <p class="potential-score">${rankScore}/100 · ${fmtKm(distance)} ${fi?'kartan keskeltä':'from map center'}</p>
-      <div class="potential-breakdown">${breakdown(spot, fi)}</div>
+      <div data-chart-info></div>
       ${nearby ? `<p class="potential-nearby">${nearby}</p>` : ''}
       ${weatherSummaryLine || `<p class="potential-muted">${fi?'Arvio ilman kelitietoa':'Estimate without weather'}</p>`}
       <p class="potential-muted">${escapeHtml(spot.source)} · ${fi?'Suuntaa antava arvio':'Indicative estimate'}</p>
       <details class="potential-more">
         <summary class="sea-layer-summary">${fi?'Miksi tämä paikka?':'Why this spot?'}</summary>
-        <p class="potential-reason">${escapeHtml(spot.reason)}</p>
+        <div class="potential-breakdown">${breakdown(spot, fi)}</div><p class="potential-reason">${escapeHtml(spot.reason)}</p>
         <p>${fi?'Mahdolliset lajit':'Potential species'} · ${escapeHtml(speciesText)}</p>
         ${potentialAreaNote(spot, fi)}
         <p class="potential-warning">${escapeHtml(spot.warning)}</p>
@@ -124,7 +132,7 @@ function drawPotentialSpotMarkers(spots){
         <button class="btn" type="button" data-map-advice>${fi?'Aika ja viehe':'Time and lure'}</button>
         <button class="btn primary" type="button" data-use-spot>${fi?'Laske paikan keli':'Check conditions'}</button>
         <button class="btn" type="button" data-save-spot>${isPotentialFavorite(spot.id)?'★ '+(fi?'Suosikki':'Favorite'):'☆ '+(fi?'Tallenna':'Save')}</button>
-        <a class="btn" href="https://kalastusrajoitus.fi/" target="_blank" rel="noopener">${fi?'Tarkista rajoitukset ↗':'Check restrictions ↗'}</a>
+
         <a class="btn" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener">${fi?'Avaa lähdetieto ↗':'Open source data ↗'}</a>
       </div>
     </div>`;
@@ -133,11 +141,12 @@ function drawPotentialSpotMarkers(spots){
     const details = previous && previous.querySelector('details')?.open;
     const advice = previous && previous.querySelector('[data-map-advice-status]');
     const scroll = previous && previous.querySelector('.leaflet-popup-content')?.scrollTop;
-    const options = { maxWidth: Math.min(322, map.getSize().x - 76), maxHeight: Math.max(175, map.getSize().y - 145),
-      autoPanPaddingTopLeft: [16,55], autoPanPaddingBottomRight: [16,65], className: 'ff-spot-card' };
+    const options = { maxWidth: Math.min(322, map.getSize().x - 76), maxHeight: Math.max(135, Math.min(350, map.getSize().y - 230)),
+      autoPanPaddingTopLeft: [12,55], autoPanPaddingBottomRight: [12,96], className: 'ff-spot-card' };
     if (old) marker.setPopupContent(html);
     else marker.bindPopup(html, options);
     const wire = popup => {
+      chart.fillDetails?.(popup, marker.getLatLng());
       const adviceButton = popup.querySelector('[data-map-advice]');
       const adviceStatus = popup.querySelector('[data-map-advice-status]');
       adviceButton.onclick = async () => {
@@ -150,7 +159,11 @@ function drawPotentialSpotMarkers(spots){
         }
       };
       popup.querySelector('[data-use-spot]').onclick = () => usePotentialSpot(spot);
-      popup.querySelector('[data-save-spot]').onclick = () => togglePotentialFavorite(spot);
+      popup.querySelector('[data-save-spot]').onclick = event => {
+        // Redrawing removes the clicked button. Do not let Leaflet mistake it for a map click.
+        event.stopPropagation();
+        togglePotentialFavorite(spot);
+      };
     };
     if (old) marker.off('popupopen', marker._ffWire);
     marker._ffWire = event => wire(event.popup.getElement());

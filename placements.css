@@ -1,13 +1,26 @@
-/* Varaa tilaa ennen latausta. Google valitsee mainoksen lopullisen korkeuden. */
-[data-ff-placement] {
-  --banner-height: 100px;
-  width: min(100%, 970px);
-  margin: 32px auto;
-  min-height: calc(var(--banner-height) + 24px);
+/* Reserve the full unit between article chapters, including its label. */
+main [data-ff-placement="guide"] {
+  --slot-width: 250px;
+  --slot-height: 250px;
+  position: static;
+  min-width: 0;
+  margin: 64px auto;
+  width: 100%;
+  min-height: calc(var(--slot-height) + 32px);
+  text-align: center;
+  clear: both;
 }
-[data-ff-placement][hidden],
-[data-ff-placement]:has(> ins[data-ad-status="unfilled"]) {
-  display: none !important;
+@media (min-width: 375px) {
+  main [data-ff-placement="guide"] { --slot-width: 300px; }
+}
+@media (min-width: 1024px) {
+  main [data-ff-placement="guide"] { --slot-width: 468px; --slot-height: 60px; }
+}
+.FastFishing_Banner {
+  display: inline-block;
+  vertical-align: top;
+  width: min(100%, var(--slot-width));
+  height: var(--slot-height);
 }
 .ff-placement-label {
   color: var(--ink-soft);
@@ -27,22 +40,3 @@
 }
 html[lang="en"] .ff-placement-label [lang="fi"],
 html:not([lang="en"]) .ff-placement-label [lang="en"] { display: none; }
-.FastFishing_Banner {
-  display: block;
-  width: 100%;
-}
-@media (min-width: 800px) {
-  [data-ff-placement] { --banner-height: 90px; }
-}
-@media (max-width: 279px), print {
-  [data-ff-placement] { display: none; }
-}
-[data-ff-placement="forecast"] { margin-bottom: 0; }
-
-[data-ff-placement].ff-suppressed { min-height: 0; margin: 0; }
-.ff-suppressed > .ff-placement-label { display: none; }
-main [data-ff-placement]:not([hidden], .ff-suppressed) {
-  margin-block: 48px;
-  min-width: 0;
-}
-.forecast-overview { min-width: 0; }
