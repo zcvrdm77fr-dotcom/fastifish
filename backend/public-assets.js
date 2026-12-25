@@ -79,6 +79,7 @@ const files = new Set([
   '/web/map/details.js',
   '/web/map/classifier.js',
   '/web/map/controls.js',
+  '/web/map/depth/contours.js',
   '/web/map/depth/emodnet.js',
   '/web/map/depth/geometry.js',
   '/web/map/depth/query.js',

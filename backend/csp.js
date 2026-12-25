@@ -87,7 +87,7 @@ export function pagePolicy(html, hosted = false) {
     // sallitaan laajasti. Kuvalähde ei voi suorittaa koodia.
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
     'connect-src': ["'self'", ...OPEN_DATA_CONNECT,
-      ...((html.includes('id="ice-map"') || html.includes('id="seaChartMap"')) ? ['https://paikkatiedot.ymparisto.fi'] : []), ...(html.includes('id="seaChartMap"') ? ['https://ows.emodnet-bathymetry.eu'] : []), ...(hosted ? [] : GOOGLE_ADS_CONNECT)],
+      ...((html.includes('id="ice-map"') || html.includes('id="seaChartMap"')) ? ['https://paikkatiedot.ymparisto.fi'] : []), ...(html.includes('id="seaChartMap"') ? ['https://ows.emodnet-bathymetry.eu', 'https://erddap.emodnet.eu'] : []), ...(hosted ? [] : GOOGLE_ADS_CONNECT)],
     'frame-src': hosted ? ["'none'"] : ["'self'", ...GOOGLE_ADS_FRAMES],
     'worker-src': ["'self'"],
     'manifest-src': ["'self'"],
