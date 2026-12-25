@@ -9,10 +9,16 @@
 #merikartta :is(button,summary):hover { background:#234456; }
 #merikartta :is(button,select,summary,a):focus-visible { outline:3px solid #22889c; outline-offset:2px; }
 #merikartta button[aria-pressed=true], #merikartta #chartDone { background:var(--chart-green); color:#06252c; border-color:transparent; }
-#seaChartToolbar,.chart-modes,#chartSettings,.chart-note,#chartSheet header,.chart-selects {
+#seaChartToolbar,.chart-modes,#chartDepth,#chartSettings,.chart-note,#chartSheet header,.chart-selects {
   display:flex; align-items:center; gap:8px;
 }
 #seaChartToolbar { margin:0 0 10px; justify-content:space-between; }
+#chartDepth { margin-left:auto; }
+#chartDepth i { width:30px; border-radius:12px; padding:3px; background:#546e7d; box-sizing:border-box; }
+#chartDepth i::before { content:''; display:block; width:12px; height:12px; background:white; border-radius:50%; }
+#chartDepth[aria-pressed=true] i { background:#07554b; }
+#chartDepth[aria-pressed=true] i::before { margin-left:auto; }
+#seaChartMap .depth-label { font:700 12px/18px system-ui; text-align:center; color:#064464; background:#f3fdffd9; border-radius:6px; white-space:nowrap; pointer-events:none; }
 .chart-modes { padding:3px; border-radius:15px; background:var(--chart-bg); gap:2px; }
 #merikartta .chart-modes button { border:0; padding-inline:24px; }
 .chart-note { margin:10px 0; justify-content:space-between; flex-wrap:wrap; line-height:1.55; font-size:14px; }
@@ -32,6 +38,7 @@ body:has(.chart-full), body:has(#chartSheet[open]) { overflow:hidden; }
 .chart-readouts { position:absolute; bottom:22px; left:10px; right:10px; display:grid; justify-items:start; gap:4px; pointer-events:none; }
 #boatMeters { display:flex; align-items:center; gap:10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 #boatMeters span+span { border-left:1px solid #5b7788; padding-left:10px; }
+#merikartta #depthZoom { pointer-events:auto; background:#0b364a; border-color:#84bfc8; max-width:calc(100% - 52px); }
 #chartIssues { color:#ffe5bd; max-width:100%; }
 #seaChartActivateOverlay { display:grid; position:absolute; top:10px; right:10px; gap:5px; }
 #merikartta #seaChartActivateOverlay button { width:44px; height:44px; font-size:24px; display:grid; place-items:center; padding:0; box-shadow:0 2px 9px #1235; }
@@ -92,6 +99,16 @@ body:has(.chart-full), body:has(#chartSheet[open]) { overflow:hidden; }
   #boatMeters { gap:6px; }
   #boatMeters span+span { padding-left:6px; }
   #merikartta:has(.leaflet-popup) #seaChartActivateOverlay { visibility:hidden; }
+}
+@media (max-width:560px) {
+  #seaChartToolbar { flex-wrap:wrap; gap:6px; }
+  #merikartta .chart-modes { flex:1 0 100%; box-sizing:border-box; }
+  #merikartta #chartDepth { flex:1; padding-inline:9px; gap:6px; }
+  #chartDepth i { margin-left:auto; }
+}
+@media (max-width:360px) {
+  #chartDepth svg { display:none; }
+  #merikartta #chartSettings { padding-inline:8px; }
 }
 @keyframes up-sheet { from { transform:translateY(25%); } }
 @media (prefers-reduced-motion:reduce) { #chartSheet { animation:none; } }

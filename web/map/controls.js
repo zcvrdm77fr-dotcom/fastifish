@@ -1,6 +1,7 @@
 import { chart, byId, t, enabled, issue } from './instance.js';
 import { exitSeaChartFullscreen } from './chart.js';
-import { updateOfficialLayers } from './fairways.js';
+import { storage } from '../shared/storage.js';
+import { updateContours, updateOfficialLayers } from './fairways.js';
 import { choosePoint, clearMeasurement } from './measure.js';
 import { renderPotentialSpotMarkers, updatePotentialSpots, togglePotentialSpots } from './spots.js';
 import { spotsState } from './state.js';
@@ -17,9 +18,29 @@ const layerList=[
   ['potentialSpotsToggle','Kalapaikat · arviot','Fishing spots · estimates','FastFishing · © OSM 2026-08-28, Syke, EMODnet, GTK, FMI','72',false],
   ['ramps','Vesillelaskupaikat','Launch sites','Jyväskylän yliopisto · LIPAS 2026-12-24 · z8',''],
   ['lakes','Järvien syvyyskäyrät','Lake contours','Syke · z12',''],
-  ['sea','Meren syvyyskäyrät','Sea contours','EMODnet Bathymetry · EU · z11','']
+  ['sea','Meren syvyyskäyrät · arviot','Sea contours · estimates','EMODnet Bathymetry · EU · ≥ 50 m (z11) · 5–40 m (z12)','']
 ];
-const settings=new Map();
+const depthIds=['lakes','sea'];
+const saved=storage.getItem('ff_chart_depth') || '';
+const settings=new Map(depthIds.map(id=>[id,saved.split(',').includes(id)]));
+const depthButton=byId('chartDepth');
+function syncDepth() {
+  depthButton.setAttribute('aria-pressed',String(depthIds.some(enabled)));
+}
+function saveDepth() {
+  storage.setItem('ff_chart_depth',depthIds.filter(enabled).join(',') || 'off');
+  syncDepth();
+  updateContours();
+}
+byId('depthZoom').onclick=()=>map().setZoom(12);
+depthButton.onclick=()=>{
+  const show=!depthIds.some(enabled);
+  for (const id of depthIds) {
+    byId(id).checked=show;
+    settings.set(id,show);
+  }
+  saveDepth();
+};
 function makeLayers() {
   const boat=chart.mode==='boat';
   byId('chartLayers').innerHTML=layerList.filter(row=>row[5]===undefined || row[5]===boat).map(([id,fi,en,source,glyph])=>
@@ -54,6 +75,7 @@ export function updateLabels() {
     byId(id).title=t(fi,en);
   }
   makeLayers();
+  syncDepth();
   apply();
 }
 
@@ -69,7 +91,8 @@ byId('chartSettings').onclick=()=>sheet.showModal();
 byId('chartDone').onclick=()=>sheet.close();
 byId('chartLayers').onchange=e=>{
   settings.set(e.target.id,e.target.checked);
-  apply();
+  if (depthIds.includes(e.target.id)) saveDepth();
+  else apply();
 };
 byId('chartMax').onclick=()=>{
   const full=root.classList.toggle('chart-full');

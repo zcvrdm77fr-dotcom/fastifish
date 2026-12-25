@@ -1,6 +1,7 @@
 import { chart, byId, t, enabled, issue, dateOf } from './instance.js';
 import { openCard, limitText, lakeWms, seaWms, meters } from './details.js';
 import { fetchVaylapilviCollection } from './service.js';
+import { updateCoastalContours } from './depth/contours.js';
 import { loadStructures } from './fishing-structures.js';
 
 let pending, timer, ramps;
@@ -147,11 +148,22 @@ export function updateOfficialLayers() {
   chart.limits=null;
   for(const [id,group] of groups) { group.remove(); issue(id); }
   groups.clear();
+  updateContours();
+  timer=setTimeout(render,300);
+}
+
+export function updateContours() {
+  const map=chart.seaChartMap;
   const boat=chart.mode==='boat';
   overlay('Syke',lakeWms,boat?'EL.ContourLine,EL.SpotElevation':'EL.ContourLine',12,.82,enabled('lakes'));
   overlay('EMODnet',seaWms,'emodnet:contours',11,.8,enabled('sea'));
+  updateCoastalContours(map,enabled('sea'),status=>issue('coast',{
+    loading:t('Ladataan merikäyriä…','Loading sea contours…'),
+    error:t('Meren 5–40 m käyrät eivät latautuneet','5–40 m sea contours unavailable'),
+    zoom:t('Lähennä nähdäksesi 5–40 m käyrät','Zoom in for 5–40 m contours')
+  }[status]));
+  byId('depthZoom').hidden=map.getZoom()>=12 || !(enabled('lakes') || enabled('sea'));
   byId('chartHint').textContent=map.getZoom()<12
     ?t('Lähennä tasolle 12 nähdäksesi yksityiskohdat.','Zoom to level 12 for details.')
     :t('Napauta kohdetta. Aineistossa on aukkoja.','Tap a feature. Coverage is incomplete.');
-  timer=setTimeout(render,300);
 }

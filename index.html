@@ -2,7 +2,7 @@
 <html lang="fi">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-eTjY0EcRv+E5Q77wMFUiDlrLuUUD0TK32/RqE8tshzM=' 'sha256-qD6SJx84s4BwcEU8st1TQsSLqd31bYmtztDEeKsmsRw=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://opendata.fmi.fi https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://paikkatiedot.ymparisto.fi https://ows.emodnet-bathymetry.eu https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-eTjY0EcRv+E5Q77wMFUiDlrLuUUD0TK32/RqE8tshzM=' 'sha256-qD6SJx84s4BwcEU8st1TQsSLqd31bYmtztDEeKsmsRw=' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://saaliit-production.up.railway.app https://opendata.fmi.fi https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://avoinapi.vaylapilvi.fi https://julkinen.traficom.fi https://gtkdata.gtk.fi https://hakku.gtk.fi https://kartta.luke.fi https://emodnet.ec.europa.eu https://rest.emodnet-bathymetry.eu https://paikkatiedot.ymparisto.fi https://ows.emodnet-bathymetry.eu https://erddap.emodnet.eu https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com; frame-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <script src="/web/ui/static-theme.js"></script>
 <script src="/web/ui/entry.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -158,7 +158,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/web/forecast/dashboard.css">
-<link rel="stylesheet" href="/web/map/map.css?v=43">
+<link rel="stylesheet" href="/web/map/map.css?v=45">
 <link rel="stylesheet" href="/web/feed/feed.css">
 <link rel="stylesheet" href="/web/ui/app-ui.css?v=8">
 <!-- Saalisfeedin palvelimen osoite. Muokkaa web/feed/feed-config.js:ää, älä tätä riviä. -->
@@ -626,6 +626,11 @@
         <button type="button" id="boatMode" aria-pressed="true" data-en="Boating">Veneily</button>
         <button type="button" id="fishMode" aria-pressed="false" data-en="Fishing">Kalastus</button>
       </div>
+      <button type="button" id="chartDepth" aria-pressed="false" aria-controls="seaChartMap">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 9c6 0 6-6 13-6 3 0 5 1 7 3M2 15c7 0 8-7 14-7 3 0 5 2 6 4M3 21c7 0 8-8 14-8 3 0 4 3 4 5s-2 3-4 3-3-1-3-2 1-2 3-2"/></svg>
+        <span data-en="Depth contours">Syvyyskäyrät</span>
+        <i aria-hidden="true"></i>
+      </button>
       <button type="button" id="chartSettings" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
         <span data-en="Layers">Tasot</span>
@@ -643,6 +648,7 @@
         <button type="button" id="chartOut" aria-label="Loitonna">−</button>
       </div>
       <div class="chart-readouts" aria-live="polite">
+        <button id="depthZoom" type="button" hidden data-en="Zoom in for detailed contours">Lähennä tarkempiin käyriin</button>
         <div id="chartIssues" hidden></div>
         <div id="measurementStatus" hidden></div>
         <div id="chartFishStatus" hidden><span data-en="Estimates">Arviot</span> · <span id="potentialSpotStatus"></span></div>

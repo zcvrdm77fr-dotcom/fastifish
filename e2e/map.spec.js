@@ -130,3 +130,64 @@ test('two points give only a distance and never create a line', async ({page}) =
   await page.locator('#fishMode').click();
   await expect(page.locator('#measurementStatus')).toBeHidden();
 });
+
+test('depth switch controls both overlays, respects individual selections and persists',async ({page})=>{
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route('https://**/*',route=>route.abort());
+  let grids=0;
+  await page.route('https://erddap.emodnet.eu/**',route=>{
+    grids++;
+    const rows=[-2,-8,-2,-8].map((h,i)=>[60.46+Math.floor(i/2)/960,22.02+i%2/960,h]);
+    return route.fulfill({headers:{'access-control-allow-origin':'*'},
+      json:{table:{columnNames:['latitude','longitude','elevation'],rows}}});
+  });
+  const switcher=page.locator('#chartDepth');
+  const wms=()=>page.evaluate(()=>{
+    const names=[];
+    window.seaChartMap.eachLayer(layer=>{if(layer.wmsParams) names.push(layer.wmsParams.layers);});
+    return names.sort();
+  });
+  await page.goto('/#merikartta');
+  await expect(page.locator('#seaChartMap')).toHaveAttribute('data-ff-polished','1');
+  await page.evaluate(()=>{window.seaChartMap.setView([60.46,22.02],14,{animate:false});});
+  await expect(switcher).toHaveAttribute('aria-pressed','false');
+  expect(await wms()).toEqual([]);
+  await switcher.click();
+  await expect(switcher).toHaveAttribute('aria-pressed','true');
+  expect(await wms()).toEqual(['EL.ContourLine,EL.SpotElevation','emodnet:contours']);
+  await expect(page.locator('.depth-label')).toContainText('5 m');
+  await page.locator('#fishMode').click();
+  expect(await wms()).toEqual(['EL.ContourLine','emodnet:contours']);
+  await page.locator('#chartSettings').click();
+  await page.locator('#sea').uncheck();
+  await page.locator('#chartDone').click();
+  await expect(page.locator('.depth-label')).toHaveCount(0);
+  expect(await wms()).toEqual(['EL.ContourLine']);
+  await page.reload();
+  await expect(switcher).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#lakes')).toBeChecked();
+  await expect(page.locator('#sea')).not.toBeChecked();
+  await page.locator('#chartMax').click();
+  await switcher.click();
+  await expect(switcher).toHaveAttribute('aria-pressed','false');
+  await page.evaluate(()=>{window.seaChartMap.setZoom(14,{animate:false});});
+  expect(await wms()).toEqual([]);
+  expect(grids).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('depth zoom and recovery from missing coastal data',async ({page})=>{
+  await page.route('https://**/*',route=>route.abort());
+  await page.goto('/#merikartta');
+  await expect(page.locator('#seaChartMap')).toHaveAttribute('data-ff-polished','1');
+  await page.evaluate(()=>{window.seaChartMap.setView([60.46,22.02],11,{animate:false});});
+  await page.locator('#chartDepth').click();
+  await page.locator('#depthZoom').click();
+  await expect(page.locator('#depthZoom')).toBeHidden();
+  await expect(page.locator('#chartIssues')).toContainText('5–40 m');
+  await page.locator('#chartDepth').click();
+  await expect(page.locator('#chartIssues')).not.toContainText('5–40 m');
+  await expect(page.locator('#lakes')).not.toBeChecked();
+  await expect(page.locator('#sea')).not.toBeChecked();
+});
