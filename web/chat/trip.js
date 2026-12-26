@@ -24,7 +24,7 @@ export function detectSpecies(question) {
 }
 
 // Use the site's spot directory, never inferred fish populations or exact GPS points.
-const aliases = { helsingi: 'helsinki', turu: 'turku', lahde: 'lahti', paijantee: 'paijanne' };
+const aliases = { naantalii: 'naantali', helsingi: 'helsinki', turu: 'turku', lahde: 'lahti', paijantee: 'paijanne' };
 const placeNames = new Set(LOCATIONS.flatMap((loc) => fold(loc.name).split(/ - | \/ /)));
 function placeWord(word) {
   if (placeNames.has(word)) return word;
@@ -267,8 +267,12 @@ function forecast(q, selection, species, places, now, period) {
   };
 }
 
+export function isColorFollowUp(question) {
+  return /^(?:no |enta |mites )?(?:(?:mika|minka|milla|mita) )?vari(?:n|lla|a|nen?)?(?: sit| jigi| laitan)?[?!.]*$/.test(fold(question).trim());
+}
+
 export function tripAnswer(question, previous = {}, selection = {}, now = Date.now()) {
-  const q = fold(question).trim();
+  const q = fold(question).trim().replace(/\btanaa\b/g, 'tanaan');
   const explicit = detectSpecies(q);
   // An unrelated species in the conversation must not silently become the meter's fish.
   if (!explicit && previous.species && !Object.hasOwn(fish, previous.species)) return null;
@@ -290,14 +294,16 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
   const size =
     jig &&
     !/kouk|paino|gramm/.test(q) &&
-    /kokoi|kokos|\bkoko\b|iso[nak]?\b|pit[kua]|pituu|sent[tia]|suur|montako cm/.test(q);
+    /kokoi|kokos|kokone|kokost|\bkoko\b|iso[nak]?\b|pit[kua]|pituu|sent[tia]|suur|montako cm/.test(q);
+  const priorWater = prior.startsWith('lure/') ? prior.split('/')[1] : '';
+  const asksColor = previous.species && isColorFollowUp(q);
   const condition = /same|sume|tumma|ruskea|mutai/.test(q)
     ? 'murky'
     : /kirkk?a|selke/.test(q) && weather !== 'sun'
       ? 'clear'
       : /kylm|viile/.test(q)
         ? 'cold'
-        : '';
+        : asksColor && ['clear', 'murky', 'cold'].includes(priorWater) ? priorWater : '';
   const season = seasons.findIndex((pattern) => pattern.test(q));
   const places = q
     .split(/[^a-z]+/)
@@ -305,14 +311,16 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
     .filter(Boolean);
   const lure =
     /vieh[eat]|uistin|uistim|syott|mita heit/.test(q) ||
-    (explicit && /\bmilla\b/.test(q)) ||
+    asksColor || (explicit && /\bmilla\b/.test(q)) ||
     (previous.species && /milla varill|minka varin/.test(q));
   const where =
+    (places.length > 0 && /(?:menos|menen|lah[de]|lahe|meen).*kala/.test(q)) ||
     /\b(mista|missa|minne|mihin|milla alue|mist)\b|kalapaik|paikk[aoi]|loyda|loyta|etsi[na]/.test(q);
   const when = /milloin|millon|monelta|mihin aikaan|paras aika|syontia|kellonai|\byolla\b/.test(q);
   const live =
     /kalakeli|ennuste|saa tanaan|kannattaako lahtea|lahtisin kalaan/.test(q) ||
-    (places.length && /\bkeli\b/.test(q)) ||
+    (places.length && (/\bkeli\b/.test(q) || /(?:^|\s)sää(?:[?!.\s]|$)/i.test(question))) ||
+    /^(?:mika|millainen|millanen) (?:on )?(?:keli|saa)(?:\?|$)/.test(q) ||
     (/\b(tanaan|tana iltana|nyt|huomenna|huomis\w*)\b/.test(q) &&
       /kala|syo|tuul|saa|keli|tarp|nappa|lahte/.test(q)) ||
     (prior.startsWith('forecast') && followUp) ||
@@ -384,7 +392,7 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
   else if (explicit && /tekniik|pyyt|pyyd|kalast|saan|saada|nappaa|tarttumaan|ongin|ongit|onkia/.test(q))
     topic = 'how';
   else if (explicit && followUp && q.split(/\s+/).length <= 3) topic = prior || 'general';
-  else if (explicit && /vink|neuvo|haluan|lahden|^kerro (?:jotain )?\S+\??$/.test(q)) topic = 'general';
+  else if (explicit && /vink|neuvo|haluan|haluun|tavottelen|tavoittelen|lahden|^kerro (?:jotain )?\S+\??$/.test(q)) topic = 'general';
   else return null;
 
   const spot =
@@ -395,7 +403,7 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
       otherPlace(q, places, selection.lastLocForDaily) ? undefined : selection.lastLocForDaily
     );
   if (!species) {
-    if (spot) return { answer: spot, href: '/#merikartta', follow: 'Mistä etsin ahventa?', topic };
+    if (spot) return { locked: true, answer: spot, href: '/#merikartta', follow: 'Mistä etsin ahventa?', topic };
     if (!/kala|vieh|uisti/.test(q)) return null;
     return {
       answer:
@@ -429,6 +437,8 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
     return reply([seasonal, extra].filter(Boolean).join(' '));
   }
   if (topic.startsWith('lure/')) {
+    if (asksColor && waterColors[condition]?.[species])
+      return reply(waterColors[condition][species], { follow: 'Kuinka ison jigin laitan?' });
     const [, water, detail] = topic.split('/');
     if (detail === 'size' && jigLength[species]) return reply(jigAdvice(species, water, true));
     if (topic === 'lure/evening' && evening[species] && !fromShore && !weatherTip)
@@ -472,6 +482,7 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
   if (topic.startsWith('where') || topic === 'depth') {
     const tip = topic === 'depth' ? depth[species] : topic === 'where/shore' && shore[species];
     return reply([tip || info.where, weatherTip, spot].filter(Boolean).join(' '), {
+      locked: Boolean(spot),
       href: '/#merikartta',
       follow: 'Millainen viehe sopisi?'
     });

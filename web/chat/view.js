@@ -64,6 +64,7 @@ async function onView() {
   const active = page.classList.contains('active');
   if (active) launch.setAttribute('aria-current', 'page');
   else launch.removeAttribute('aria-current');
+  if (!active && dialog.open) dialog.close('cancel');
   if (!active || checking || boot) return;
   checking = true;
   await checkFiles();
@@ -79,6 +80,7 @@ async function onView() {
   }
   showSupport();
   checking = false;
+  if (last && !pending && !boot) suggestions(last);
 }
 document.addEventListener('ff-view', onView);
 onView();
@@ -255,7 +257,7 @@ function suggest(text) {
 
 function suggestions(item) {
   const { response } = item;
-  item.aiButton = null;
+  let aiButton;
   next.replaceChildren();
   if (
     !item.generated &&
@@ -267,11 +269,11 @@ function suggestions(item) {
     button.type = 'button';
     button.addEventListener('click', () => (session ? generate(item) : startModel()));
     if (response.unknown || session) next.append(button);
-    else item.aiButton = button;
+    else aiButton = button;
   }
   if (!response.unknown || !item.generated) suggest(response.follow);
   if (response.species && response.topic?.startsWith('lure')) suggest('Kuinka syvältä?');
-  if (item.aiButton) next.append(item.aiButton);
+  if (aiButton) next.append(aiButton);
 }
 
 function render(turn, response, generated = false) {
@@ -331,7 +333,9 @@ async function generate(item) {
     if (signal.aborted) return;
     item.guide.hidden = false;
     if (error.name === 'AbortError') stopModel();
-    status.textContent = 'Tekoäly ei saanut vastausta valmiiksi. Kokeile tarkempaa kysymystä.';
+    status.textContent = response.unknown
+      ? 'Tekoäly ei saanut vastausta valmiiksi. Kokeile tarkempaa kysymystä.'
+      : 'Tekoäly ei saanut vastausta valmiiksi. Näytän oppaan vinkin.';
   }
   finish(item);
 }
@@ -376,9 +380,11 @@ async function ask(text) {
       species: response.species,
       extraSpecies: response.extraSpecies,
       topic: response.topic,
-      skill: response.skill
+      skill: response.skill,
+      caution: response.caution
     };
-    history.push({ question, answer: response.unknown ? '' : response.answer });
+    if (response.caution) history.length = 0;
+    else if (!response.locked) history.push({ question, answer: response.unknown ? '' : response.answer });
     if (history.length > 2) history.shift();
   }
   if (log.children.length > 50) log.firstElementChild.remove();
@@ -403,7 +409,9 @@ for (const button of welcome.querySelectorAll('button')) {
 clear.addEventListener('click', () => {
   pending?.abort();
   pending = null;
+  const interrupted = boot && !session;
   stopModel();
+  if (interrupted) checkFiles().then(showSupport);
   model.disabled = false;
   history.length = 0;
   last = null;

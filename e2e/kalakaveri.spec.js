@@ -137,3 +137,42 @@ test('a follow-up outside the guide can use the local model, but restrictions by
   await page.locator('#kkClear').click();
   await expect(page.locator('#kkLog')).toBeEmpty();
 });
+
+test('Qwen uses the guide and recent questions, and protected answers stay with the guide', async ({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(globalThis,'LanguageModel',{value:undefined});
+    Object.defineProperty(navigator,'deviceMemory',{value:8});
+    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+  });
+  await page.route('**/web/chat/model-worker.js', route => route.fulfill({
+    contentType:'text/javascript',
+    body:`self.onmessage=({data})=>{
+      if (data.init) return self.postMessage(data.id==='qwen' ? {ready:true} : {error:'failed'});
+      if(data.prompt.includes('lupaa') || data.prompt.includes('38 cm')) return self.postMessage({answer:'Virheellinen kutsu.'});
+      if (data.prompt.includes('Entä ahvenelle?') && data.prompt.includes('Vaihda kulmaa.'))
+        return self.postMessage({answer:'Kokeile pienempää jigiä.'});
+      self.postMessage({answer:data.prompt.includes('Kalastusoppaan vinkki:') ? 'Vaihda kulmaa.' : 'Ei vinkkiä.'});
+    }`
+  }));
+  await page.goto('/#kalakaveri');
+  await page.locator('#kkModel').click();
+  await page.getByRole('button',{name:'Lataa tekoäly'}).click();
+  await expect(page.locator('#kkActive')).toContainText('Qwen3');
+  const ask=async question=>{
+    await page.fill('#kkQuestion',question);
+    await page.press('#kkQuestion','Enter');
+  };
+  await ask('Mikä viehe kuhalle illalla?');
+  await expect(page.locator('.kk-reply').last()).toContainText('Vaihda kulmaa.');
+  await page.getByText('Näytä oppaan vastaus').click();
+  await expect(page.locator('#kkLog details p')).toContainText('Kuha');
+  await ask('Entä ahvenelle?');
+  await expect(page.locator('.kk-reply').last()).toContainText('Kokeile pienempää jigiä.');
+  await ask('Mikä on kuhan alamitta?');
+  await expect(page.locator('.kk-reply').last()).toContainText('pyyntimitat');
+  await ask('Entä 38 cm?');
+  await expect(page.locator('.kk-reply').nth(3)).toContainText('pyyntimitat');
+  await expect(page.locator('#kkLog')).not.toContainText('Virheellinen kutsu');
+  await page.locator('#kkClear').click();
+  await expect(page.locator('#kkActive')).toHaveText('Kalastusopas');
+});

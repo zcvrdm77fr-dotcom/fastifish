@@ -71,3 +71,36 @@ test('unusual questions can use a model without being misread as a forecast or a
   assert.equal(respond('Millä syötillä?', fish).extraSpecies, 'toutain');
   assert.equal(respond('Entä ahvenelle?', fish).species, 'ahven');
 });
+
+test('short Finnish follow-ups keep water colour, size advice and rule sources',()=>{
+  const start = respond('haluun haukee');
+  assert.equal(start.species,'hauki');
+  const murky = respond('entä jos vesi on ihan sameeta', start);
+  const color = respond('Mikä väri?', murky);
+  assert.match(color.answer,/oranssia/);
+  const size = respond('minkä kokone jigi',color);
+  assert.match(size.answer,/12–18 cm.*oranssia/);
+  assert.equal(respond('ei ota',size).skill,'tyhja');
+  assert.equal(respond('Mitä jos hauki ei syö?').skill,'tyhja');
+  assert.match(respond('oon menos kalastaa naantalii').answer,/Naantalinaukko/);
+  const rule = respond('voinks ottaa sen?');
+  assert.ok(rule.locked);
+  for (const q of ['Entä 38cm?', 'Mikä on Naantalin veden lämpötila?', 'Mikä on sää Naantalissa?', 'syökö tänää kuha'])
+    assert.ok(respond(q,rule).locked, q);
+  const followup = respond('Entä 38 cm?',rule);
+  assert.equal(followup.href,'https://kalastusrajoitus.fi/');
+  assert.ok(followup.locked);
+  assert.ok(!respond('Millainen jigi kuhalle?',followup).locked);
+  assert.ok(!respond('Kuinka syvältä ahventa?').locked);
+});
+
+test('the Qwen verifier works with several chunks and rejects an unknown model',async()=>{
+  const {sha256}=await import('../vendor/js-sha256/sha256.js');
+  const {createHash}=await import('node:crypto');
+  const chunk=new Uint8Array(10003).fill(37);
+  const digest=sha256.create().update(chunk.buffer).update(chunk);
+  assert.equal(digest.hex(),createHash('sha256').update(chunk).update(chunk).digest('hex'));
+  await assert.rejects(createLocal(()=>{},new AbortController().signal,true,'unknown'), /unknown/);
+  assert.equal(checkedAnswer('<think>\n\n</think>\nKokeile lippaa.'),'Kokeile lippaa.');
+  assert.throws(()=>checkedAnswer('<think>Kesken'));
+});

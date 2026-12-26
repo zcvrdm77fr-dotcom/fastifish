@@ -9,8 +9,8 @@ function base64(hash) {
   return btoa(String.fromCharCode(...new Uint8Array(hash)));
 }
 
-// SHA-256 of concatenated SHA-256 block digests. Verify in 32 MiB blocks
-// to avoid allocating a second copy of the model on the device.
+// Verify the published Qwen digest incrementally. Gemma uses the original
+// digest of 32 MiB block hashes. Neither needs a second copy in memory.
 async function verifyModel(file) {
   if (selected.sha256) {
     const { sha256 } = await import('../../vendor/js-sha256/sha256.js');
@@ -37,12 +37,18 @@ async function destination(handle) {
   if (handle.createWritable) return handle.createWritable();
   const out = await handle.createSyncAccessHandle();
   let at = 0;
+  try { out.truncate(0); }
+  catch (error) { out.close(); throw error; }
   return new WritableStream({
-    start() { out.truncate(0); },
     write(chunk) {
-      const n = out.write(chunk, { at });
-      if (n !== chunk.byteLength) throw Error('space');
-      at += n;
+      try {
+        const n = out.write(chunk, { at });
+        if (n !== chunk.byteLength) throw Error('space');
+        at += n;
+      } catch (error) {
+        out.close();
+        throw error;
+      }
     },
     close() { out.close(); },
     abort() { out.close(); }

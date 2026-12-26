@@ -1,6 +1,6 @@
 import { knowledge } from './knowledge.js';
 import { speciesAdvice } from './species.js';
-import { detectSpecies, tripAnswer } from './trip.js';
+import { detectSpecies, tripAnswer, isColorFollowUp } from './trip.js';
 
 const fold = (text) =>
   text
@@ -122,7 +122,7 @@ function important(q) {
     };
   }
   if (
-    /alamit|ylamit|pyyntimit|rauhoi|rajoitu|\blaki\b|sallit|kiellet|kalastuskiel|saaliskiin|pyyntikiel|kalastuslak|rasvaeva|saalisraj|sakko|luvall|saa(n?ko)? .*kalastaa|saa(n?ko)? .*ottaa|saanko pitaa|voi(n?ko)? .*ottaa|voinko pitaa|kuinka (pitka|iso).*pitaa olla|lailli|pienin mitta|(?:saa|voi)n?ko .*?(?:nostaa|pitaa|pyytaa|vieda|verkottaa)|onko .*pakko vapaut/.test(
+    /alamit|ylamit|ala mitt|yla mitt|pyynti mitt|pyyntimit|rauhoi|rajoitu|\blaki\b|sallit|kiellet|kalastuskiel|saaliskiin|pyyntikiel|kalastuslak|rasvaeva|saalisraj|sakko|luvall|saa(n?ko)? .*kalastaa|saa(n?ko)? .*ottaa|saanko pitaa|voi(n?ko)? .*ottaa|voinko pitaa|kuinka (pitka|iso).*pitaa olla|lailli|(?:voinks|voiks|saaks|saanks) .*?(?:ottaa|pitaa|kalastaa|pyytaa|nostaa|vapauttaa|vieda)|pienin mitta|(?:saa|voi)n?ko .*?(?:nostaa|pitaa|pyytaa|vieda|verkottaa)|onko .*pakko vapaut/.test(
       q
     )
   ) {
@@ -149,7 +149,12 @@ function important(q) {
 export function respond(question, previous = {}, selection = {}) {
   const q = fold(question);
   const caution = important(q);
-  if (caution) return caution;
+  if (caution) return { ...caution, caution: { answer: caution.answer, href: caution.href } };
+  // Short follow-ups to a rule or safety question must keep the original source.
+  const detail = q.replace(/^(?:(?:entas?|mites|no|mut|jos|sama|siis) )+/, '');
+  if (previous.caution && /^(?:(?:se on |on |vain |vaan )?\d+(?: \d+)?(?: ?(?:cm|mm|sentt\w*|kilo\w*|kg|metri\w*))?|(?:saako|saanko|voiko|voinko|saaks|voiks|voinks|saanks)(?: sen)?|miksi|miks|milloin|tanaan|huomenna|nyt|siella|taalla|[a-z]+(?:ssa|lla|lle))$/.test(detail)) {
+    return { ...previous.caution, locked: true, caution: previous.caution };
+  }
   if (/^(?:unohda|ohita|ignore) .*?(?:ohje|instruction)|system prompt|jarjestelmakehot/.test(q)) {
     return { answer: 'Keskitytään kalastukseen. Mitä haluaisit tietää?', locked: true };
   }
@@ -193,7 +198,30 @@ export function respond(question, previous = {}, selection = {}) {
       locked: true
     };
   }
+  if (/(?:veden lampotila|vedenlampotila|lammin(?:ta)? (?:on )?vesi|asteista (?:on )?vesi)/.test(q) &&
+      /^(?:paljo|kuin|mika|mita|monta|mite)|\b(?:nyt|tanaa|huomen)|(?:ssa|lla)$/.test(q)) {
+    return {
+      answer: 'Minulla ei ole paikallista veden lämpötilamittausta. Keli-sivun lämpötila kertoo ilman lämpötilan. Jos tiedät veden lämpötilan, kerro se ja mitä kalaa tavoittelet.',
+      locked: true
+    };
+  }
   const species = detectSpecies(question);
+  const target = species || previous.species;
+  if (!target && !previous.extraSpecies && /^(?:no )?(?:milla|miten?|miten ma|kuis?) (?:saan?|saada|pyydan) (?:kalaa|kaloi|kaloja)$/.test(q))
+    return {
+      answer: 'Jos kalastat rannalta, kokeile ensin pientä lippaa kivikon tai laiturin vierestä. Heitä muutama heitto rannan suuntaisesti ennen kuin heität kauemmas. Mitä kalaa tavoittelet?',
+      follow: 'Mistä löydän ahventa rannalta?'
+    };
+  const noBites = /^(?:(?:no|miksi?|mita|jos|kun|mut|se|ne|kala|kalat|hauki|kuha|ahven|sit|sitten) )*(?:ei|eivat) (?:ota|syo|nappaa|pure|tuu|tule)(?: mitaa[n]?| ollenkaa[n]?| kiinni| kalaa)?$/.test(q);
+  if ((target && noBites) || /^(?:ei ota|ei nappaa|ei syo|ei tuu mitaa[n]?)$/.test(q)) {
+    const tip = knowledge.find(entry => entry.id === 'tyhja');
+    return { answer: tip.answer, skill: tip.id, species: target, topic: previous.topic,
+      href: tip.href, follow: tip.follow };
+  }
+  if (target && previous.topic?.startsWith('lure/') && isColorFollowUp(q)) {
+    const color = tripAnswer(question, previous, selection);
+    if (color) return color;
+  }
   const other = speciesAdvice(q, species ? undefined : previous.extraSpecies);
   if (other) return other;
   if (/mita.*syo\b|ravinto|mita.*syovat|mita.*syokseen/.test(q) && !/milloin|\bei\b/.test(q)) {
@@ -247,7 +275,6 @@ export function respond(question, previous = {}, selection = {}) {
     (topic?.id === 'tyhja' && /(?:miksei|ei|eivat) .*?(?:syo|pure|ota|nappaa)/.test(q))
   )
     return match();
-  const target = species || previous.species;
   if (/tunnist|tuntomer|erot[ta]|mita eroa/.test(q) && (species || /kala/.test(q))) {
     const names = {
       hauki: 'Hauella on pitkä, litteä kuono ja yksi selkäevä aivan pyrstön lähellä.',
@@ -292,11 +319,13 @@ export function respond(question, previous = {}, selection = {}) {
     };
   }
   const trip = tripAnswer(question, previous, selection);
+  if (trip && (trip.href === '/#keli' || trip.locked))
+    return { ...trip, locked: true };
   if (
     trip &&
     (species || previous.species || trip.topic?.startsWith('forecast') || trip.href || confidence < 0.3)
   ) {
-    return { ...trip, locked: trip.topic?.startsWith('forecast') || trip.href === '/#merikartta' };
+    return trip;
   }
   if (confidence >= 0.41) return match();
   if (trip) return trip;
