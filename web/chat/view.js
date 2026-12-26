@@ -1,4 +1,4 @@
-import { canInstall, createLocal, savedModel, removeModel } from './local.js';
+import { models, canInstall, createLocal, savedModel, removeModel } from './local.js';
 import { selection } from '../state.js';
 import { sharing } from '../forecast/share.js';
 import { promptAction } from '../ui/prompt.js';
@@ -20,7 +20,22 @@ let pending;
 let native;
 let session;
 let last;
-let installed = false;
+const installed = new Set();
+const activeModel = document.getElementById('kkActive');
+let selected;
+let hasDownloads = false;
+async function checkFiles() {
+  installed.clear();
+  hasDownloads = false;
+  for (const id of Object.keys(models)) {
+    if (await savedModel(id)) installed.add(id);
+    try {
+      const root = await navigator.storage.getDirectory();
+      await root.getDirectoryHandle(models[id].directory);
+      hasDownloads = true;
+    } catch { /* Missing folder or unsupported storage. */ }
+  }
+}
 let builtIn;
 let checking = false;
 let boot;
@@ -29,7 +44,8 @@ const remove = document.getElementById('kkDelete');
 const dialog = document.getElementById('kkInstall');
 
 function showSupport() {
-  model.hidden = !builtIn && !installed && !canInstall();
+  model.hidden = !builtIn && !installed.size && !canInstall();
+  activeModel.textContent = session ? (models[selected]?.title || 'Selaimen tekoäly') : 'Kalastusopas';
   model.disabled = Boolean(pending) && !generating;
   model.textContent = generating
     ? 'Keskeytä vastaus'
@@ -37,11 +53,11 @@ function showSupport() {
       ? 'Keskeytä lataus'
       : session
         ? 'Sulje tekoäly'
-        : installed || builtIn === 'available'
+        : installed.size || builtIn === 'available'
           ? 'Avaa tekoäly'
           : 'Kokeile tekoälyä';
   model.classList.toggle('running', Boolean(session));
-  remove.hidden = !installed || Boolean(boot);
+  remove.hidden = !hasDownloads || Boolean(boot);
 }
 
 async function onView() {
@@ -50,7 +66,7 @@ async function onView() {
   else launch.removeAttribute('aria-current');
   if (!active || checking || boot) return;
   checking = true;
-  installed = await savedModel();
+  await checkFiles();
   showSupport();
   if (globalThis.LanguageModel) {
     try {
@@ -74,26 +90,54 @@ function stopModel() {
   showSupport();
 }
 
-function confirmInstall() {
+function chooseModel() {
+  const options = dialog.querySelectorAll('input[name="engine"]');
+  const notice = document.getElementById('kkNotice');
+  const confirm = dialog.querySelector('[value="ok"]');
+  const preferred = installed.has(selected) ? selected : [...installed][0] ||
+    (builtIn === 'available' || !canInstall() ? 'native' : 'qwen');
+  const form = dialog.querySelector('form');
+  function label() {
+    const id = form.elements.engine.value;
+    const browser = id === 'native';
+    const available = browser ? builtIn === 'available' : installed.has(id);
+    confirm.textContent = available ? 'Avaa tekoäly' : 'Lataa tekoäly';
+    notice.textContent = available
+      ? 'Malli on jo laitteellasi. Tarkista tekoälyn antamat tiedot.'
+      : browser
+        ? 'Selain voi ladata useita gigatavuja kieli- ja käännösmalleja. Käytä mieluiten Wi-Fiä.'
+        : 'Käytä mieluiten Wi-Fiä. Malli ladataan Hugging Facesta ja ohjelmisto jsDelivristä. Voit poistaa latauksen myöhemmin.';
+  }
+  for (const input of options) {
+    const row = input.closest('label');
+    const info = row.querySelector('small');
+    const id = input.value;
+    const browser = id === 'native';
+    row.hidden = browser ? !builtIn : !canInstall() && !installed.has(id);
+    input.disabled = row.hidden;
+    input.checked = id === preferred;
+    info.dataset.original ??= info.textContent;
+    info.textContent = browser
+      ? (builtIn === 'available' ? 'Valmiina selaimessa' : 'Vaatii latauksen')
+      : installed.has(id) ? 'Ladattu tälle laitteelle' : info.dataset.original;
+  }
+  form.onchange = label;
+  label();
   return new Promise((resolve) => {
     dialog.returnValue = '';
-    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+    dialog.addEventListener('close', () => {
+      resolve(dialog.returnValue === 'ok' ? form.elements.engine.value : null);
+    }, { once: true });
     dialog.showModal();
   });
 }
 
 async function startModel() {
-  if (boot || pending) return;
-  const useBuiltIn = builtIn && !installed;
-  if (
-    useBuiltIn &&
-    builtIn === 'downloadable' &&
-    !(await promptAction(
-      'Selain voi ladata useita gigatavuja kieli- ja käännösmalleja. Kalakaveri toimii myös ilman latausta. Ladataanko mallit tälle laitteelle?'
-    ))
-  )
-    return;
-  if (!useBuiltIn && !installed && !(await confirmInstall())) return;
+  if (boot || pending || dialog.open) return;
+  const id = await chooseModel();
+  if (!id || !page.classList.contains('active')) return;
+  selected = id;
+  const useBuiltIn = id === 'native';
   boot = new AbortController();
   const { signal } = boot;
   const progress = (message) => {
@@ -104,18 +148,18 @@ async function startModel() {
   try {
     const ready = useBuiltIn
       ? await native.createNative(progress, signal)
-      : await createLocal(progress, signal, !installed);
+      : await createLocal(progress, signal, !installed.has(id), id);
     if (signal.aborted) return;
     session = ready;
     if (useBuiltIn) builtIn = 'available';
-    else installed = true;
-    progress('Tekoäly täydentää opasta. Tarkista tärkeät tiedot.');
+    else { installed.add(id); hasDownloads = true; }
+    progress('Tekoäly on valmis. Tarkista tärkeät tiedot.');
     showSupport();
     if (last && !last.response.locked && !last.generated && !pending) await generate(last);
   } catch (error) {
     if (signal.aborted) return;
     if (useBuiltIn) builtIn = null;
-    installed = await savedModel();
+    await checkFiles();
     if (signal.aborted) return;
     stopModel();
     status.textContent =
@@ -123,7 +167,11 @@ async function startModel() {
         ? 'Tallennustila ei riitä. Kokeile tavallisessa selainikkunassa tai vapauta tilaa.'
         : error.message === 'unsupported'
           ? 'Tämä selain ei tue ladattavaa mallia. Opas toimii edelleen.'
-          : 'Tekoäly ei käynnistynyt. Tarkista yhteys ja laitteen muisti. Voit jatkaa oppaan kanssa.';
+          : error.message === 'integrity'
+            ? 'Latauksen tarkistus epäonnistui. Viallinen tiedosto poistettiin.'
+            : ['download', 'size', 'incomplete'].includes(error.message)
+              ? 'Mallin lataus keskeytyi. Tarkista yhteys ja kokeile uudelleen.'
+              : 'Tekoäly ei käynnistynyt. Tarkista yhteys ja laitteen muisti. Voit jatkaa oppaan kanssa.';
   }
 }
 
@@ -136,6 +184,7 @@ model.addEventListener('click', () => {
       sizeField();
     }
     stopModel();
+    checkFiles().then(showSupport);
     status.textContent = '';
     if (last) suggestions(last);
     return;
@@ -146,14 +195,15 @@ model.addEventListener('click', () => {
 remove.addEventListener('click', async () => {
   if (
     !(await promptAction(
-      'Poistetaanko ladattu tekoälymalli ja sen ohjelmisto tältä laitteelta? Kalastusopas jää käyttöösi.'
+      'Poistetaanko Kalakaverin kaikki lataukset tältä laitteelta? Kalastusopas jää käyttöösi.'
     ))
   )
     return;
   try {
-    await removeModel();
-    installed = false;
-    status.textContent = 'Ladattu malli on poistettu.';
+    for (const id of Object.keys(models)) await removeModel(id);
+    installed.clear();
+    hasDownloads = false;
+    status.textContent = 'Kalakaverin lataukset on poistettu.';
     showSupport();
   } catch {
     status.textContent = 'Sulje muut Kalakaveri-välilehdet ja kokeile uudelleen.';
@@ -205,27 +255,30 @@ function suggest(text) {
 
 function suggestions(item) {
   const { response } = item;
+  item.aiButton = null;
   next.replaceChildren();
   if (
     !item.generated &&
     !response.locked &&
     !response.error &&
-    (session || (response.unknown && !model.hidden && !boot))
+    (session || (!model.hidden && !boot))
   ) {
     const button = element('button', session ? 'Kysy myös tekoälyltä' : 'Kysy tekoälyltä');
     button.type = 'button';
     button.addEventListener('click', () => (session ? generate(item) : startModel()));
-    next.append(button);
+    if (response.unknown || session) next.append(button);
+    else item.aiButton = button;
   }
   if (!response.unknown || !item.generated) suggest(response.follow);
   if (response.species && response.topic?.startsWith('lure')) suggest('Kuinka syvältä?');
+  if (item.aiButton) next.append(item.aiButton);
 }
 
 function render(turn, response, generated = false) {
   const reply = element('div', '', 'kk-reply');
   reply.append(
     launch.querySelector('svg').cloneNode(true),
-    element('strong', generated ? 'Kalakaveri · tekoäly voi erehtyä' : 'Kalakaveri'),
+    element('strong', generated ? activeModel.textContent + ' · tekoäly voi erehtyä' : 'Kalakaveri'),
     element('p', response.answer)
   );
   if (response.href) reply.append(readMore(response.href));
@@ -264,8 +317,13 @@ async function generate(item) {
       signal
     );
     if (signal.aborted) return;
-    if (response.unknown) item.guide.remove();
-    render(turn, { answer }, true);
+    item.guide.remove();
+    render(turn, { answer, href: response.href }, true);
+    if (!response.unknown) {
+      const details = element('details', '');
+      details.append(element('summary', 'Näytä oppaan vastaus'), element('p', response.answer));
+      turn.append(details);
+    }
     item.generated = true;
     if (history.length) history.at(-1).answer = answer;
     status.textContent = '';
@@ -325,7 +383,7 @@ async function ask(text) {
   }
   if (log.children.length > 50) log.firstElementChild.remove();
   finish(last);
-  if (session && !response.locked && (response.unknown || response.uncertain)) await generate(last);
+  if (session && !response.locked) await generate(last);
 }
 
 field.addEventListener('input', sizeField);

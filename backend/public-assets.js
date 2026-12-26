@@ -49,6 +49,7 @@ const files = new Set([
   '/web/chat/knowledge.js',
   '/web/chat/native.js',
   '/web/chat/local.js',
+  '/vendor/js-sha256/sha256.js',
   '/web/chat/model-worker.js',
   '/web/chat/species.js',
   '/web/chat/brain.js',

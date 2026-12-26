@@ -90,10 +90,14 @@ test('model download needs a separate confirmation and cancelling keeps the guid
   await page.addInitScript(() => {
     Object.defineProperty(globalThis, 'LanguageModel', { value: undefined });
     Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
+    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
   });
   await page.goto('/#kalakaveri');
   await page.locator('#kkModel').click();
   await expect(page.getByRole('dialog')).toContainText('2,55 Gt');
+  await expect(page.locator('[value="qwen"]')).toBeChecked();
+  await page.locator('[value="gemma"]').check();
+  await expect(page.locator('[value="qwen"]')).not.toBeChecked();
   await page.getByRole('button', { name: 'Peruuta' }).click();
   await page.fill('#kkQuestion', 'Miten kalastan toutainta?');
   await page.press('#kkQuestion', 'Enter');
@@ -109,12 +113,13 @@ test('a follow-up outside the guide can use the local model, but restrictions by
   await page.addInitScript(() => {
     Object.defineProperty(globalThis, 'LanguageModel', { value: undefined });
     Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
+    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
   });
   await page.route('**/web/chat/model-worker.js', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: `self.onmessage=({data})=>{
-      if(data.init) self.postMessage(data.download ? {ready:true} : {error:'no permission'});
+      if(data.init) self.postMessage(data.download && data.id==='qwen' ? {ready:true} : {error:'no permission'});
       else self.postMessage({answer:data.prompt.includes('kutee')?'Testimallin vastaus.':'Odottamaton kutsu.'});
     }`
     })

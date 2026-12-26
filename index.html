@@ -350,7 +350,7 @@
     <div id="kkWelcome">
       <div class="kk-hero">
         <h3>Mitä mietit <em>kalastuksesta?</em></h3>
-        <p>Kerro vaikka kalalaji ja millaisella vedellä kalastat. Mietitään yhdessä, mitä kokeilla.</p>
+        <p>Kerro mitä kalaa tavoittelet, mistä kalastat ja mitä olet jo kokeillut.</p>
       </div>
       <div class="kk-examples">
         <button type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5c7-4 14 2 16 6-6 4-14-1-16-6ZM17 12l4 4m-10-4v7c0 3-5 3-5 0v-2l2 1m3 1c0 3 5 3 5 0v-2l-2 1"/><circle cx="6" cy="6" r=".7"/></svg>Mikä viehe kuhalle illalla?</button>
@@ -365,22 +365,27 @@
       <p id="kkStatus" role="status"></p>
       <form id="kkForm" autocomplete="off">
         <label for="kkQuestion">Kysy kalastuksesta</label>
-        <textarea id="kkQuestion" maxlength="800" rows="1" required></textarea>
+        <textarea placeholder="Kysy kalastuksesta…" id="kkQuestion" maxlength="800" rows="1" required></textarea>
         <button class="primary" type="submit" aria-label="Lähetä kysymys" disabled>
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
         </button>
       </form>
       <div class="kk-meta">
-        <p>Keskustelu pysyy tällä laitteella. Tarkista tärkeät tiedot.</p>
-        <button type="button" id="kkDelete" hidden>Poista ladattu malli</button>
+        <p><strong id="kkActive">Kalastusopas</strong> · Keskustelu pysyy tällä laitteella.</p>
+        <button type="button" id="kkDelete" hidden>Poista lataukset</button>
       </div>
     </div>
     <dialog id="kkInstall" aria-labelledby="kkInstallTitle">
       <form method="dialog">
-        <h3 id="kkInstallTitle">Kysy tekoälyltä</h3>
-        <p>Kun kalastusopas ei riitä, voit pyytää tekoälyltä oman vastauksen. Malli toimii laitteellasi myös ilman nettiä. Se voi erehtyä.</p>
-        <p><strong>Maksuton lataus · 2,55 Gt</strong><br>Suosittelemme wifiä ja vähintään 8 Gt käyttömuistia. Vastaukseen voi kulua minuutti.</p>
-        <p>Selain lataa Gemma 4 -mallin Hugging Facesta ja sen ohjelmiston jsDelivristä. Viestejäsi ei lähetetä niille. Voit poistaa latauksen myöhemmin.</p>
+        <h3 id="kkInstallTitle">Valitse tekoäly</h3>
+        <p>Kalakaveri vastaa omalla laitteellasi. Kysymykset pysyvät selaimessa.</p>
+        <fieldset>
+          <legend>Kielimalli</legend>
+          <label hidden><input type="radio" name="engine" value="native"><span><strong>Selaimen oma malli</strong><small></small></span></label>
+          <label><input type="radio" name="engine" value="qwen" checked><span><strong>Qwen3 1.7B</strong><small>1,12 Gt · Kevyempi vaihtoehto</small></span></label>
+          <label><input type="radio" name="engine" value="gemma"><span><strong>Gemma 4 E2B</strong><small>2,55 Gt · Suosittelemme vähintään 8 Gt muistia</small></span></label>
+        </fieldset>
+        <p id="kkNotice">Käytä mieluiten Wi-Fiä. Malli ladataan Hugging Facesta ja ohjelmisto jsDelivristä. Voit poistaa latauksen myöhemmin.</p>
         <div>
           <button type="submit" value="cancel" autofocus>Peruuta</button>
           <button type="submit" value="ok" class="primary">Lataa tekoäly</button>
