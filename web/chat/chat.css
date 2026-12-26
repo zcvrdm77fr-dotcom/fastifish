@@ -288,8 +288,7 @@ body:has(#kalakaveri.active) .ask-fish {
 #kkInstall small { display:block; font-size:.84rem; color:var(--text-secondary); margin-top:4px; }
 #kkActive { color:var(--accent); }
 #kkInstall #kkNotice { font-size:.84rem; }
-#kkLog details { margin:8px 0; color:var(--text-secondary); }
-#kkLog summary { cursor:pointer; padding:9px 0; font-size:.9rem; }
+.kk-reply + .kk-reply { border-top:1px dashed var(--border-subtle); padding-top:14px; }
 #kkLog [hidden] { display:none; }
 #kkInstall strong {
   color: var(--accent);

@@ -319,15 +319,10 @@ async function generate(item) {
       signal
     );
     if (signal.aborted) return;
-    item.guide.remove();
-    render(turn, { answer, href: response.href }, true);
-    if (!response.unknown) {
-      const details = element('details', '');
-      details.append(element('summary', 'Näytä oppaan vastaus'), element('p', response.answer));
-      turn.append(details);
-    }
+    if (response.unknown) item.guide.remove();
+    render(turn, { answer }, true);
     item.generated = true;
-    if (history.length) history.at(-1).answer = answer;
+    if (history.length) history.at(-1).answer = response.unknown ? answer : response.answer.slice(0, 130) + ' ' + answer;
     status.textContent = '';
   } catch (error) {
     if (signal.aborted) return;

@@ -164,14 +164,14 @@ test('Qwen uses the guide and recent questions, and protected answers stay with 
   };
   await ask('Mikä viehe kuhalle illalla?');
   await expect(page.locator('.kk-reply').last()).toContainText('Vaihda kulmaa.');
-  await page.getByText('Näytä oppaan vastaus').click();
-  await expect(page.locator('#kkLog details p')).toContainText('Kuha');
+  await expect(page.locator('.kk-turn .kk-reply').first()).toContainText('Kuha');
+  await expect(page.locator('.kk-turn .kk-reply').first()).toBeVisible();
   await ask('Entä ahvenelle?');
   await expect(page.locator('.kk-reply').last()).toContainText('Kokeile pienempää jigiä.');
   await ask('Mikä on kuhan alamitta?');
   await expect(page.locator('.kk-reply').last()).toContainText('pyyntimitat');
   await ask('Entä 38 cm?');
-  await expect(page.locator('.kk-reply').nth(3)).toContainText('pyyntimitat');
+  await expect(page.locator('.kk-turn').nth(3)).toContainText('pyyntimitat');
   await expect(page.locator('#kkLog')).not.toContainText('Virheellinen kutsu');
   await page.locator('#kkClear').click();
   await expect(page.locator('#kkActive')).toHaveText('Kalastusopas');

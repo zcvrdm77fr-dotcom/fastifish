@@ -31,13 +31,19 @@ test('Qwen answers in a real browser and reopens without a network', async ({ pl
     console.log('Init:', await status.innerText());
     await expect(model).toHaveText('Sulje tekoäly');
     await context.setOffline(true);
-    await page.fill('#kkQuestion', 'Miten uittaisin pientä jigiä ahvenelle rannalta?');
-    await page.press('#kkQuestion', 'Enter');
-    await expect(model).toHaveText('Keskeytä vastaus');
-    await expect(model).not.toHaveText('Keskeytä vastaus', {timeout:155000});
-    console.log('Status:', await status.innerText());
-    await expect(page.locator('#kkLog strong').last()).toContainText('Qwen3');
-    console.log('Qwen:', await page.locator('#kkLog .kk-reply p').last().innerText());
+    for (const question of [
+      'Miten uittaisin pientä jigiä ahvenelle rannalta?',
+      'Miksi ahven viihtyy laiturin alla?'
+    ]) {
+      await page.fill('#kkQuestion', question);
+      await page.press('#kkQuestion', 'Enter');
+      await expect(model).toHaveText('Keskeytä vastaus');
+      await expect(model).not.toHaveText('Keskeytä vastaus', {timeout:155000});
+      console.log('Status:', await status.innerText());
+      const turn = page.locator('#kkLog .kk-turn').last();
+      await expect(turn.locator('strong').last()).toContainText('Qwen3');
+      console.log('Qwen:', await turn.locator('.kk-reply p').last().innerText());
+    }
     await model.click();
     await expect(model).toHaveText('Avaa tekoäly');
     await model.click();
