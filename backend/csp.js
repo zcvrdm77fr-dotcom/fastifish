@@ -45,7 +45,7 @@ const GOOGLE_ADS_FRAMES = [
 
 // Avoimen datan rajapinnat, joita kartta ja kalakeli kutsuvat selaimesta.
 const OPEN_DATA_CONNECT = [
-  'https://saaliit-production.up.railway.app',
+  'https://api.fastfishin.com',
   'https://opendata.fmi.fi',
   'https://nominatim.openstreetmap.org',
   'https://overpass-api.de',

@@ -31,7 +31,7 @@ useRateLimitStore(createSqliteRateLimitStore());
 
 const app = express();
 
-app.set('trust proxy', process.env.RAILWAY_ENVIRONMENT_ID ? 1 : false);
+app.set('trust proxy', config.trustProxy);
 app.disable('x-powered-by');
 app.use(securityHeaders);
 app.use(requestLogger);

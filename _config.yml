@@ -1,4 +1,4 @@
-# GitHub Pages serves the browser app. Railway runs the API separately.
+# GitHub Pages serves the browser app. The API runs separately on Oracle Cloud.
 exclude:
   - .railway
   - .github

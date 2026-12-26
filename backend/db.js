@@ -3,7 +3,13 @@ import path from 'path';
 import { DATA_DIR } from './paths.js';
 import { hashSessionToken } from './session-token.js';
 
-export const db = new Database(path.join(DATA_DIR, 'fastfishing.db'));
+const requireExisting = process.env.REQUIRE_EXISTING_DB === '1';
+export const db = new Database(path.join(DATA_DIR, 'fastfishing.db'), { fileMustExist: requireExisting });
+if (requireExisting) {
+  // Älä alusta uutta tietokantaa väärälle tai tyhjälle tuotantolevylle.
+  const schema = db.prepare('SELECT MAX(version) AS version FROM schema_migrations').get();
+  if (!(schema.version >= 9)) throw new Error('Tarkista FastFishingin siirtokopio ja levyn liitos.');
+}
 
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
