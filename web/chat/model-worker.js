@@ -226,7 +226,6 @@ self.onmessage = async ({ data }) => {
     }
     self.postMessage({ answer: await reply(data.prompt) });
   } catch (error) {
-    if (data.init) console.warn('Model setup', error.name, error.message.split('?')[0].slice(0,120));
     self.postMessage({
       error:
         error.name === 'QuotaExceededError' || error.message === 'space'

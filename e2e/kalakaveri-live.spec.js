@@ -2,13 +2,12 @@ import { test, expect } from '@playwright/test';
 
 // Explicit integration check with public assets in a fresh, disposable browser.
 test.describe.configure({ retries: 0 });
-test('Local AI answers in a real browser and reopens from device storage', async ({ playwright, baseURL }, info) => {
+test('Local AI answers in a real browser and reopens when device storage is available', async ({ playwright, baseURL }, info) => {
   const webkit = info.project.name === 'kalakaveri-webkit';
-  const id = process.env.KALAKAVERI_LIVE ||
-    (webkit && process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF_NAME === 'fix/kalakaveri-mobile-852de99' ? 'qwen' : '');
+  const id = process.env.KALAKAVERI_LIVE;
   test.skip((!webkit && info.project.name !== 'desktop-chromium') || !['qwen', 'gemma'].includes(id));
   const title = id === 'gemma' ? 'Gemma 4' : 'Qwen3';
-  test.setTimeout(600000);
+  test.setTimeout(900000);
   const browser = webkit ? playwright.webkit : playwright.chromium;
   const context = await browser.launchPersistentContext('', {
     ...(webkit ? playwright.devices['iPhone 13'] : {executablePath: process.env.CHROMIUM_PATH}),
@@ -26,18 +25,10 @@ test('Local AI answers in a real browser and reopens from device storage', async
       if (/huggingface.co|cdn.jsdelivr.net|hf.co/.test(r.url()))
         console.log(new URL(r.url()).hostname, r.status());
     });
-    page.on('console', msg => {
-      if (/^(Model setup |Phase )/.test(msg.text())) console.log(msg.text());
-    });
     await page.goto('/#kalakaveri');
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {timeout:30000});
     const status = page.locator('#kkStatus');
     const model = page.locator('#kkModel');
-    await status.evaluate(el => {
-      new MutationObserver(() => {
-        if (!el.textContent.includes('%') || /· [05]?0 %/.test(el.textContent)) console.log('Phase', el.textContent);
-      }).observe(el, {childList:true});
-    });
     await expect(model).toBeVisible({timeout:8000});
     await model.click({timeout:8000});
     await page.locator(`input[value="${id}"]`).check();
@@ -59,7 +50,7 @@ test('Local AI answers in a real browser and reopens from device storage', async
       await page.press('#kkQuestion', 'Enter');
       if (hasGuide) await page.getByRole('button', {name:'Kysy myös tekoälyltä'}).click();
       await expect(model).toHaveText('Keskeytä vastaus');
-      await expect(model).not.toHaveText('Keskeytä vastaus', {timeout:155000});
+      await expect(model).not.toHaveText('Keskeytä vastaus', {timeout:245000});
       console.log('Status:', await status.innerText());
       const turn = page.locator('#kkLog .kk-turn').last();
       await expect(turn.locator('strong').last()).toContainText(title);

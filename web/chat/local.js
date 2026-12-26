@@ -170,7 +170,7 @@ export async function createLocal(onProgress, signal, download = false, id = 'qw
         stop?.throwIfAborted();
         stop?.addEventListener('abort', destroy, { once: true });
         try {
-          const value = await send({ prompt: conversation(question, grounding, history) }, 150_000);
+          const value = await send({ prompt: conversation(question, grounding, history) }, 240_000);
           return checkedAnswer(value);
         } finally {
           stop?.removeEventListener('abort', destroy);

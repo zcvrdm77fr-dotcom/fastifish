@@ -216,3 +216,27 @@ test('a missing window writer does not hide the button and low quota leaves the 
   await page.getByRole('button', {name:'Lähetä kysymys'}).click();
   await expect(page.getByRole('log')).toContainText('Anna jigin vajota');
 });
+
+test('session-only Qwen is disclosed before download and is not presented as saved', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'LanguageModel', {value:undefined});
+    Object.defineProperty(navigator, 'deviceMemory', {value:undefined});
+    Object.defineProperty(navigator, 'storage', {value:undefined});
+  });
+  await page.route('**/web/chat/model-worker.js', route => route.fulfill({
+    contentType:'text/javascript',
+    body:`self.onmessage = ({ data }) => self.postMessage(
+      data.temporary && data.download && data.id === 'qwen' ? {ready:true} : {error:'failed'}
+    );`
+  }));
+  await page.goto('/#kalakaveri');
+  const model = page.locator('#kkModel');
+  await model.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Vain tähän istuntoon');
+  await dialog.getByText('Lataa tekoäly').click();
+  await expect(model).toHaveText('Sulje tekoäly');
+  await model.click();
+  await expect(model).toHaveText('Kokeile tekoälyä');
+  await expect(page.locator('#kkDelete')).toBeHidden();
+});
