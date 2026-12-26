@@ -92,7 +92,7 @@ body:has(#kalakaveri.active) .ask-fish {
   box-sizing: content-box;
 }
 #kkClear,
-#kkModel {
+#kkDelete {
   border: none;
   padding: 5px 8px;
   background: none;
@@ -100,7 +100,7 @@ body:has(#kalakaveri.active) .ask-fish {
   font-size: var(--caption);
 }
 #kkClear:hover,
-#kkModel:hover {
+#kkDelete:hover {
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -227,7 +227,93 @@ body:has(#kalakaveri.active) .ask-fish {
   margin: 0;
 }
 #kkModel {
+  margin-left: auto;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--full);
+  background: var(--accent-soft);
+  font-size: var(--caption);
+  font-weight: 650;
   color: var(--accent);
+}
+#kkModel::before {
+  content: '✦';
+  padding-right: 7px;
+}
+#kkModel:hover,
+#kkModel.running {
+  border-color: var(--accent);
+}
+#kkInstall {
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  margin: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--xl);
+  color: var(--text-primary);
+  background: var(--surface);
+  padding: clamp(18px, 4vw, 28px);
+  text-align: left;
+}
+#kkInstall::backdrop {
+  background: rgb(0 11 22 / 70%);
+}
+#kkInstall h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+#kkInstall p {
+  margin: 14px 0;
+  font-size: var(--body-sm);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+#kkInstall fieldset { display:grid; border:0; padding:0; margin:0; gap:8px; min-width:0; }
+#kkInstall legend { font-weight:650; padding:0 0 8px; }
+#kkInstall label {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:13px;
+  border-radius:var(--md);
+  border:1px solid var(--border-default);
+  cursor:pointer;
+}
+#kkInstall label[hidden] { display:none; }
+#kkInstall input { accent-color:var(--accent); width:18px; height:18px; margin:0; flex:none; }
+#kkInstall label:has(:checked) { background:var(--accent-soft); border-color:var(--accent); }
+#kkInstall small { display:block; font-size:.84rem; color:var(--text-secondary); margin-top:4px; }
+#kkActive { color:var(--accent); }
+#kkInstall #kkNotice { font-size:.84rem; }
+.kk-reply + .kk-reply { border-top:1px dashed var(--border-subtle); padding-top:14px; }
+#kkLog [hidden] { display:none; }
+#kkInstall strong {
+  color: var(--accent);
+}
+#kkInstall form div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+#kkInstall button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: var(--full);
+}
+#kkDelete {
+  font-size: inherit;
+  color: var(--accent);
+}
+.kk-turn,
+.kk-ask,
+.kk-reply {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 #kkStatus {
   margin: 0;
@@ -373,6 +459,19 @@ body:has(#kalakaveri.active) .ask-fish {
     font-size: 1.2rem;
     gap: 6px;
   }
+  .kk-thread .kk-header h2 {
+    display: none;
+  }
+  .kk-thread #kkModel {
+    margin-left: 0;
+  }
+  .kk-thread:has(#kkModel[hidden]) .kk-header h2 {
+    display: flex;
+  }
+  #kkModel {
+    font-size: 0.81rem;
+    padding: 6px 9px;
+  }
   #kkClear {
     font-size: 0.8125rem;
     gap: 6px;
@@ -440,6 +539,16 @@ body:has(#kalakaveri.active) .ask-fish {
   }
 }
 @media (max-width: 374px) {
+  #kkModel::before {
+    content: none;
+  }
+  .kk-thread #kkModel {
+    font-size: 0.76rem;
+  }
+  #kkInstall button {
+    padding-inline: 10px;
+    font-size: 0.84rem;
+  }
   .nav .ask-fish {
     width: 35px;
     background: transparent;

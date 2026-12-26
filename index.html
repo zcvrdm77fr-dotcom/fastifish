@@ -341,6 +341,7 @@
   <section id="kalakaveri" class="page" aria-label="Kalakaveri" lang="fi">
     <div class="kk-header">
       <h2>Kalakaveri</h2>
+      <button type="button" id="kkModel" hidden>Kokeile tekoälyä</button>
       <button type="button" id="kkClear" hidden>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m18 3 3 3-10 10-4 1 1-4z"/></svg>
         Uusi keskustelu
@@ -349,7 +350,7 @@
     <div id="kkWelcome">
       <div class="kk-hero">
         <h3>Mitä mietit <em>kalastuksesta?</em></h3>
-        <p>Kerro vaikka kalalaji ja millaisella vedellä kalastat. Mietitään yhdessä, mitä kokeilla.</p>
+        <p>Kerro mitä kalaa tavoittelet, mistä kalastat ja mitä olet jo kokeillut.</p>
       </div>
       <div class="kk-examples">
         <button type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5c7-4 14 2 16 6-6 4-14-1-16-6ZM17 12l4 4m-10-4v7c0 3-5 3-5 0v-2l2 1m3 1c0 3 5 3 5 0v-2l-2 1"/><circle cx="6" cy="6" r=".7"/></svg>Mikä viehe kuhalle illalla?</button>
@@ -370,10 +371,27 @@
         </button>
       </form>
       <div class="kk-meta">
-        <p>Keskustelu pysyy tällä laitteella. Tarkista tärkeät tiedot.</p>
-        <button type="button" id="kkModel" hidden>Käytä laitteen kielimallia</button>
+        <p><strong id="kkActive">Kalastusopas</strong> · Keskustelu pysyy tällä laitteella.</p>
+        <button type="button" id="kkDelete" hidden>Poista lataukset</button>
       </div>
     </div>
+    <dialog id="kkInstall" aria-labelledby="kkInstallTitle">
+      <form method="dialog">
+        <h3 id="kkInstallTitle">Valitse tekoäly</h3>
+        <p>Kysymykset pysyvät selaimessa. Vastauksen saaminen voi kestää yli minuutin.</p>
+        <fieldset>
+          <legend>Kielimalli</legend>
+          <label hidden><input type="radio" name="engine" value="native"><span><strong>Selaimen oma malli</strong><small></small></span></label>
+          <label><input type="radio" name="engine" value="qwen" checked><span><strong>Qwen3 1.7B</strong><small>1,12 Gt · Kevyt kokeiluversio. Suomenkieliset vastaukset voivat olla epäselviä.</small></span></label>
+          <label><input type="radio" name="engine" value="gemma"><span><strong>Gemma 4 E2B</strong><small>2,55 Gt · Suosittelemme vähintään 8 Gt muistia</small></span></label>
+        </fieldset>
+        <p id="kkNotice">Käytä mieluiten Wi-Fiä. Malli ladataan Hugging Facesta ja ohjelmisto jsDelivristä. Voit poistaa latauksen myöhemmin.</p>
+        <div>
+          <button type="submit" value="cancel" autofocus>Peruuta</button>
+          <button type="submit" value="ok" class="primary">Lataa tekoäly</button>
+        </div>
+      </form>
+    </dialog>
   </section>
   <section id="kelimittari" class="page">
     <div class="section-head">

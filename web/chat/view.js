@@ -1,3 +1,4 @@
+import { models, canInstall, createLocal, savedModel, removeModel } from './local.js';
 import { selection } from '../state.js';
 import { sharing } from '../forecast/share.js';
 import { promptAction } from '../ui/prompt.js';
@@ -17,78 +18,204 @@ const history = [];
 let previous = {};
 let pending;
 let native;
-let probing = false;
-let support;
-let setup;
 let session;
+let last;
+const installed = new Set();
+const activeModel = document.getElementById('kkActive');
+let selected;
+let hasDownloads = false;
+async function checkFiles() {
+  installed.clear();
+  hasDownloads = false;
+  for (const id of Object.keys(models)) {
+    if (await savedModel(id)) installed.add(id);
+    try {
+      const root = await navigator.storage.getDirectory();
+      await root.getDirectoryHandle(models[id].directory);
+      hasDownloads = true;
+    } catch { /* Missing folder or unsupported storage. */ }
+  }
+}
+let builtIn;
+let checking = false;
+let boot;
+let generating = false;
+const remove = document.getElementById('kkDelete');
+const dialog = document.getElementById('kkInstall');
 
 function showSupport() {
-  model.hidden = !support || support === 'unavailable';
-  model.textContent =
-    setup && !session
+  model.hidden = !builtIn && !installed.size && !canInstall();
+  activeModel.textContent = session
+    ? models[selected]?.title || 'Selaimen tekoäly'
+    : model.hidden ? 'Kalastusopas · Tekoäly ei ole käytettävissä tällä laitteella' : 'Kalastusopas';
+  model.disabled = Boolean(pending) && !generating;
+  model.textContent = generating
+    ? 'Keskeytä vastaus'
+    : boot && !session
       ? 'Keskeytä lataus'
       : session
-        ? 'Poista kielimalli käytöstä'
-        : support === 'downloadable'
-          ? 'Lataa laitteen kielimalli'
-          : 'Käytä laitteen kielimallia';
+        ? 'Sulje tekoäly'
+        : installed.size || builtIn === 'available'
+          ? 'Avaa tekoäly'
+          : 'Kokeile tekoälyä';
+  model.classList.toggle('running', Boolean(session));
+  remove.hidden = !hasDownloads || Boolean(boot);
 }
 
-// The rest of the site should load without needing either model.
 async function onView() {
   const active = page.classList.contains('active');
   if (active) launch.setAttribute('aria-current', 'page');
   else launch.removeAttribute('aria-current');
-  if (!active || probing || !globalThis.LanguageModel) return;
-  probing = true;
-  try {
-    native = await import('./native.js');
-    support = await native.detectNative();
-    showSupport();
-  } catch {
-    // All browsers can still use the local fishing guide.
-    probing = false;
+  if (!active && dialog.open) dialog.close('cancel');
+  if (!active || checking || boot) return;
+  checking = true;
+  await checkFiles();
+  showSupport();
+  if (globalThis.LanguageModel) {
+    try {
+      native = await import('./native.js');
+      const available = await native.detectNative();
+      if (available !== 'unavailable') builtIn = available;
+    } catch {
+      /* No built-in model. The optional download still works. */
+    }
   }
+  showSupport();
+  checking = false;
+  if (last && !pending && !boot) suggestions(last);
 }
 document.addEventListener('ff-view', onView);
 onView();
 
 function stopModel() {
-  setup?.abort();
-  setup = session = null;
+  boot?.abort();
+  boot = session = null;
+  generating = false;
   showSupport();
 }
 
-model.addEventListener('click', async () => {
-  if (setup) {
+function chooseModel() {
+  const options = dialog.querySelectorAll('input[name="engine"]');
+  const notice = document.getElementById('kkNotice');
+  const confirm = dialog.querySelector('[value="ok"]');
+  const recommended = navigator.deviceMemory >= 8 ? 'gemma' : 'qwen';
+  const preferred = installed.has(selected) ? selected
+    : installed.has(recommended) ? recommended
+    : [...installed][0] || (builtIn === 'available' || !canInstall() ? 'native' : recommended);
+  const form = dialog.querySelector('form');
+  function label() {
+    const id = form.elements.engine.value;
+    const browser = id === 'native';
+    const available = browser ? builtIn === 'available' : installed.has(id);
+    confirm.textContent = available ? 'Avaa tekoäly' : 'Lataa tekoäly';
+    notice.textContent = available
+      ? 'Malli on jo laitteellasi. Tarkista tekoälyn antamat tiedot.'
+      : browser
+        ? 'Selain voi ladata useita gigatavuja kieli- ja käännösmalleja. Käytä mieluiten Wi-Fiä.'
+        : 'Käytä mieluiten Wi-Fiä. Malli ladataan Hugging Facesta ja ohjelmisto jsDelivristä. Voit poistaa latauksen myöhemmin.';
+  }
+  for (const input of options) {
+    const row = input.closest('label');
+    const info = row.querySelector('small');
+    const id = input.value;
+    const browser = id === 'native';
+    row.hidden = browser ? !builtIn : !canInstall() && !installed.has(id);
+    input.disabled = row.hidden;
+    input.checked = id === preferred;
+    info.dataset.original ??= info.textContent;
+    info.textContent = browser
+      ? (builtIn === 'available' ? 'Valmiina selaimessa' : 'Vaatii latauksen')
+      : installed.has(id) ? 'Ladattu tälle laitteelle' : info.dataset.original;
+  }
+  form.onchange = label;
+  label();
+  return new Promise((resolve) => {
+    dialog.returnValue = '';
+    dialog.addEventListener('close', () => {
+      resolve(dialog.returnValue === 'ok' ? form.elements.engine.value : null);
+    }, { once: true });
+    dialog.showModal();
+  });
+}
+
+async function startModel(requested = null) {
+  if (boot || pending || dialog.open) return;
+  const id = await chooseModel();
+  if (!id || !page.classList.contains('active')) return;
+  selected = id;
+  const useBuiltIn = id === 'native';
+  boot = new AbortController();
+  const { signal } = boot;
+  const progress = (message) => {
+    if (!signal.aborted) status.textContent = message;
+  };
+  showSupport();
+  progress('Käynnistetään tekoälyä…');
+  try {
+    const ready = useBuiltIn
+      ? await native.createNative(progress, signal)
+      : await createLocal(progress, signal, !installed.has(id), id);
+    if (signal.aborted) return;
+    session = ready;
+    if (useBuiltIn) builtIn = 'available';
+    else { installed.add(id); hasDownloads = true; }
+    progress('Tekoäly on valmis. Tarkista tärkeät tiedot.');
+    showSupport();
+    if (last && !pending) {
+      if (requested === last || last.response.unknown) await generate(last);
+      else suggestions(last);
+    }
+  } catch (error) {
+    if (signal.aborted) return;
+    if (useBuiltIn) builtIn = null;
+    await checkFiles();
+    if (signal.aborted) return;
     stopModel();
+    status.textContent =
+      error.message === 'space'
+        ? 'Tallennustila ei riitä. Kokeile tavallisessa selainikkunassa tai vapauta tilaa.'
+        : error.message === 'unsupported'
+          ? 'Tämä selain ei tue ladattavaa mallia. Opas toimii edelleen.'
+          : error.message === 'integrity'
+            ? 'Latauksen tarkistus epäonnistui. Viallinen tiedosto poistettiin.'
+            : ['download', 'size', 'incomplete'].includes(error.message)
+              ? 'Mallin lataus keskeytyi. Tarkista yhteys ja kokeile uudelleen.'
+              : 'Tekoäly ei käynnistynyt. Tarkista yhteys ja laitteen muisti. Voit jatkaa oppaan kanssa.';
+  }
+}
+
+model.addEventListener('click', () => {
+  if (boot) {
+    if (generating) {
+      pending?.abort();
+      pending = null;
+      if (last) last.guide.hidden = false;
+      sizeField();
+    }
+    stopModel();
+    checkFiles().then(showSupport);
     status.textContent = '';
+    if (last) suggestions(last);
     return;
   }
+  startModel();
+});
+
+remove.addEventListener('click', async () => {
   if (
-    support === 'downloadable' &&
     !(await promptAction(
-      'Selain voi ladata useita gigatavuja kieli- ja käännösmalleja. Kalakaveri toimii myös ilman latausta. Ladataanko mallit tälle laitteelle?'
+      'Poistetaanko Kalakaverin kaikki lataukset tältä laitteelta? Kalastusopas jää käyttöösi.'
     ))
   )
     return;
-  setup = new AbortController();
-  const { signal } = setup;
-  showSupport();
-  status.textContent = 'Käynnistetään kielimallia…';
   try {
-    const ready = await native.createNative((message) => {
-      status.textContent = message;
-    }, signal);
-    if (signal.aborted) return;
-    session = ready;
-    support = 'available';
-    status.textContent = 'Laitteen kielimalli on käytössä. Vastaukset voivat sisältää virheitä.';
+    for (const id of Object.keys(models)) await removeModel(id);
+    installed.clear();
+    hasDownloads = false;
+    status.textContent = 'Kalakaverin lataukset on poistettu.';
     showSupport();
   } catch {
-    if (signal.aborted) return;
-    stopModel();
-    status.textContent = 'Kielimalli ei käynnistynyt. Voit jatkaa kalastusoppaan kanssa.';
+    status.textContent = 'Sulje muut Kalakaveri-välilehdet ja kokeile uudelleen.';
   }
 });
 
@@ -135,6 +262,87 @@ function suggest(text) {
   next.append(button);
 }
 
+function suggestions(item) {
+  const { response } = item;
+  let aiButton;
+  next.replaceChildren();
+  if (
+    !item.generated &&
+    !response.locked &&
+    !response.error &&
+    (session || (!model.hidden && !boot))
+  ) {
+    const button = element('button', session ? 'Kysy myös tekoälyltä' : 'Kysy tekoälyltä');
+    button.type = 'button';
+    button.addEventListener('click', () => (session ? generate(item) : startModel(item)));
+    if (response.unknown || session) next.append(button);
+    else aiButton = button;
+  }
+  if (!response.unknown || !item.generated) suggest(response.follow);
+  if (response.species && response.topic?.startsWith('lure')) suggest('Kuinka syvältä?');
+  if (aiButton) next.append(aiButton);
+}
+
+function render(turn, response, generated = false) {
+  const reply = element('div', '', 'kk-reply');
+  reply.append(
+    launch.querySelector('svg').cloneNode(true),
+    element('strong', generated ? activeModel.textContent + ' · tekoäly voi erehtyä' : 'Kalakaveri'),
+    element('p', response.answer)
+  );
+  if (response.href) reply.append(readMore(response.href));
+  turn.append(reply);
+  return reply;
+}
+
+function finish(item) {
+  pending = null;
+  generating = false;
+  showSupport();
+  sizeField();
+  suggestions(item);
+  if (page.classList.contains('active')) {
+    log.scrollTop += item.turn.getBoundingClientRect().top - log.getBoundingClientRect().top;
+    if (matchMedia('(pointer: fine)').matches) field.focus({ preventScroll: true });
+  }
+}
+
+async function generate(item) {
+  if (!session || pending || item !== last || item.generated || item.response.locked) return;
+  const { question, response, turn, context } = item;
+  pending = new AbortController();
+  const { signal } = pending;
+  generating = true;
+  if (response.unknown) item.guide.hidden = true;
+  showSupport();
+  next.replaceChildren();
+  sizeField();
+  status.textContent = 'Tekoäly miettii vastausta. Tämä voi kestää hetken…';
+  try {
+    const answer = await session.answer(
+      question,
+      response.unknown ? '' : response.answer,
+      context,
+      signal
+    );
+    if (signal.aborted) return;
+    if (response.unknown) item.guide.remove();
+    render(turn, { answer }, true);
+    item.generated = true;
+    if (history.length)
+      history.at(-1).answer = response.unknown ? answer : response.answer.slice(0, 130) + ' ' + answer;
+    status.textContent = '';
+  } catch (error) {
+    if (signal.aborted) return;
+    item.guide.hidden = false;
+    if (error.name === 'AbortError') stopModel();
+    status.textContent = response.unknown
+      ? 'Tekoäly ei saanut vastausta valmiiksi. Kokeile tarkempaa kysymystä.'
+      : 'Tekoäly ei saanut vastausta valmiiksi. Näytän oppaan vinkin.';
+  }
+  finish(item);
+}
+
 async function ask(text) {
   const question = text.trim().slice(0, 800);
   if (!question || pending) return;
@@ -152,61 +360,39 @@ async function ask(text) {
   field.value = '';
   model.disabled = true;
   sizeField();
-  status.textContent = session ? 'Kalakaveri pohtii…' : 'Etsin vinkkiä…';
+  if (!boot || session) status.textContent = 'Etsin vinkkiä…';
   let response;
-  let generated = false;
   try {
     const { respond } = await import('./brain.js');
     if (signal.aborted) return;
     response = respond(question, previous, sharing.shareLoading || !selection.lastInfo ? {} : selection);
-    if (session && !response.locked) {
-      try {
-        const answer = await session.answer(
-          question,
-          response.unknown ? '' : response.answer,
-          history,
-          signal
-        );
-        response = { ...response, answer, follow: response.unknown ? null : response.follow };
-        generated = true;
-      } catch {
-        // Keep the guide answer when an optional on-device model fails.
-      }
-    }
   } catch {
     response = {
       answer: 'En saanut kalastusopasta auki. Tarkista yhteys ja kokeile uudelleen.',
       follow: question,
-      error: true
+      error: true,
+      locked: true
     };
   }
   if (signal.aborted) return;
-  status.textContent = '';
-  const reply = document.createElement('div');
-  reply.className = 'kk-reply';
-  const label = generated ? 'Kalakaveri · laitteen kielimalli' : 'Kalakaveri';
-  reply.append(
-    launch.querySelector('svg').cloneNode(true),
-    element('strong', label),
-    element('p', response.answer)
-  );
-  if (response.href) reply.append(readMore(response.href));
-  turn.append(reply);
+  if (!boot || session) status.textContent = '';
+  const guide = render(turn, response);
+  last = { question, turn, guide, response, context: history.slice() };
   if (!response.error) {
-    previous = { species: response.species, topic: response.topic, skill: response.skill };
-    history.push({ question, answer: response.answer });
+    previous = {
+      species: response.species,
+      extraSpecies: response.extraSpecies,
+      topic: response.topic,
+      skill: response.skill,
+      caution: response.caution
+    };
+    if (response.caution) history.length = 0;
+    else if (!response.locked) history.push({ question, answer: response.unknown ? '' : response.answer });
     if (history.length > 2) history.shift();
   }
-  pending = null;
-  model.disabled = false;
-  sizeField();
-  suggest(response.follow);
-  if (response.species && response.topic?.startsWith('lure')) suggest('Kuinka syvältä?');
   if (log.children.length > 50) log.firstElementChild.remove();
-  if (page.classList.contains('active')) {
-    log.scrollTop += turn.getBoundingClientRect().top - log.getBoundingClientRect().top;
-    if (matchMedia('(pointer: fine)').matches) field.focus({ preventScroll: true });
-  }
+  finish(last);
+  if (session && response.unknown && !response.locked) await generate(last);
 }
 
 field.addEventListener('input', sizeField);
@@ -226,9 +412,12 @@ for (const button of welcome.querySelectorAll('button')) {
 clear.addEventListener('click', () => {
   pending?.abort();
   pending = null;
+  const interrupted = boot && !session;
   stopModel();
+  if (interrupted) checkFiles().then(showSupport);
   model.disabled = false;
   history.length = 0;
+  last = null;
   previous = {};
   log.replaceChildren();
   next.replaceChildren();

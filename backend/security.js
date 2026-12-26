@@ -1,7 +1,7 @@
 import { isIPv6 } from 'node:net';
 import { readFileSync } from 'node:fs';
 import { publicPages } from './public-assets.js';
-import { API_CSP, PAGE_CSP_HEADER, pageHeader } from './csp.js';
+import { API_CSP, MODEL_WORKER_CSP, PAGE_CSP_HEADER, pageHeader } from './csp.js';
 import { logError } from './logger.js';
 
 // Rate limit -laskurit haetaan varastosta pyyntökohtaisesti, jotta palvelin voi
@@ -98,6 +98,7 @@ export function browserRequests({ allowedOrigins, serveFrontend, production }) {
 const policies = new Map(publicPages.map(file => [
   file, pageHeader(readFileSync(new URL('..' + file, import.meta.url), 'utf8'))
 ]));
+policies.set('/web/chat/model-worker.js', MODEL_WORKER_CSP);
 export function pageCsp(req, res, next) {
   const file = ['/', '/saaliit', '/saaliit/'].includes(req.path) ? '/index.html' :
     req.path === '/tietosuoja' ? '/tietosuoja.html' : req.path;

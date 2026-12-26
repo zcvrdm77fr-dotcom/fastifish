@@ -79,3 +79,104 @@ test('fits a compact screen and works with the keyboard in light mode', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await expect(field).toBeInViewport();
 });
+
+test('model download needs a separate confirmation and cancelling keeps the guide working', async ({
+  page
+}) => {
+  const downloads = [];
+  page.on('request', (req) => {
+    if (/model-worker|huggingface|wllama/.test(req.url())) downloads.push(req.url());
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'LanguageModel', { value: undefined });
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
+    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+  });
+  await page.goto('/#kalakaveri');
+  await page.locator('#kkModel').click();
+  await expect(page.getByRole('dialog')).toContainText('2,55 Gt');
+  await expect(page.locator('[value="gemma"]')).toBeChecked();
+  await page.locator('[value="qwen"]').check();
+  await expect(page.locator('[value="gemma"]')).not.toBeChecked();
+  await page.getByRole('button', { name: 'Peruuta' }).click();
+  await page.fill('#kkQuestion', 'Miten kalastan toutainta?');
+  await page.press('#kkQuestion', 'Enter');
+  await expect(page.locator('#kkLog')).toContainText('Toutain');
+  await page.locator('#kkNext button').first().click();
+  await expect(page.locator('.kk-reply').nth(1)).toContainText('Toutain');
+  expect(downloads).toEqual([]);
+});
+
+test('a follow-up outside the guide can use the local model, but restrictions bypass it', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'LanguageModel', { value: undefined });
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
+    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+  });
+  await page.route('**/web/chat/model-worker.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `self.onmessage=({data})=>{
+      if(data.init) self.postMessage(data.download && data.id==='qwen' ? {ready:true} : {error:'no permission'});
+      else self.postMessage({answer:data.prompt.includes('kutee')?'Testimallin vastaus.':'Odottamaton kutsu.'});
+    }`
+    })
+  );
+  await page.goto('/#kalakaveri');
+  await page.fill('#kkQuestion', 'Milloin kuha kutee?');
+  await page.press('#kkQuestion', 'Enter');
+  await page.getByRole('button', { name: 'Kysy tekoälyltä' }).click();
+  await page.locator('[value="qwen"]').check();
+  await page.getByRole('button', { name: 'Lataa tekoäly' }).click();
+  await expect(page.locator('#kkLog')).toContainText('Testimallin vastaus');
+  await page.fill('#kkQuestion', 'Mikä on kuhan alamitta?');
+  await page.press('#kkQuestion', 'Enter');
+  await expect(page.locator('#kkLog')).toContainText('pyyntimitat');
+  await expect(page.locator('#kkLog')).not.toContainText('Odottamaton kutsu');
+  await page.locator('#kkClear').click();
+  await expect(page.locator('#kkLog')).toBeEmpty();
+});
+
+test('Qwen uses the guide and recent questions, and protected answers stay with the guide', async ({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(globalThis,'LanguageModel',{value:undefined});
+    Object.defineProperty(navigator,'deviceMemory',{value:4});
+    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+  });
+  await page.route('**/web/chat/model-worker.js', route => route.fulfill({
+    contentType:'text/javascript',
+    body:`self.onmessage=({data})=>{
+      if (data.init) return self.postMessage(data.id==='qwen' ? {ready:true} : {error:'failed'});
+      if(data.prompt.includes('lupaa') || data.prompt.includes('38 cm')) return self.postMessage({answer:'Virheellinen kutsu.'});
+      if (data.prompt.includes('Entä ahvenelle?') && data.prompt.includes('Vaihda kulmaa.'))
+        return self.postMessage({answer:'Kokeile pienempää jigiä.'});
+      self.postMessage({answer:data.prompt.includes('Kalastusoppaan vinkki:') ? 'Vaihda kulmaa.' : 'Ei vinkkiä.'});
+    }`
+  }));
+  await page.goto('/#kalakaveri');
+  await page.locator('#kkModel').click();
+  await expect(page.locator('[value="qwen"]')).toBeChecked();
+  await page.getByRole('button',{name:'Lataa tekoäly'}).click();
+  await expect(page.locator('#kkActive')).toContainText('Qwen3');
+  const ask=async question=>{
+    await page.fill('#kkQuestion',question);
+    await page.press('#kkQuestion','Enter');
+  };
+  await ask('Mikä viehe kuhalle illalla?');
+  await page.getByRole('button', {name:'Kysy myös tekoälyltä'}).click();
+  await expect(page.locator('.kk-reply').last()).toContainText('Vaihda kulmaa.');
+  await expect(page.locator('.kk-turn .kk-reply').first()).toContainText('Kuha');
+  await expect(page.locator('.kk-turn .kk-reply').first()).toBeVisible();
+  await ask('Entä ahvenelle?');
+  await page.getByRole('button', {name:'Kysy myös tekoälyltä'}).click();
+  await expect(page.locator('.kk-reply').last()).toContainText('Kokeile pienempää jigiä.');
+  await ask('Mikä on kuhan alamitta?');
+  await expect(page.locator('.kk-reply').last()).toContainText('pyyntimitat');
+  await ask('Entä 38 cm?');
+  await expect(page.locator('.kk-turn').nth(3)).toContainText('pyyntimitat');
+  await expect(page.locator('#kkLog')).not.toContainText('Virheellinen kutsu');
+  await page.locator('#kkClear').click();
+  await expect(page.locator('#kkActive')).toHaveText('Kalastusopas');
+});

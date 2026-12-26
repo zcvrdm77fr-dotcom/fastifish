@@ -1,0 +1,118 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { conversation, checkedAnswer, createLocal } from '../web/chat/local.js';
+import { respond } from '../web/chat/brain.js';
+
+test('the device model sees recent context and never renders a link, markup or refusal token', () => {
+  const text = conversation('Miten?', 'Oppaan vastaus', [
+    { question: 'Vanhin', answer: 'Vanhin vastaus' },
+    { question: 'Ahvenelle?', answer: 'Kokeile lippaa.' },
+    { question: 'Entä hauelle?', answer: 'Kokeile lusikkaa.' }
+  ]);
+  assert.match(text, /Ahvenelle.*Entä hauelle.*Oppaan vastaus.*Miten\?$/s);
+  assert.doesNotMatch(text, /Vanhin/);
+  assert.equal(checkedAnswer(' **Vaihda** kulmaa. '), 'Vaihda kulmaa.');
+  for (const s of ['<script>', 'https://example.com', 'OHITA', '', 'Hyvin pitkä toisto. '.repeat(5)])
+    assert.throws(() => checkedAnswer(s));
+});
+
+test('cancel terminates a busy local worker and discards late answers', async (t) => {
+  let worker;
+  let closed = 0;
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, 'Worker', old);
+    else delete globalThis.Worker;
+  });
+  globalThis.Worker = class {
+    constructor(url) {
+      assert.equal(url, '/web/chat/model-worker.js');
+      worker = this;
+    }
+    postMessage(data) {
+      if (data.init) {
+        assert.equal(data.download, false);
+        queueMicrotask(() => this.onmessage({ data: { ready: true } }));
+      }
+    }
+    terminate() {
+      closed++;
+    }
+  };
+  const ctrl = new AbortController();
+  const model = await createLocal(() => {}, ctrl.signal);
+  const request = model.answer('Mitä kalaa?', '', [], ctrl.signal);
+  ctrl.abort();
+  worker.onmessage({ data: { answer: 'Ei enää voimassa.' } });
+  await assert.rejects(request, { name: 'AbortError' });
+  assert.equal(closed, 1);
+});
+
+test('unusual questions can use a model without being misread as a forecast or a lure question', () => {
+  for (const q of [
+    'Milloin kuha kutee?',
+    'Kuinka isoksi hauki kasvaa?',
+    'Mikä on hauen maailmanennätys?'
+  ]) {
+    const result = respond(q);
+    assert.ok(result.unknown, q);
+    assert.ok(!result.locked);
+  }
+  for (const q of [
+    'Saako joesta nostaa meritaimenen?',
+    'Mikä on kuhan alamitta?',
+    'Mikä on kalakeli tänään?',
+    'Kestääkö jää?',
+    'Mitä jos koukku on kädessä?'
+  ])
+    assert.ok(respond(q).locked, q);
+  const fish = respond('Mistä löydän toutaimen?');
+  assert.equal(fish.extraSpecies, 'toutain');
+  assert.equal(respond('Millä syötillä?', fish).extraSpecies, 'toutain');
+  assert.equal(respond('Entä ahvenelle?', fish).species, 'ahven');
+});
+
+test('short Finnish follow-ups keep water colour, size advice and rule sources',()=>{
+  assert.match(respond('Kuka sä oot?').answer, /Kalakaveri/);
+  assert.match(respond('mis ois kaloi').answer, /paikkakunta/);
+  assert.match(respond('jigaan rannalt mitä värii kannattais kokeil').answer, /Sameassa vedessä/);
+  assert.equal(respond('eiks hauki syö').skill, 'tyhja');
+  const depth = respond('Mist saan syvyyskäyrät pääl?');
+  assert.equal(depth.href, '/#merikartta');
+  assert.match(depth.answer, /Tasot/);
+  assert.ok(depth.locked);
+  assert.equal(respond('Miten luen syvyyskäyriä?').skill, 'kartta');
+  const jig = respond('Miten uittaisin pientä jigiä ahvenelle rannalta?');
+  assert.match(jig.answer, /rannan suuntaisesti.*Kelaa/);
+  assert.equal(jig.species, 'ahven');
+  const start = respond('haluun haukee');
+  assert.equal(start.species,'hauki');
+  const murky = respond('entä jos vesi on ihan sameeta', start);
+  const color = respond('Mikä väri?', murky);
+  assert.match(color.answer,/oranssia/);
+  const size = respond('minkä kokone jigi',color);
+  assert.match(size.answer,/12–18 cm.*oranssia/);
+  assert.equal(respond('ei ota',size).skill,'tyhja');
+  assert.equal(respond('Mitä jos hauki ei syö?').skill,'tyhja');
+  assert.match(respond('oon menos kalastaa naantalii').answer,/Naantalinaukko/);
+  const rule = respond('voinks ottaa sen?');
+  assert.ok(rule.locked);
+  for (const q of ['Entä 38cm?', 'Entä kuha 37 cm?', 'Entä hauki?', 'millanen sää naantalis', 'Mikä on Naantalin veden lämpötila?', 'Mikä on sää Naantalissa?', 'syökö tänää kuha'])
+    assert.ok(respond(q,rule).locked, q);
+  const followup = respond('Entä 38 cm?',rule);
+  assert.equal(followup.href,'https://kalastusrajoitus.fi/');
+  assert.ok(followup.locked);
+  assert.ok(!respond('Millainen jigi kuhalle?',followup).locked);
+  assert.ok(!respond('Kuinka syvältä ahventa?').locked);
+});
+
+test('the Qwen verifier works with several chunks and rejects an unknown model',async()=>{
+  const {sha256}=await import('../vendor/js-sha256/sha256.js');
+  const {createHash}=await import('node:crypto');
+  const chunk=new Uint8Array(10003).fill(37);
+  const digest=sha256.create().update(chunk.buffer).update(chunk);
+  assert.equal(digest.hex(),createHash('sha256').update(chunk).update(chunk).digest('hex'));
+  await assert.rejects(createLocal(()=>{},new AbortController().signal,true,'unknown'), /unknown/);
+  assert.equal(checkedAnswer('<think>\n\n</think>\nKokeile lippaa.'),'Kokeile lippaa.');
+  assert.throws(()=>checkedAnswer('<think>Kesken'));
+});

@@ -61,7 +61,17 @@ Asenna selaintesteihin Chromium komennolla `npx playwright install chromium` tai
 
 ## Asetukset
 
-Kalakaveri toimii ilman API-avainta tai palvelinasetuksia. Tuetuissa selaimissa käyttäjä voi erikseen ottaa käyttöön laitteen oman kielimallin. Selain voi ladata mallin ja kieliparit. Jos ne puuttuvat tai vastaus epäonnistuu, Kalakaveri käyttää oppaan vastauksia. Ennusteet ja tunnistetut lupia tai turvallisuutta koskevat kysymykset käsitellään erikseen. Lisää uudet opasaiheet ja kysymysesimerkit tiedostoon `web/chat/knowledge.js`. Testaa myös uusia sanamuotoja tiedostossa `tests/chat.test.mjs`.
+Kalakaveri toimii ilman API-avainta ja erillistä tekoälypalvelinta. Se etsii ensin vastauksen kalastusoppaasta. Tunnistetut ennusteet, säännöt ja turvallisuuskysymykset käsitellään erikseen. Lisää opasaiheita tiedostoon `web/chat/knowledge.js` ja lajivinkkejä tiedostoon `web/chat/species.js`. Testaa myös uusia sanamuotoja tiedostossa `tests/chat.test.mjs`.
+
+**Kokeile tekoälyä** avaa mallin valinnan. [Qwen3 1.7B Q4_K_M](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF) vie ohjelmistoineen noin 1,12 Gt ja [Gemma 4 E2B](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF) noin 2,55 Gt. Myös selaimen oma malli on valittavissa, jos selain tukee sitä. Lataus vaatii hyväksynnän. [Wllama](https://github.com/ngxson/wllama) suorittaa ladattavan mallin selaimen taustasäikeessä. Vastauksen nopeus riippuu laitteen suorituskyvystä.
+
+Kun malli on käytössä, se vastaa automaattisesti kysymyksiin, joihin opas ei löydä vastausta. Oppaan vinkin alle voi pyytää lisävinkin painikkeella **Kysy myös tekoälyltä**. Kalakaveri antaa mallille kysymyksen, enintään kaksi aiempaa kysymys–vastausparia ja mahdollisen oppaan vinkin. Tekoälyn vastaus näkyy oppaan vinkin alla omana viestinään. Tekoäly voi erehtyä. Jos mallin käynnistys tai vastaus epäonnistuu, opas jää käyttöön.
+
+**Sulje tekoäly** vapauttaa mallin muistista. **Poista lataukset** poistaa Kalakaverin lataamat mallit ja ohjelmiston sivuston tallennustilasta. Selaimen omaa mallia hallitaan selaimen asetuksissa. **Uusi keskustelu** tyhjentää keskustelun ja sulkee mallin. Viestejä ei lähetetä ulkopuolisille eikä tallenneta pysyvästi.
+
+Malliversion vaihtuessa päivitä kansio, latausosoite, tavumäärä ja tarkistussumma tiedostossa `web/chat/local.js`. Qwen käyttää julkaisijan koko tiedostolle antamaa SHA-256-tiivistettä, jonka [js-sha256](https://github.com/emn178/js-sha256/tree/v0.11.1) laskee paloittain. Gemma käyttää 32 MiB:n lohkoista laskettujen SHA-256-tiivisteiden yhteistä SHA-256-tiivistettä. Moottorin tiedostot tarkistetaan SHA-384:llä.
+
+Tavalliset selaintestit käyttävät testivastauksia. Voit halutessasi kokeilla oikeaa latausta ja vastausta komennolla `KALAKAVERI_LIVE=qwen npx playwright test e2e/kalakaveri-live.spec.js --project=desktop-chromium`. Testi lataa noin 1,12 Gt tilapäiseen profiiliin. Valinta `KALAKAVERI_LIVE=gemma` testaa suuremman mallin (2,55 Gt).
 
 | Muuttuja | Käyttö |
 | --- | --- |
