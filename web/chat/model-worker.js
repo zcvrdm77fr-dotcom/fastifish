@@ -1,4 +1,4 @@
-import { models, engineBytes, runtime, modelStorage, cachePath } from './local.js';
+import { models, engineBytes, runtime } from './local.js';
 
 const cdn = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/';
 let selected;
@@ -55,51 +55,12 @@ async function destination(handle) {
   });
 }
 
-// Use small responses so the cache never needs one multi-gigabyte put.
-// The completion marker is written only after verification.
-const partSize = 8 * 1024 * 1024;
-async function cachedFile(cache, name, size) {
-  const parts = [];
-  for (let offset = 0; offset < size; offset += partSize) {
-    const response = await cache.match(cachePath(name + '/' + offset));
-    if (!response) return null;
-    const blob = await response.blob();
-    if (blob.size !== Math.min(partSize, size - offset)) return null;
-    parts.push(blob);
-  }
-  return new Blob(parts);
-}
-
-async function cacheStream(cache, name, stream) {
-  let offset = 0;
-  let used = 0;
-  const buffer = new Uint8Array(partSize);
-  async function flush() {
-    if (!used) return;
-    await cache.put(cachePath(name + '/' + offset), new Response(buffer.subarray(0, used)));
-    offset += used;
-    used = 0;
-  }
-  await stream.pipeTo(new WritableStream({
-    async write(chunk) {
-      while (chunk.length) {
-        const length = Math.min(chunk.length, partSize - used);
-        buffer.set(chunk.subarray(0, length), used);
-        chunk = chunk.subarray(length);
-        used += length;
-        if (used === partSize) await flush();
-      }
-    },
-    close: flush
-  }));
-}
-
-async function asset({dir,cache}, download, name, url, size, hash) {
+// Browsers without origin-private files can still use a verified model in
+// this worker. No persistent cache entry is created in that mode.
+async function asset(dir, download, name, url, size, hash) {
   const handle = dir && await dir.getFileHandle(name, {create:download});
-  const marker = cachePath(name + '.size');
-  let file = handle ? await handle.getFile() : await cachedFile(cache, name, size);
+  let file = await handle?.getFile();
   if (file?.size !== size) {
-    if (cache) await cache.delete(marker);
     if (!download) throw new Error('missing');
     if (!hash) progress('Ladataan tekoälyä · 0 %');
     const response = await fetch(url, {
@@ -126,13 +87,11 @@ async function asset({dir,cache}, download, name, url, size, hash) {
       }
     });
     const stream = response.body.pipeThrough(meter);
-    if (cache) {
-      await cacheStream(cache, name, stream);
-      file = await cachedFile(cache, name, size);
-      if (!file) throw Error('incomplete');
-    } else {
+    if (handle) {
       await stream.pipeTo(await destination(handle));
       file = await handle.getFile();
+    } else {
+      file = await new Response(stream).blob();
     }
   }
   if (!hash) progress('Tarkistetaan kielimallia…');
@@ -140,19 +99,14 @@ async function asset({dir,cache}, download, name, url, size, hash) {
     ? base64(await crypto.subtle.digest('SHA-384', await file.arrayBuffer())) === hash
     : await verifyModel(file);
   if (!ok) {
-    if (cache) {
-      await cache.delete(marker);
-      for (let offset = 0; offset < size; offset += partSize)
-        await cache.delete(cachePath(name + '/' + offset));
-    } else await dir.removeEntry(name);
+    if (dir) await dir.removeEntry(name);
     throw new Error('integrity');
   }
-  if (cache && download) await cache.put(marker, new Response(String(size)));
   return file;
 }
 
 // Wllama's default cache requires OPFS even when loading a verified Blob.
-// Use session storage for the engine's own metadata on cache-only browsers.
+// Use session storage for the engine's own metadata in temporary mode.
 // We pass the model directly, so it isn't duplicated in this store.
 function sessionBackend() {
   const entries = new Map();
@@ -166,15 +120,18 @@ function sessionBackend() {
   };
 }
 
-async function initialize(download, id) {
+async function initialize(download, id, temporary) {
   if (!Object.hasOwn(models, id)) throw Error('unsupported');
   selected = models[id];
   const build = runtime();
   progress('Valmistellaan tekoälyä…');
-  const storage = await modelStorage(id, download).catch(() => { throw Error('storage'); });
-  const files = globalThis.FileSystemFileHandle?.prototype;
-  if (storage.dir && !files?.createWritable && !files?.createSyncAccessHandle)
-    throw Error('unsupported');
+  let storage;
+  if (!temporary) {
+    const files = globalThis.FileSystemFileHandle?.prototype;
+    if (!files?.createWritable && !files?.createSyncAccessHandle) throw Error('unsupported');
+    const root = await navigator.storage.getDirectory().catch(() => { throw Error('storage'); });
+    storage = await root.getDirectoryHandle(selected.directory, {create:download});
+  }
   const js = await asset(
     storage,
     download,
@@ -192,7 +149,7 @@ async function initialize(download, id) {
   engine = new Wllama(
     { default: binary },
     {
-      cacheManager: storage.cache ? new CacheManager([sessionBackend()]) : undefined,
+      cacheManager: temporary ? new CacheManager([sessionBackend()]) : undefined,
       logger: { log: quiet, debug: quiet, warn: quiet, error: quiet }
     }
   );
@@ -263,7 +220,7 @@ async function reply(prompt) {
 self.onmessage = async ({ data }) => {
   try {
     if (data.init) {
-      await initialize(data.download, data.id);
+      await initialize(data.download, data.id, data.temporary);
       self.postMessage({ ready: true });
       return;
     }

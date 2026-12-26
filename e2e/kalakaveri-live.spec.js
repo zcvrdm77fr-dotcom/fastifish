@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // Explicit integration check with public assets in a fresh, disposable browser.
 test.describe.configure({ retries: 0 });
-test('Local AI answers in a real browser and reopens without a network', async ({ playwright, baseURL }, info) => {
+test('Local AI answers in a real browser and reopens from device storage', async ({ playwright, baseURL }, info) => {
   const webkit = info.project.name === 'kalakaveri-webkit';
   const id = process.env.KALAKAVERI_LIVE ||
     (webkit && process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF_NAME === 'fix/kalakaveri-mobile-852de99' ? 'qwen' : '');
@@ -27,15 +27,13 @@ test('Local AI answers in a real browser and reopens without a network', async (
         console.log(new URL(r.url()).hostname, r.status());
     });
     page.on('console', msg => {
-      if (/^(Phase |Model setup )/.test(msg.text())) console.log(msg.text());
-      if (msg.type() === 'error') console.log('Engine issue', msg.text().split('?')[0].slice(0,160));
+      if (/^(Model setup |Phase )/.test(msg.text())) console.log(msg.text());
     });
     await page.goto('/#kalakaveri');
-    console.log('Engine issue check', await page.evaluate(() => [isSecureContext, typeof caches, typeof navigator.storage, typeof crypto.subtle, typeof FileSystemFileHandle, typeof WebAssembly.Suspending]));
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {timeout:30000});
     const status = page.locator('#kkStatus');
     const model = page.locator('#kkModel');
-    await page.locator('#kkStatus').evaluate(el => {
+    await status.evaluate(el => {
       new MutationObserver(() => {
         if (!el.textContent.includes('%') || /· [05]?0 %/.test(el.textContent)) console.log('Phase', el.textContent);
       }).observe(el, {childList:true});
@@ -43,6 +41,7 @@ test('Local AI answers in a real browser and reopens without a network', async (
     await expect(model).toBeVisible({timeout:8000});
     await model.click({timeout:8000});
     await page.locator(`input[value="${id}"]`).check();
+    const temporary = await page.getByText(/Vain tähän istuntoon/).isVisible();
     await page.getByText('Lataa tekoäly', {exact:true}).click();
     await expect(status).not.toHaveText('', {timeout:10000});
     await expect(model).not.toHaveText('Keskeytä lataus', {timeout:280000});
@@ -67,6 +66,11 @@ test('Local AI answers in a real browser and reopens without a network', async (
       console.log(title, await turn.locator('.kk-reply p').last().innerText());
     }
     await model.click();
+    if (temporary) {
+      await expect(model).toHaveText('Kokeile tekoälyä');
+      await expect(page.locator('#kkDelete')).toBeHidden();
+      return;
+    }
     await expect(model).toHaveText('Avaa tekoäly');
     await model.click();
     await page.getByRole('dialog').getByText('Avaa tekoäly', {exact:true}).click();

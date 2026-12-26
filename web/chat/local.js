@@ -42,19 +42,15 @@ export function runtime(wasm = globalThis.WebAssembly, ua = navigator.userAgent)
   return relaxed ? standard : compatible;
 }
 
-// WebKit can expose Cache Storage without the file system API. Store only
-// model assets, never prompts, under a versioned cache separate from the PWA.
-export const cachePath = name => '/__kalakaveri/' + name;
-export async function modelStorage(id, create = false) {
-  const name = models[id].directory;
-  if (globalThis.caches && await caches.has(name).catch(() => false))
-    return { cache: await caches.open(name) };
-  if (navigator.storage?.getDirectory && globalThis.FileSystemFileHandle) {
-    const root = await navigator.storage.getDirectory().catch(() => null);
-    if (root) return { dir: await root.getDirectoryHandle(name, {create}) };
+// The synchronous writer may only be exposed inside a dedicated worker.
+export async function canPersist() {
+  if (!globalThis.FileSystemFileHandle || !navigator.storage?.getDirectory) return false;
+  try {
+    await navigator.storage.getDirectory();
+    return true;
+  } catch {
+    return false;
   }
-  if (create && globalThis.caches) return { cache: await caches.open(name) };
-  throw Error('storage');
 }
 
 export async function modelState(id) {
@@ -62,16 +58,12 @@ export async function modelState(id) {
   const assets = [['model.gguf', models[id].bytes], ['engine.js', engineBytes], [build.file, build.size]];
   const total = models[id].bytes + engineBytes + build.size;
   try {
-    const {dir, cache} = await modelStorage(id);
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle(models[id].directory);
     let missing = total;
     for (const [file, size] of assets) {
-      if (dir) {
-        const handle = await dir.getFileHandle(file).catch(() => null);
-        if (handle && (await handle.getFile()).size === size) missing -= size;
-      } else {
-        const marker = await cache.match(cachePath(file + '.size'));
-        if (marker && Number(await marker.text()) === size) missing -= size;
-      }
+      const handle = await dir.getFileHandle(file).catch(() => null);
+      if (handle && (await handle.getFile()).size === size) missing -= size;
     }
     return {exists: true, missing};
   } catch {
@@ -82,14 +74,12 @@ export async function modelState(id) {
 export function canInstall() {
   return Boolean(
     globalThis.Worker && globalThis.isSecureContext && globalThis.WebAssembly &&
-    (globalThis.caches || (navigator.storage?.getDirectory && globalThis.FileSystemFileHandle)) &&
     crypto.subtle && (!navigator.deviceMemory || navigator.deviceMemory >= 4)
   );
 }
 
 export async function removeModel(id = 'qwen') {
   const name = models[id].directory;
-  if (globalThis.caches) await caches.delete(name);
   if (!navigator.storage?.getDirectory) return;
   try {
     const root = await navigator.storage.getDirectory();
@@ -129,10 +119,10 @@ export function checkedAnswer(result) {
 
 // One dedicated worker per conversation. Termination also stops a pending
 // download or generation, and releases the model's memory and hidden context.
-export async function createLocal(onProgress, signal, download = false, id = 'qwen') {
+export async function createLocal(onProgress, signal, download = false, id = 'qwen', temporary = false) {
   signal.throwIfAborted();
   if (!Object.hasOwn(models, id)) throw Error('unknown');
-  if (download && navigator.storage?.estimate) {
+  if (download && !temporary && navigator.storage?.estimate) {
     const estimate = await navigator.storage.estimate().catch(() => null);
     signal.throwIfAborted();
     if (estimate && estimate.quota - estimate.usage < (await modelState(id)).missing)
@@ -173,7 +163,7 @@ export async function createLocal(onProgress, signal, download = false, id = 'qw
     else finish(true, data.answer);
   };
   try {
-    await send({ init: true, download, id }, 15 * 60_000);
+    await send({ init: true, download, id, temporary }, 15 * 60_000);
     return {
       destroy,
       async answer(question, grounding, history, stop) {

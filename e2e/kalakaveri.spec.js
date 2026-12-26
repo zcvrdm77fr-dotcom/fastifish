@@ -19,14 +19,7 @@ test.describe('cached chat', () => {
     await expect(page.locator('.kk-reply')).toContainText('Kuha');
   });
 });
-test.beforeEach(async ({ page, browserName }) => {
-  if (browserName === 'webkit') {
-    page.on('pageerror', err => console.log('WebKit error', err.message.slice(0,200)));
-    page.on('requestfailed', req => {
-      if (req.url().includes('127.0.0.1') && req.resourceType()==='script')
-        console.log('WebKit script', req.url().split('?')[0], req.failure()?.errorText);
-    });
-  }
+test.beforeEach(async ({ page }) => {
   await page.route('https://**', (route) => route.abort());
 });
 
@@ -205,8 +198,11 @@ test('a missing window writer does not hide the button and low quota leaves the 
       delete FileSystemFileHandle.prototype.createSyncAccessHandle;
       delete FileSystemFileHandle.prototype.createWritable;
     }
-    if (!navigator.storage) Object.defineProperty(navigator, 'storage', {value:{}});
-    navigator.storage.estimate = async () => ({quota: 1024, usage: 0});
+    if (!globalThis.FileSystemFileHandle) Object.defineProperty(globalThis, 'FileSystemFileHandle', {value:class {}});
+    Object.defineProperty(navigator, 'storage', {value:{
+      estimate: async () => ({quota: 1024, usage: 0}),
+      getDirectory: async () => ({getDirectoryHandle: async () => {throw Error('missing');}})
+    }});
   });
   await page.goto('/#kalakaveri');
   const model = page.locator('#kkModel');

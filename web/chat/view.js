@@ -1,4 +1,4 @@
-import { models, canInstall, createLocal, modelState, removeModel } from './local.js';
+import { models, canInstall, createLocal, modelState, removeModel, canPersist } from './local.js';
 import { selection } from '../state.js';
 import { sharing } from '../forecast/share.js';
 import { promptAction } from '../ui/prompt.js';
@@ -24,9 +24,12 @@ const installed = new Set();
 const activeModel = document.getElementById('kkActive');
 let selected;
 let hasDownloads = false;
+let temporary = false;
 async function checkFiles() {
   installed.clear();
   hasDownloads = false;
+  temporary = !(await canPersist());
+  if (temporary) return;
   for (const id of Object.keys(models)) {
     const state = await modelState(id);
     if (!state.missing) installed.add(id);
@@ -110,7 +113,9 @@ function chooseModel() {
       ? 'Malli on jo laitteellasi. Tarkista tekoälyn antamat tiedot.'
       : browser
         ? 'Selain voi ladata useita gigatavuja kieli- ja käännösmalleja. Käytä mieluiten Wi-Fiä.'
-        : 'Käytä mieluiten Wi-Fiä. Malli ladataan Hugging Facesta ja ohjelmisto jsDelivristä. Voit poistaa latauksen myöhemmin.';
+        : temporary
+          ? 'Vain tähän istuntoon. Malli ladataan uudelleen, kun avaat sen sulkemisen jälkeen. Käytä Wi-Fiä. Latauslähteet ovat Hugging Face ja jsDelivr.'
+          : 'Käytä mieluiten Wi-Fiä. Malli ladataan Hugging Facesta ja ohjelmisto jsDelivristä. Voit poistaa latauksen myöhemmin.';
   }
   for (const input of options) {
     const row = input.closest('label');
@@ -154,11 +159,11 @@ async function startModel(requested = null) {
   try {
     const ready = useBuiltIn
       ? await native.createNative(progress, signal)
-      : await createLocal(progress, signal, !installed.has(id), id);
+      : await createLocal(progress, signal, !installed.has(id), id, temporary);
     if (signal.aborted) return;
     session = ready;
     if (useBuiltIn) builtIn = 'available';
-    else { installed.add(id); hasDownloads = true; }
+    else if (!temporary) { installed.add(id); hasDownloads = true; }
     progress('Tekoäly on valmis. Tarkista tärkeät tiedot.');
     showSupport();
     if (last && !pending) {
