@@ -45,7 +45,9 @@ const dialog = document.getElementById('kkInstall');
 
 function showSupport() {
   model.hidden = !builtIn && !installed.size && !canInstall();
-  activeModel.textContent = session ? (models[selected]?.title || 'Selaimen tekoäly') : 'Kalastusopas';
+  activeModel.textContent = session
+    ? models[selected]?.title || 'Selaimen tekoäly'
+    : model.hidden ? 'Kalastusopas · Tekoäly ei ole käytettävissä tällä laitteella' : 'Kalastusopas';
   model.disabled = Boolean(pending) && !generating;
   model.textContent = generating
     ? 'Keskeytä vastaus'
@@ -310,7 +312,7 @@ async function generate(item) {
   showSupport();
   next.replaceChildren();
   sizeField();
-  status.textContent = 'Tekoäly pohtii kysymystä laitteellasi…';
+  status.textContent = 'Tekoäly miettii vastausta. Tämä voi kestää hetken…';
   try {
     const answer = await session.answer(
       question,
@@ -322,7 +324,8 @@ async function generate(item) {
     if (response.unknown) item.guide.remove();
     render(turn, { answer }, true);
     item.generated = true;
-    if (history.length) history.at(-1).answer = response.unknown ? answer : response.answer.slice(0, 130) + ' ' + answer;
+    if (history.length)
+      history.at(-1).answer = response.unknown ? answer : response.answer.slice(0, 130) + ' ' + answer;
     status.textContent = '';
   } catch (error) {
     if (signal.aborted) return;

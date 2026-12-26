@@ -28,6 +28,7 @@ const aliases = { naantalii: 'naantali', helsingi: 'helsinki', turu: 'turku', la
 const placeNames = new Set(LOCATIONS.flatMap((loc) => fold(loc.name).split(/ - | \/ /)));
 function placeWord(word) {
   if (placeNames.has(word)) return word;
+  if (word.endsWith('s') && placeNames.has(word.slice(0, -1))) return word.slice(0, -1);
   const stem = word.replace(/(?:ssa|sta|lla|lta|lle|n)$/, '');
   if (Object.hasOwn(aliases, stem)) return aliases[stem];
   if (placeNames.has(stem)) return stem;
@@ -315,12 +316,13 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
     (previous.species && /milla varill|minka varin/.test(q));
   const where =
     (places.length > 0 && /(?:menos|menen|lah[de]|lahe|meen).*kala/.test(q)) ||
-    /\b(mista|missa|minne|mihin|milla alue|mist)\b|kalapaik|paikk[aoi]|loyda|loyta|etsi[na]/.test(q);
+    /\b(mista|missa|minne|mihin|milla alue|mist|mis)\b|kalapaik|paikk[aoi]|loyda|loyta|etsi[na]/.test(q);
   const when = /milloin|millon|monelta|mihin aikaan|paras aika|syontia|kellonai|\byolla\b/.test(q);
   const live =
     /kalakeli|ennuste|saa tanaan|kannattaako lahtea|lahtisin kalaan/.test(q) ||
     (places.length && (/\bkeli\b/.test(q) || /(?:^|\s)sää(?:[?!.\s]|$)/i.test(question))) ||
-    /^(?:mika|millainen|millanen) (?:on )?(?:keli|saa)(?:\?|$)/.test(q) ||
+    /^(?:mika|millainen|millanen) (?:on )?keli\b/.test(q) ||
+    /^(?:mikä|millainen|millanen) (?:on )?sää(?:[ ?!]|$)/i.test(question.trim()) ||
     (/\b(tanaan|tana iltana|nyt|huomenna|huomis\w*)\b/.test(q) &&
       /kala|syo|tuul|saa|keli|tarp|nappa|lahte/.test(q)) ||
     (prior.startsWith('forecast') && followUp) ||

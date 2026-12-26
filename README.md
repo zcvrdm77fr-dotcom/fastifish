@@ -71,7 +71,7 @@ Kalakaveri antaa mallille kysymyksen, enintään kaksi aiempaa kysymys–vastaus
 
 Malliversion vaihtuessa päivitä kansio, latausosoite, tavumäärä ja tarkistussumma tiedostossa `web/chat/local.js`. Qwen käyttää julkaisijan koko tiedostolle antamaa SHA-256-tiivistettä, jonka [js-sha256](https://github.com/emn178/js-sha256/tree/v0.11.1) laskee paloittain. Gemma käyttää 32 MiB:n lohkoista laskettujen SHA-256-tiivisteiden yhteistä SHA-256-tiivistettä. Moottorin tiedostot tarkistetaan SHA-384:llä.
 
-Tavalliset selaintestit käyttävät testivastauksia. Voit halutessasi kokeilla oikeaa latausta ja vastausta komennolla `KALAKAVERI_LIVE=1 npx playwright test e2e/kalakaveri-live.spec.js --project=desktop-chromium`. Testi lataa noin 1,12 Gt tilapäiseen profiiliin.
+Tavalliset selaintestit käyttävät testivastauksia. Voit halutessasi kokeilla oikeaa latausta ja vastausta komennolla `KALAKAVERI_LIVE=qwen npx playwright test e2e/kalakaveri-live.spec.js --project=desktop-chromium`. Testi lataa noin 1,12 Gt tilapäiseen profiiliin. Valinta `KALAKAVERI_LIVE=gemma` testaa suuremman mallin (2,55 Gt).
 
 | Muuttuja | Käyttö |
 | --- | --- |

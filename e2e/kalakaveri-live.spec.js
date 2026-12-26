@@ -2,9 +2,11 @@ import { test, expect } from '@playwright/test';
 
 // Explicit integration check with public assets in a fresh, disposable browser.
 test.describe.configure({ retries: 0 });
-test('Qwen answers in a real browser and reopens without a network', async ({ playwright, baseURL }, info) => {
-  test.skip(info.project.name !== 'desktop-chromium' || !(process.env.KALAKAVERI_LIVE === '1' ||
-    (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF_NAME === 'feat/kalakaveri-ai')));
+test('Local AI answers in a real browser and reopens without a network', async ({ playwright, baseURL }, info) => {
+  const id = process.env.KALAKAVERI_LIVE ||
+    (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF_NAME === 'feat/kalakaveri-ai' ? 'gemma' : '');
+  test.skip(info.project.name !== 'desktop-chromium' || !['qwen', 'gemma'].includes(id));
+  const title = id === 'gemma' ? 'Gemma 4' : 'Qwen3';
   test.setTimeout(600000);
   const context = await playwright.chromium.launchPersistentContext('', {
     baseURL, executablePath: process.env.CHROMIUM_PATH, serviceWorkers: 'allow'
@@ -24,7 +26,7 @@ test('Qwen answers in a real browser and reopens without a network', async ({ pl
     const status = page.locator('#kkStatus');
     const model = page.locator('#kkModel');
     await model.click();
-    await page.locator('input[value="qwen"]').check();
+    await page.locator(`input[value="${id}"]`).check();
     await page.getByText('Lataa tekoäly', {exact:true}).click();
     await expect(status).not.toHaveText('', {timeout:10000});
     await expect(model).not.toHaveText('Keskeytä lataus', {timeout:280000});
@@ -41,8 +43,8 @@ test('Qwen answers in a real browser and reopens without a network', async ({ pl
       await expect(model).not.toHaveText('Keskeytä vastaus', {timeout:155000});
       console.log('Status:', await status.innerText());
       const turn = page.locator('#kkLog .kk-turn').last();
-      await expect(turn.locator('strong').last()).toContainText('Qwen3');
-      console.log('Qwen:', await turn.locator('.kk-reply p').last().innerText());
+      await expect(turn.locator('strong').last()).toContainText(title);
+      console.log(title, await turn.locator('.kk-reply p').last().innerText());
     }
     await model.click();
     await expect(model).toHaveText('Avaa tekoäly');

@@ -73,6 +73,10 @@ test('unusual questions can use a model without being misread as a forecast or a
 });
 
 test('short Finnish follow-ups keep water colour, size advice and rule sources',()=>{
+  assert.match(respond('Kuka sä oot?').answer, /Kalakaveri/);
+  assert.match(respond('mis ois kaloi').answer, /paikkakunta/);
+  assert.match(respond('jigaan rannalt mitä värii kannattais kokeil').answer, /Sameassa vedessä/);
+  assert.equal(respond('eiks hauki syö').skill, 'tyhja');
   const start = respond('haluun haukee');
   assert.equal(start.species,'hauki');
   const murky = respond('entä jos vesi on ihan sameeta', start);
@@ -85,7 +89,7 @@ test('short Finnish follow-ups keep water colour, size advice and rule sources',
   assert.match(respond('oon menos kalastaa naantalii').answer,/Naantalinaukko/);
   const rule = respond('voinks ottaa sen?');
   assert.ok(rule.locked);
-  for (const q of ['Entä 38cm?', 'Mikä on Naantalin veden lämpötila?', 'Mikä on sää Naantalissa?', 'syökö tänää kuha'])
+  for (const q of ['Entä 38cm?', 'Entä kuha 37 cm?', 'Entä hauki?', 'millanen sää naantalis', 'Mikä on Naantalin veden lämpötila?', 'Mikä on sää Naantalissa?', 'syökö tänää kuha'])
     assert.ok(respond(q,rule).locked, q);
   const followup = respond('Entä 38 cm?',rule);
   assert.equal(followup.href,'https://kalastusrajoitus.fi/');

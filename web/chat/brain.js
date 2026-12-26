@@ -152,6 +152,11 @@ export function respond(question, previous = {}, selection = {}) {
   if (caution) return { ...caution, caution: { answer: caution.answer, href: caution.href } };
   // Short follow-ups to a rule or safety question must keep the original source.
   const detail = q.replace(/^(?:(?:entas?|mites|no|mut|jos|sama|siis) )+/, '');
+  if (previous.caution?.href === rules && detectSpecies(detail) && !detail.includes(' '))
+    return { ...previous.caution, locked: true, caution: previous.caution };
+  if (previous.caution?.href === rules && detail.split(' ').length <= 5 && detectSpecies(detail) &&
+      /\b\d+ ?(?:cm|sentt\w*)\b/.test(detail) && !/jig|viehe|uisti|vaappu|peruke/.test(detail))
+    return { ...previous.caution, locked: true, caution: previous.caution };
   if (previous.caution && /^(?:(?:se on |on |vain |vaan )?\d+(?: \d+)?(?: ?(?:cm|mm|sentt\w*|kilo\w*|kg|metri\w*))?|(?:saako|saanko|voiko|voinko|saaks|voiks|voinks|saanks)(?: sen)?|miksi|miks|milloin|tanaan|huomenna|nyt|siella|taalla|[a-z]+(?:ssa|lla|lle))$/.test(detail)) {
     return { ...previous.caution, locked: true, caution: previous.caution };
   }
@@ -159,13 +164,13 @@ export function respond(question, previous = {}, selection = {}) {
     return { answer: 'Keskitytään kalastukseen. Mitä haluaisit tietää?', locked: true };
   }
   if (
-    /^(moi+|mor[oje]+s?|terve|hei|heippa|moikka|heips|hello|mit[aes ]+kuuluu|mita osaat|kuka (sa |sina )?olet|apua|ohje)( voiks auttaa)?$/.test(
+    /^(moi+|mor[oje]+s?|terve|hei|heippa|moikka|heips|hello|mit[aes ]+kuuluu|mita (?:sa )?osaat|mika (?:sun |sinun )?nimi(?:si)?(?: on)?|kuka (?:sa |sina )?(?:oot|olet)|apua|ohje)( voiks auttaa)?$/.test(
       q
     )
   ) {
     return {
       answer:
-        'Moi! Voin auttaa paikan, välineiden ja tekniikan valinnassa. Jos olet jo hakenut kalakelin, voin vertailla ennusteen tunteja. Mitä kalaa haluaisit saada?',
+        'Moi! Olen Kalakaveri. Voin auttaa paikan, välineiden ja tekniikan valinnassa. Jos olet jo hakenut kalakelin, voin vertailla ennusteen tunteja. Mitä kalaa haluaisit saada?',
       follow: 'Miten aloitan kalastuksen?',
       locked: true
     };
@@ -212,8 +217,18 @@ export function respond(question, previous = {}, selection = {}) {
       answer: 'Jos kalastat rannalta, kokeile ensin pientä lippaa kivikon tai laiturin vierestä. Heitä muutama heitto rannan suuntaisesti ennen kuin heität kauemmas. Mitä kalaa tavoittelet?',
       follow: 'Mistä löydän ahventa rannalta?'
     };
+  if (!target && !previous.extraSpecies && /^(?:mis|mist|mista|missa) (?:ois|on|loytys|loytyy|sais|saa) (?:kaloi|kalaa|kaloja)$/.test(q))
+    return {
+      answer: 'Kokeile kivikon reunaa tai salmen suuta, jossa näkyy pikkukalaa. Kerro paikkakunta ja tavoitekala, niin voin etsiä vinkkiä kartan kalapaikoista.',
+      href: '/#merikartta', follow: 'Mistä löydän ahventa rannalta?'
+    };
+  if (!target && !previous.extraSpecies && /jig|vieh|uisti/.test(q) && /\bvarii\b/.test(q))
+    return {
+      answer: 'Kirkkaassa vedessä aloita luonnollisella pikkukalan värillä. Sameassa vedessä kokeile selvästi erottuvaa väriä, kuten oranssia. Mitä kalaa tavoittelet?',
+      follow: 'Mikä väri ahvenelle?'
+    };
   const noBites = /^(?:(?:no|miksi?|mita|jos|kun|mut|se|ne|kala|kalat|hauki|kuha|ahven|sit|sitten) )*(?:ei|eivat) (?:ota|syo|nappaa|pure|tuu|tule)(?: mitaa[n]?| ollenkaa[n]?| kiinni| kalaa)?$/.test(q);
-  if ((target && noBites) || /^(?:ei ota|ei nappaa|ei syo|ei tuu mitaa[n]?)$/.test(q)) {
+  if ((target && (noBites || /^eiks .+ (?:syo|ota|nappaa)$/.test(q))) || /^(?:ei ota|ei nappaa|ei syo|ei tuu mitaa[n]?)$/.test(q)) {
     const tip = knowledge.find(entry => entry.id === 'tyhja');
     return { answer: tip.answer, skill: tip.id, species: target, topic: previous.topic,
       href: tip.href, follow: tip.follow };
