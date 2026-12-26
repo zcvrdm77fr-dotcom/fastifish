@@ -61,7 +61,11 @@ Asenna selaintesteihin Chromium komennolla `npx playwright install chromium` tai
 
 ## Asetukset
 
-Kalakaveri toimii ilman API-avainta tai palvelinasetuksia. Tuetuissa selaimissa käyttäjä voi erikseen ottaa käyttöön laitteen oman kielimallin. Selain voi ladata mallin ja kieliparit. Jos ne puuttuvat tai vastaus epäonnistuu, Kalakaveri käyttää oppaan vastauksia. Ennusteet ja tunnistetut lupia tai turvallisuutta koskevat kysymykset käsitellään erikseen. Lisää uudet opasaiheet ja kysymysesimerkit tiedostoon `web/chat/knowledge.js`. Testaa myös uusia sanamuotoja tiedostossa `tests/chat.test.mjs`.
+Kalakaveri toimii ilman API-avainta ja erillistä tekoälypalvelinta. Se etsii ensin vastauksen kalastusoppaasta. Tunnistetut ennusteet, säännöt ja turvallisuuskysymykset käsitellään erikseen. Lisää opasaiheita tiedostoon `web/chat/knowledge.js` ja lajivinkkejä tiedostoon `web/chat/species.js`. Testaa myös uusia sanamuotoja tiedostossa `tests/chat.test.mjs`.
+
+**Kokeile tekoälyä** ottaa käyttäjän valinnalla käyttöön selaimen oman kielimallin tai tarjoaa tuetulle laitteelle [Gemma 4 E2B -mallia](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF). [Wllama](https://github.com/ngxson/wllama) suorittaa mallin erillisessä selaimen säikeessä. Malli voi täydentää oppaan vinkkiä tai yrittää vastata uuteen kysymykseen. Vastaukset voivat sisältää virheitä. Jos koneen muisti, tallennustila tai selaimen tuki ei riitä, opas jää käyttöön.
+
+Gemma ja sen ohjelmisto vievät noin 2,55 Gt sivuston omassa selaintallennustilassa. Viestejä ei tallenneta sinne. Sulje tekoäly ja valitse **Poista ladattu malli** vapauttaaksesi tilan. Uusi keskustelu tyhjentää viestit ja sulkee mallin. Kun päivität malliversion, vaihda tallennuskansion nimi, pysyvät latausosoitteet, tavumäärät ja tiedostojen tarkistussummat. Mallin tiedostotarkistus käyttää SHA-256-tiivistettä peräkkäisten 32 MiB:n lohkojen SHA-256-tiivisteistä.
 
 | Muuttuja | Käyttö |
 | --- | --- |

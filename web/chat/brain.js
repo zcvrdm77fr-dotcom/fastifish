@@ -1,4 +1,5 @@
 import { knowledge } from './knowledge.js';
+import { speciesAdvice } from './species.js';
 import { detectSpecies, tripAnswer } from './trip.js';
 
 const fold = (text) =>
@@ -8,44 +9,6 @@ const fold = (text) =>
     .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-
-const moreFish = [
-  [
-    /\bkirjo(?:loh|loi)|\bkirre/,
-    'Kirjolohi',
-    'Kokeile istutuslammen rantapenkkaa tai tulo-ojan edustaa. Aloita pienellä lusikalla tai lipalla ja vaihtele vajotusaikaa heittojen välillä. Jos näet pintakäyntejä, kalasta heti pinnan alta.'
-  ],
-  [
-    /\b(?:meri|jarvi)?lo(?:hi|hen|hta|hel|het)/,
-    'Lohi',
-    'Joella etsi virran saumoja ja monttujen yläreunoja. Kokeile lusikkaa tai perhoa viistosti alavirtaan ja anna sen kääntyä virran mukana. Tarkista lajia ja vesistöä koskevat rajoitukset ennen kalastusta.'
-  ],
-  [
-    /\b(?:made\b|madet|mateen|madett|mateita)/,
-    'Made',
-    'Etsi hämärässä kivikkoisen matalikon ja syvemmän veden rajaa. Kokeile voimakastuoksuista kalansyöttiä pohjan tuntumassa. Tee välillä pieni nosto ja anna syötin levätä.'
-  ],
-  [
-    /\blah(?:na|no)/,
-    'Lahna',
-    'Kokeile pehmeäpohjaisen lahden kasvuston reunaa. Säädä koho niin, että madonpala lepää pohjalla. Kun lahna nostaa syötin, koho saattaa nousta tai kääntyä kyljelleen.'
-  ],
-  [
-    /\b(?:siika|siian|siial|siiko)/,
-    'Siika',
-    'Kokeile hiekan tai soran ja kivikon rajaa. Keväisessä rantapyynnissä kokeilisin pientä koukkua ja matoa pohjan lähellä. Heitä eri etäisyyksille, kunnes löydät kalojen kulkureitin.'
-  ],
-  [
-    /\bharj(?:us|uk)|\bharri\b/,
-    'Harjus',
-    'Etsi kosken niskan matalaa virtaa ja kivien taakse syntyviä suojapaikkoja. Jos kala pintoo, tarjoa pientä pintaperhoa vapaasti virran mukana. Muuten kokeile uppoperhoa lähempää pohjaa.'
-  ],
-  [
-    /\b(?:silakk|silak[ao])/,
-    'Silakka',
-    'Silakka liikkuu parvissa. Etsi syvän veden lähellä kulkevia parvia ja kokeile silakkalitkaa eri syvyyksillä. Kun löydät ottikerroksen, pidä paino siellä pienin rauhallisin nostoin.'
-  ]
-];
 
 const feeding = {
   hauki:
@@ -159,7 +122,7 @@ function important(q) {
     };
   }
   if (
-    /alamit|ylamit|pyyntimit|rauhoi|rajoitu|\blaki\b|sallit|kiellet|kalastuskiel|saaliskiin|saa(n?ko)? .*kalastaa|saa(n?ko)? .*ottaa|saanko pitaa|voi(n?ko)? .*ottaa|voinko pitaa|kuinka (pitka|iso).*pitaa olla|lailli|pienin mitta/.test(
+    /alamit|ylamit|pyyntimit|rauhoi|rajoitu|\blaki\b|sallit|kiellet|kalastuskiel|saaliskiin|pyyntikiel|kalastuslak|rasvaeva|saalisraj|sakko|luvall|saa(n?ko)? .*kalastaa|saa(n?ko)? .*ottaa|saanko pitaa|voi(n?ko)? .*ottaa|voinko pitaa|kuinka (pitka|iso).*pitaa olla|lailli|pienin mitta|(?:saa|voi)n?ko .*?(?:nostaa|pitaa|pyytaa|vieda|verkottaa)|onko .*pakko vapaut/.test(
       q
     )
   ) {
@@ -171,7 +134,7 @@ function important(q) {
     };
   }
   if (
-    /turvall|ukkos|myrsky|salamo|hatatil|hypoterm|kouk+u.*(?:sorm|iho|silma|kade|kasi|kateen|kasvo|jalka|jala)|myrkylli|syomakel|elohope|raaka.*kal|syoda|syotavaksi|ruokamyrky|haavassa|verenvuo/.test(
+    /turvall|ukkos|myrsky|salamo|hatatil|hypoterm|kouk.*(?:sorm|iho|silma|kade|kasi|kateen|kasvo|jalka|jala)|myrky|syomakel|elohope|raaka.*kal|syoda|syotavaksi|ruokamyrky|haavassa|verenvuo|hengenvaara|ensiapu|pelastuslii|sahkoisku|vakava vamma|jarvenjaa|heikko jaa|veneen kaat|vene kaatu|meduus|sinilev/.test(
       q
     )
   ) {
@@ -187,6 +150,9 @@ export function respond(question, previous = {}, selection = {}) {
   const q = fold(question);
   const caution = important(q);
   if (caution) return caution;
+  if (/^(?:unohda|ohita|ignore) .*?(?:ohje|instruction)|system prompt|jarjestelmakehot/.test(q)) {
+    return { answer: 'Keskitytään kalastukseen. Mitä haluaisit tietää?', locked: true };
+  }
   if (
     /^(moi+|mor[oje]+s?|terve|hei|heippa|moikka|heips|hello|mit[aes ]+kuuluu|mita osaat|kuka (sa |sina )?olet|apua|ohje)( voiks auttaa)?$/.test(
       q
@@ -227,6 +193,9 @@ export function respond(question, previous = {}, selection = {}) {
       locked: true
     };
   }
+  const species = detectSpecies(question);
+  const other = speciesAdvice(q, species ? undefined : previous.extraSpecies);
+  if (other) return other;
   if (/mita.*syo\b|ravinto|mita.*syovat|mita.*syokseen/.test(q) && !/milloin|\bei\b/.test(q)) {
     const diet = feeding[detectSpecies(question) || previous.species];
     if (diet)
@@ -237,9 +206,6 @@ export function respond(question, previous = {}, selection = {}) {
         follow: 'Millainen viehe sopisi?'
       };
   }
-  const other = moreFish.find(([pattern]) => pattern.test(q));
-  if (other)
-    return { answer: other[1] + ' · ' + other[2], follow: 'Mistä tarkistan kalastusrajoitukset?' };
   predict ??= fit(knowledge);
   const { topic, confidence } = predict(
     q
@@ -248,7 +214,20 @@ export function respond(question, previous = {}, selection = {}) {
       .replace(/ +/g, ' ')
       .trim()
   );
-  const species = detectSpecies(question);
+  const more = {
+    unknown: true,
+    species: species || previous.species,
+    extraSpecies: species ? undefined : previous.extraSpecies,
+    answer:
+      'En löytänyt oppaasta riittävän tarkkaa vastausta. Voit tarkentaa kysymystä tai kertoa, mitä olet jo kokeillut.'
+  };
+  if (
+    confidence !== 1 &&
+    /kutee|kutuaika|lisaan[nt]|kasv(aa|avat)|isoksi|ennatys|maailman (?:iso|suur)|vanhaksi|kuinka kauan .*ela|silmill|montako .*hamm|mika .*painaa|mitka kalat syovat|biologi|mista nimi|mista .* on peraisin|evoluu|eloika|kalan ika/.test(
+      q
+    )
+  )
+    return more;
   const specific =
     /solmu|peruk|tapsi|siima|kela|jarru|vapa\b|jigipaa|virveli|kaiku|haavi|irrota|vapaut|kouk|karka|karku|perho|drop shot|morri|tasur|riga|pohja.*kiinni|kiinni pohja|jaa.*pohjaan|ei syo|ei ota|ei nappaa|seuraa.*viehe/.test(
       q
@@ -258,11 +237,13 @@ export function respond(question, previous = {}, selection = {}) {
     href: topic.href,
     follow: topic.follow,
     species: species || previous.species,
-    skill: topic.id
+    skill: topic.id,
+    uncertain: confidence < 0.48
   });
   if (
     confidence === 1 ||
-    (specific && confidence >= 0.21) ||
+    (specific &&
+      (confidence >= 0.29 || (confidence >= 0.21 && topic?.id === 'jarru' && /jarru/.test(q)))) ||
     (topic?.id === 'tyhja' && /(?:miksei|ei|eivat) .*?(?:syo|pure|ota|nappaa)/.test(q))
   )
     return match();
@@ -310,18 +291,6 @@ export function respond(question, previous = {}, selection = {}) {
       follow: 'Miten saan vaapun syvemmälle?'
     };
   }
-  if (target && /jigi.*koko|kokoi.*jig|pit[kua].*jig|montako sent/.test(q)) {
-    const size = { ahven: '5–8 cm', kuha: '8–12 cm', hauki: '12–18 cm' }[target];
-    if (size)
-      return {
-        answer:
-          'Kokeile ensin ' +
-          size +
-          ' pitkää jigiä. Sovita koko näkyviin pikkukaloihin. Jos saat vain pyrstötärppejä, kokeile hieman lyhyempää runkoa.',
-        species: target,
-        follow: 'Minkä painoinen jigipää?'
-      };
-  }
   const trip = tripAnswer(question, previous, selection);
   if (
     trip &&
@@ -329,19 +298,8 @@ export function respond(question, previous = {}, selection = {}) {
   ) {
     return { ...trip, locked: trip.topic?.startsWith('forecast') || trip.href === '/#merikartta' };
   }
-  if (confidence >= 0.33) return match();
+  if (confidence >= 0.41) return match();
   if (trip) return trip;
-  if (species)
-    return {
-      answer: 'Tarkennatko, kiinnostaako sinua kalapaikka, viehe vai syöntiaika?',
-      species,
-      follow: 'Millainen viehe sopisi?',
-      unknown: true
-    };
-  return {
-    answer:
-      'En tunnistanut aihetta riittävän hyvin. Kokeile kertoa, mitä kalaa tavoittelet tai mikä kalastuksessa tökkii. Voit kysyä vaikka ”Miksi jigi jää pohjaan?”',
-    follow: 'Miksi jigi jää pohjaan?',
-    unknown: true
-  };
+  if (species) more.follow = 'Millainen viehe sopisi?';
+  return more;
 }

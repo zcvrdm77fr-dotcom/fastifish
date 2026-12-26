@@ -92,7 +92,7 @@ body:has(#kalakaveri.active) .ask-fish {
   box-sizing: content-box;
 }
 #kkClear,
-#kkModel {
+#kkDelete {
   border: none;
   padding: 5px 8px;
   background: none;
@@ -100,7 +100,7 @@ body:has(#kalakaveri.active) .ask-fish {
   font-size: var(--caption);
 }
 #kkClear:hover,
-#kkModel:hover {
+#kkDelete:hover {
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -227,7 +227,79 @@ body:has(#kalakaveri.active) .ask-fish {
   margin: 0;
 }
 #kkModel {
+  margin-left: auto;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--full);
+  background: var(--accent-soft);
+  font-size: var(--caption);
+  font-weight: 650;
   color: var(--accent);
+}
+#kkModel::before {
+  content: '✦';
+  padding-right: 7px;
+}
+#kkModel:hover,
+#kkModel.running {
+  border-color: var(--accent);
+}
+#kkInstall {
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  margin: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--xl);
+  color: var(--text-primary);
+  background: var(--surface);
+  padding: clamp(18px, 4vw, 28px);
+  text-align: left;
+}
+#kkInstall::backdrop {
+  background: rgb(0 11 22 / 70%);
+}
+#kkInstall h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+#kkInstall p {
+  margin: 14px 0;
+  font-size: var(--body-sm);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+#kkInstall p:nth-of-type(2) {
+  padding: 14px 16px;
+  border-radius: var(--md);
+  background: var(--accent-soft);
+}
+#kkInstall strong {
+  color: var(--accent);
+}
+#kkInstall form div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+#kkInstall button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: var(--full);
+}
+#kkDelete {
+  font-size: inherit;
+  color: var(--accent);
+}
+.kk-turn,
+.kk-ask,
+.kk-reply {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 #kkStatus {
   margin: 0;
@@ -373,6 +445,19 @@ body:has(#kalakaveri.active) .ask-fish {
     font-size: 1.2rem;
     gap: 6px;
   }
+  .kk-thread .kk-header h2 {
+    display: none;
+  }
+  .kk-thread #kkModel {
+    margin-left: 0;
+  }
+  .kk-thread:has(#kkModel[hidden]) .kk-header h2 {
+    display: flex;
+  }
+  #kkModel {
+    font-size: 0.81rem;
+    padding: 6px 9px;
+  }
   #kkClear {
     font-size: 0.8125rem;
     gap: 6px;
@@ -440,6 +525,16 @@ body:has(#kalakaveri.active) .ask-fish {
   }
 }
 @media (max-width: 374px) {
+  #kkModel::before {
+    content: none;
+  }
+  .kk-thread #kkModel {
+    font-size: 0.76rem;
+  }
+  #kkInstall button {
+    padding-inline: 10px;
+    font-size: 0.84rem;
+  }
   .nav .ask-fish {
     width: 35px;
     background: transparent;

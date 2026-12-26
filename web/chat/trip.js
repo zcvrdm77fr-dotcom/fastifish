@@ -7,8 +7,8 @@ import { scoreForHour } from '../forecast/score.js';
 const fish = FISH_INFO_TRANS.fi;
 const fold = (text) => String(text).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 const speciesPatterns = {
-  hauki: /\bhau(?:ki|kea|e(?:n|ll|lt|ss|st|t\b)|ill|iss)/,
-  kuha: /\bkuh(?:a|i(?:a|lle|sta|n\b))/,
+  hauki: /\bhau(?:ki(?!puda)|ke[ae]|e(?:n|ll|lt|ss|st|t\b)|ill|iss)/,
+  kuha: /\bkuh(?:a|i(?:a|i\b|lle|sta|n\b))/,
   ahven: /\b(?:ahven(?!anmaa)|affen|appura)/,
   taimen: /\b(?:meri|jarvi)?taime/,
   sarki: /\bsar(?:ki|kea|je(?:n|ll|lt|ss|st|t\b))/,
@@ -103,6 +103,50 @@ const method = {
   sarki:
     'Aloita pienellä madonpalalla koho-ongessa. Säädä syötti ensin lähelle pohjaa ja nosta sitä vähitellen, kunnes löydät parven.'
 };
+
+// Keep body length distinct from jig head weight and hook size.
+const jigLength = { ahven: '5–8 cm', kuha: '8–12 cm', hauki: '12–18 cm' };
+const waterColors = {
+  murky: {
+    ahven: 'Sameaan veteen valitsisin keltaisen jigin, jonka pyrstö erottuu rungosta.',
+    kuha: 'Sameassa vedessä kokeile ensin kirkkaankeltaista jigiä ja sitten mustaa siluettia.',
+    hauki: 'Sameassa vedessä kokeile oranssia tai mustaa lapapyrstöä.'
+  },
+  clear: {
+    ahven: 'Kirkkaassa vedessä aloita läpikuultavalla vihreällä jigillä.',
+    kuha: 'Kirkkaaseen veteen sopii hopeinen tai helmiäisvalkoinen jigi.',
+    hauki: 'Kirkkaassa vedessä kokeile hopeakylkistä tai ahvenkuvioista shadia.'
+  }
+};
+const habitat = {
+  ahven: ['laiturin varjopuolta tai rannan kivikkoa', 'karikon ulkoreunaa'],
+  kuha: ['kovapohjaista penkkaa, johon yllät rannalta', 'matalikon ja syvänteen rajaa'],
+  hauki: ['ruovikon aukkoa, johon yllät rannalta', 'kasvillisuuden ulkoreunaa']
+};
+const weatherTips = {
+  wind: 'Heitä tuulen suuntaisesti ja pidä vavankärki matalalla, jotta tunnet vieheen paremmin.',
+  rain: 'Sateen jälkeen kokeile kohtaa, jossa samea valumavesi kohtaa kirkkaamman veden.',
+  sun: 'Kirkkaalla säällä tutki ensin varjon puolta ja siirry sitten syvemmälle.',
+  cloud: 'Pilvisellä säällä kokeile myös penkan matalaa yläreunaa.',
+  heat: 'Helteellä kokeile aikaisin aamulla syvemmän veden vieressä.'
+};
+
+function conditions(q) {
+  if (/tuul/.test(q) && !/tuuleton|tyyni|ei tuule/.test(q)) return 'wind';
+  if (/sate[eis]|sade|sataa|sadekeli/.test(q)) return 'rain';
+  if (/helle|helte|kuumal/.test(q)) return 'heat';
+  if (/aurink|pouta|kirkkaalla (?:kel|saa)/.test(q)) return 'sun';
+  if (/pilvi|pilve/.test(q)) return 'cloud';
+}
+
+function jigAdvice(species, water, size) {
+  const color = waterColors[water]?.[species];
+  const first = 'Kokeile ensin ' + jigLength[species] + ' pitkää jigiä.';
+  const next = size
+    ? 'Jos kala näykkii vain pyrstöä, lyhennä runkoa ennen kuin vaihdat väriä.'
+    : method[species];
+  return [first, color, next, species === 'hauki' && 'Käytä puruperuketta.'].filter(Boolean).join(' ');
+}
 
 // Avoid passing off the last selected forecast as a new location.
 function otherPlace(q, places, loc) {
@@ -226,14 +270,30 @@ function forecast(q, selection, species, places, now, period) {
 export function tripAnswer(question, previous = {}, selection = {}, now = Date.now()) {
   const q = fold(question).trim();
   const explicit = detectSpecies(q);
+  // An unrelated species in the conversation must not silently become the meter's fish.
+  if (!explicit && previous.species && !Object.hasOwn(fish, previous.species)) return null;
+  if (
+    /\b(?:kromosom|geen|dna|biologi|evoluu|lois[eia]|sukupuo|elinik|lisaant|hengitt|sulata|kasvaa|painaa|elaa kauan|kuinka vanha|minka ikai|miten synt|ennatys)/.test(
+      q
+    )
+  )
+    return null;
   const species =
     explicit || [previous.species, selection.lastSpeciesForDaily].find((id) => Object.hasOwn(fish, id));
   const prior = previous.topic || '';
   const followUp =
     /^(?:enta|entas|mites|mitenkas|miten olisi|entapa|mitas)\b/.test(q) || !q.includes(' ');
+  const weather = conditions(q);
+  const fromShore = /rannal|rannas|rantaheit|laituril/.test(q);
+  const lowLight = /\b(?:ilta|illall|illan|hamar|yolla|yoaik)/.test(q);
+  const jig = /\bjig(?:i(?!paa)|aa|at|ga)/.test(q);
+  const size =
+    jig &&
+    !/kouk|paino|gramm/.test(q) &&
+    /kokoi|kokos|\bkoko\b|iso[nak]?\b|pit[kua]|pituu|sent[tia]|suur|montako cm/.test(q);
   const condition = /same|sume|tumma|ruskea|mutai/.test(q)
     ? 'murky'
-    : /kirkk?a|selke/.test(q)
+    : /kirkk?a|selke/.test(q) && weather !== 'sun'
       ? 'clear'
       : /kylm|viile/.test(q)
         ? 'cold'
@@ -261,6 +321,11 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
     if (
       !previous.species ||
       (!followUp &&
+        !size &&
+        !fromShore &&
+        !weather &&
+        !lowLight &&
+        !condition &&
         !lure &&
         !/kellonai|yolla|syvyy|syval|pilki/.test(q) &&
         !/^(?:mista etsia|mista sita|missa se|mihin aikaan|milloin se|monelta|kuinka syva|miten sita)/.test(
@@ -270,15 +335,28 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
       return null;
   }
   let topic;
+  if (size) {
+    if (!jigLength[species]) return null;
+    const water = condition || (prior.startsWith('lure/') ? prior.split('/')[1] : '');
+    return {
+      answer: fish[species].title + ' · ' + jigAdvice(species, water, true),
+      topic: 'lure/' + (water || '') + '/size',
+      species,
+      href: '/jigikalastus.html',
+      follow: 'Minkä painoinen jigipää?'
+    };
+  }
   if (/pilk[kie]|jaan alta|jaan alla|jaalta/.test(q)) topic = 'ice';
   else if (/avove|sula/.test(q)) topic = season === 3 ? 'lure/cold' : 'how';
   else if (/syvy|syva|metri/.test(q)) topic = 'depth';
   else if (
     lure ||
-    (condition && (explicit || followUp || prior.startsWith('lure'))) ||
-    (explicit && /vari|jigi|jigaa|vaappu|lusikka|lippa/.test(q))
+    (condition && (explicit || previous.species) && !when) ||
+    (explicit && (/vari|vaappu|lusikka|lippa/.test(q) || jig)) ||
+    (lowLight && species && !live && !when && !where)
   ) {
-    topic = 'lure/' + (condition || (/\b(?:ilta|illall|hamar)/.test(q) ? 'evening' : ''));
+    topic = 'lure/' + (condition || (lowLight ? 'evening' : ''));
+    if (condition && lowLight) topic += '/evening';
   } else if (season >= 0 && (explicit || previous.species)) topic = 'season/' + season;
   else if (when || live) {
     const period = /huomen|huomis/.test(q)
@@ -300,11 +378,13 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
       return forecast(q, selection, species, places, now, period);
     }
     topic = 'when';
-  } else if (/rannal|rannas/.test(q) && (explicit || previous.species)) topic = 'where/shore';
+  } else if (fromShore && (explicit || previous.species)) topic = 'where/shore';
   else if (where) topic = 'where';
-  else if (explicit && /miten|kuinka|tekniik|pyyt|pyyd|kalast|saan/.test(q)) topic = 'how';
-  else if (explicit && followUp) topic = prior || 'general';
-  else if (explicit && /kerro|vink|neuvo|kala|haluan|lahden/.test(q)) topic = 'general';
+  else if (weather && (explicit || previous.species)) topic = 'weather/' + weather;
+  else if (explicit && /tekniik|pyyt|pyyd|kalast|saan|saada|nappaa|tarttumaan|ongin|ongit|onkia/.test(q))
+    topic = 'how';
+  else if (explicit && followUp && q.split(/\s+/).length <= 3) topic = prior || 'general';
+  else if (explicit && /vink|neuvo|haluan|lahden|^kerro (?:jotain )?\S+\??$/.test(q)) topic = 'general';
   else return null;
 
   const spot =
@@ -333,6 +413,8 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
   };
   const title = species === 'taimen' ? 'Taimen' : info.title;
   const reply = (answer, extra = {}) => ({ ...result, answer: title + ' · ' + answer, ...extra });
+  const weatherTip = weatherTips[weather || (topic.startsWith('weather/') && topic.split('/')[1])];
+  if (topic.startsWith('weather/') && weatherTip) return reply(info.start + ' ' + weatherTip);
   if (topic === 'ice' || (topic === 'season/3' && ice[species])) {
     return reply(
       ice[species]
@@ -341,12 +423,39 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
       { href: '/pilkki.html', follow: 'Entä avovedellä?' }
     );
   }
-  if (topic.startsWith('season/'))
-    return reply(FISH_SEASONS_TRANS.fi[species][Number(topic.slice(-1))]?.text || info.when);
+  if (topic.startsWith('season/')) {
+    const seasonal = FISH_SEASONS_TRANS.fi[species][Number(topic.slice(-1))]?.text || info.when;
+    const extra = fromShore && shore[species] ? shore[species].split('. ')[0] + '.' : weatherTip;
+    return reply([seasonal, extra].filter(Boolean).join(' '));
+  }
   if (topic.startsWith('lure/')) {
-    if (topic === 'lure/evening' && evening[species]) return reply(evening[species]);
+    const [, water, detail] = topic.split('/');
+    if (detail === 'size' && jigLength[species]) return reply(jigAdvice(species, water, true));
+    if (topic === 'lure/evening' && evening[species] && !fromShore && !weatherTip)
+      return reply(evening[species]);
     const options = LURES_TRANS.fi[species];
-    const choice = options[topic.split('/')[1]];
+    const choice = options[water];
+    if (
+      habitat[species] &&
+      (lowLight || detail === 'evening' || fromShore || weatherTip || season >= 0)
+    ) {
+      const time =
+        lowLight || detail === 'evening'
+          ? 'Illalla'
+          : ['Keväällä', 'Kesällä', 'Syksyllä', 'Talvella'][season];
+      const place = habitat[species][fromShore ? 0 : 1];
+      const lake = !fromShore && /jarv/.test(q) ? 'järven ' : '';
+      const start = (time ? time + ' kokeile ' : 'Kokeile ') + lake + place + '.';
+      const tip = waterColors[water]?.[species] || choice?.desc || info.start;
+      const technique = weatherTip || method[species].split('. ')[0] + '.';
+      return reply(
+        [start, tip, technique, species === 'hauki' && choice && 'Käytä puruperuketta.']
+          .filter(Boolean)
+          .join(' '),
+        { follow: 'Kuinka ison jigin laitan?' }
+      );
+    }
+    if (jig && jigLength[species] && !/vari/.test(q)) return reply(jigAdvice(species, water, false));
     if (!choice && /vari/.test(q))
       return reply(
         'Kirkkaassa vedessä kokeile tätä. ' +
@@ -362,7 +471,7 @@ export function tripAnswer(question, previous = {}, selection = {}, now = Date.n
   if (topic === 'when') return reply(info.when, { follow: 'Millainen viehe sopisi?' });
   if (topic.startsWith('where') || topic === 'depth') {
     const tip = topic === 'depth' ? depth[species] : topic === 'where/shore' && shore[species];
-    return reply((tip || info.where) + (spot ? ' ' + spot : ''), {
+    return reply([tip || info.where, weatherTip, spot].filter(Boolean).join(' '), {
       href: '/#merikartta',
       follow: 'Millainen viehe sopisi?'
     });

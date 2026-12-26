@@ -153,3 +153,43 @@ test('shore and evening advice, Finnish accented text, Helsinki in local time', 
   delete selection.lastWeatherData.daily.sunset;
   assert.doesNotMatch(tripAnswer('Milloin kala syö Helsingissä?', {}, selection, now).answer, /\/100/);
 });
+
+test('colloquial water, light and fishing method can be combined in one question', () => {
+  const first = tripAnswer('miten saan kuhaa sameesta järvestä iltasin');
+  assert.match(first.answer, /Illalla.*järven.*Sameassa.*jigiä.*penkan/);
+  const next = tripAnswer('kuinka ison jigin laitan?', first);
+  assert.match(next.answer, /8–12 cm.*Sameassa/);
+  assert.match(tripAnswer('Entä ahvenelle?', next).answer, /5–8 cm/);
+  assert.match(tripAnswer('Minkä kokoinen jigi ahvenelle?').answer, /5–8 cm/);
+  assert.match(tripAnswer('Montako senttiä pitkä jigi?', first).answer, /8–12 cm/);
+  assert.match(tripAnswer('Jigin koko hauelle').answer, /12–18 cm.*puruperuke/);
+  assert.equal(tripAnswer('Minkä kokoinen jigipää?', first), null);
+});
+
+test('shore, season and weather details are used when relevant', () => {
+  assert.match(
+    tripAnswer('Mitä viehettä heitän hauelle rannalta sameassa vedessä?').answer,
+    /rannalta.*oranssia.*puruperuke/
+  );
+  assert.match(tripAnswer('Mistä etsin ahventa keväällä rannalta?').answer, /Kutuaikaan.*laiturin/);
+  assert.match(
+    tripAnswer('Miten kalastan kuhaa tuulisella kelillä rannalta?').answer,
+    /rannalta.*tuulen/
+  );
+  assert.match(tripAnswer('Miten kalastan haukea sateella?').answer, /Sateen/);
+  assert.match(tripAnswer('Entä pilvisellä kelillä?', { species: 'kuha' }).answer, /Pilvisellä/);
+  assert.match(tripAnswer('Miten jigaan kuhaa?').answer, /8–12 cm.*vajota pohjaan/);
+});
+
+test('do not answer an unrelated species question with generic lure advice', () => {
+  for (const question of [
+    'Miten kuha hengittää?',
+    'Kuinka vanha on metrin hauki?',
+    'Miten erotan ahvenen sukupuolen?',
+    'Miten taimen lisääntyy?',
+    'Mistä löytyy hauen DNA?'
+  ]) {
+    assert.equal(tripAnswer(question, {}, meter(), now), null, question);
+  }
+  assert.equal(tripAnswer('Kuinka ison jigin laitan?', { species: 'kirjolohi' }, meter(), now), null);
+});
