@@ -1,4 +1,4 @@
-import { models, engineBytes, runtime } from './local.js';
+import { models, engineBytes, runtime, modelStorage, cachePath } from './local.js';
 
 const cdn = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/';
 let selected;
@@ -55,10 +55,51 @@ async function destination(handle) {
   });
 }
 
-async function asset(dir, download, name, url, size, hash) {
-  const handle = await dir.getFileHandle(name, { create: download });
-  let file = await handle.getFile();
-  if (file.size !== size) {
+// Use small responses so the cache never needs one multi-gigabyte put.
+// The completion marker is written only after verification.
+const partSize = 8 * 1024 * 1024;
+async function cachedFile(cache, name, size) {
+  const parts = [];
+  for (let offset = 0; offset < size; offset += partSize) {
+    const response = await cache.match(cachePath(name + '/' + offset));
+    if (!response) return null;
+    const blob = await response.blob();
+    if (blob.size !== Math.min(partSize, size - offset)) return null;
+    parts.push(blob);
+  }
+  return new Blob(parts);
+}
+
+async function cacheStream(cache, name, stream) {
+  let offset = 0;
+  let used = 0;
+  const buffer = new Uint8Array(partSize);
+  async function flush() {
+    if (!used) return;
+    await cache.put(cachePath(name + '/' + offset), new Response(buffer.subarray(0, used)));
+    offset += used;
+    used = 0;
+  }
+  await stream.pipeTo(new WritableStream({
+    async write(chunk) {
+      while (chunk.length) {
+        const length = Math.min(chunk.length, partSize - used);
+        buffer.set(chunk.subarray(0, length), used);
+        chunk = chunk.subarray(length);
+        used += length;
+        if (used === partSize) await flush();
+      }
+    },
+    close: flush
+  }));
+}
+
+async function asset({dir,cache}, download, name, url, size, hash) {
+  const handle = dir && await dir.getFileHandle(name, {create:download});
+  const marker = cachePath(name + '.size');
+  let file = handle ? await handle.getFile() : await cachedFile(cache, name, size);
+  if (file?.size !== size) {
+    if (cache) await cache.delete(marker);
     if (!download) throw new Error('missing');
     if (!hash) progress('Ladataan tekoälyä · 0 %');
     const response = await fetch(url, {
@@ -84,39 +125,50 @@ async function asset(dir, download, name, url, size, hash) {
         if (bytes !== size) throw new Error('incomplete');
       }
     });
-    const output = await destination(handle);
-    await response.body.pipeThrough(meter).pipeTo(output);
-    file = await handle.getFile();
+    const stream = response.body.pipeThrough(meter);
+    if (cache) {
+      await cacheStream(cache, name, stream);
+      file = await cachedFile(cache, name, size);
+      if (!file) throw Error('incomplete');
+    } else {
+      await stream.pipeTo(await destination(handle));
+      file = await handle.getFile();
+    }
   }
   if (!hash) progress('Tarkistetaan kielimallia…');
   const ok = hash
     ? base64(await crypto.subtle.digest('SHA-384', await file.arrayBuffer())) === hash
     : await verifyModel(file);
   if (!ok) {
-    await dir.removeEntry(name);
+    if (cache) {
+      await cache.delete(marker);
+      for (let offset = 0; offset < size; offset += partSize)
+        await cache.delete(cachePath(name + '/' + offset));
+    } else await dir.removeEntry(name);
     throw new Error('integrity');
   }
+  if (cache && download) await cache.put(marker, new Response(String(size)));
   return file;
 }
 
 async function initialize(download, id) {
   if (!Object.hasOwn(models, id)) throw Error('unsupported');
   selected = models[id];
-  const files = globalThis.FileSystemFileHandle?.prototype;
-  if (!files?.createWritable && !files?.createSyncAccessHandle) throw Error('unsupported');
-  const root = await navigator.storage.getDirectory().catch(() => { throw Error('storage'); });
   const build = runtime();
   progress('Valmistellaan tekoälyä…');
-  const dir = await root.getDirectoryHandle(selected.directory, { create: download });
+  const storage = await modelStorage(id, download).catch(() => { throw Error('storage'); });
+  const files = globalThis.FileSystemFileHandle?.prototype;
+  if (storage.dir && !files?.createWritable && !files?.createSyncAccessHandle)
+    throw Error('unsupported');
   const js = await asset(
-    dir,
+    storage,
     download,
     'engine.js',
     cdn + 'index.js',
     engineBytes,
     'Gt9OdIzKT3fWa8iVFJXzPBLdUtdTPMf3qbHhxrJAG9xZPBfp5kLfRktln9MXCMwQ'
   );
-  const wasm = await asset(dir, download, build.file, build.url, build.size, build.integrity);
+  const wasm = await asset(storage, download, build.file, build.url, build.size, build.integrity);
   const script = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
   const binary = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }));
   const { Wllama } = await import(script);
@@ -130,7 +182,7 @@ async function initialize(download, id) {
   engine.setCompat({ wasm: binary });
   if (engine.getWorkerResources().compat !== (build.file === 'engine-mobile.wasm'))
     throw Error('unsupported');
-  const model = await asset(dir, download, 'model.gguf', selected.url, selected.bytes);
+  const model = await asset(storage, download, 'model.gguf', selected.url, selected.bytes);
   progress('Käynnistetään tekoälyä laitteellasi…');
   await engine.loadModel([model], {
     n_ctx: 2048,

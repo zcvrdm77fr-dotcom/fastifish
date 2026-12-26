@@ -14,6 +14,8 @@ test('Local AI answers in a real browser and reopens without a network', async (
     ...(webkit ? playwright.devices['iPhone 13'] : {executablePath: process.env.CHROMIUM_PATH}),
     baseURL, serviceWorkers: 'allow'
   });
+  context.setDefaultTimeout(12000);
+  context.setDefaultNavigationTimeout(20000);
   try {
     const page = context.pages()[0] || await context.newPage();
     await page.addInitScript(() => {
@@ -29,22 +31,27 @@ test('Local AI answers in a real browser and reopens without a network', async (
       if (msg.type() === 'error') console.log('Engine issue', msg.text().split('?')[0].slice(0,160));
     });
     await page.goto('/#kalakaveri');
+    console.log('Engine issue check', await page.evaluate(() => [isSecureContext, typeof caches, typeof navigator.storage, typeof crypto.subtle, typeof FileSystemFileHandle, typeof WebAssembly.Suspending]));
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {timeout:30000});
     const status = page.locator('#kkStatus');
     const model = page.locator('#kkModel');
-    await status.evaluate(el => {
+    await page.locator('#kkStatus').evaluate(el => {
       new MutationObserver(() => {
         if (!el.textContent.includes('%') || /· [05]?0 %/.test(el.textContent)) console.log('Phase', el.textContent);
       }).observe(el, {childList:true});
     });
-    await model.click();
+    await expect(model).toBeVisible({timeout:8000});
+    await model.click({timeout:8000});
     await page.locator(`input[value="${id}"]`).check();
     await page.getByText('Lataa tekoäly', {exact:true}).click();
     await expect(status).not.toHaveText('', {timeout:10000});
     await expect(model).not.toHaveText('Keskeytä lataus', {timeout:280000});
     console.log('Init:', await status.innerText());
     await expect(model).toHaveText('Sulje tekoäly');
-    await context.setOffline(true);
+    if (webkit) {
+      // Allow the local test server while blocking all remote model URLs.
+      await context.route('https://**', route => route.abort());
+    } else await context.setOffline(true);
     for (const [question, hasGuide] of [
       ['Miten uittaisin pientä jigiä ahvenelle rannalta?', true],
       ['Miksi ahven viihtyy laiturin alla?', false]

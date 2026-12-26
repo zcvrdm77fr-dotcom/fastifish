@@ -1,4 +1,4 @@
-import { models, canInstall, createLocal, savedModel, removeModel } from './local.js';
+import { models, canInstall, createLocal, modelState, removeModel } from './local.js';
 import { selection } from '../state.js';
 import { sharing } from '../forecast/share.js';
 import { promptAction } from '../ui/prompt.js';
@@ -28,12 +28,9 @@ async function checkFiles() {
   installed.clear();
   hasDownloads = false;
   for (const id of Object.keys(models)) {
-    if (await savedModel(id)) installed.add(id);
-    try {
-      const root = await navigator.storage.getDirectory();
-      await root.getDirectoryHandle(models[id].directory);
-      hasDownloads = true;
-    } catch { /* Missing folder or unsupported storage. */ }
+    const state = await modelState(id);
+    if (!state.missing) installed.add(id);
+    if (state.exists) hasDownloads = true;
   }
 }
 let builtIn;
@@ -351,6 +348,8 @@ async function generate(item) {
 async function ask(text) {
   const question = text.trim().slice(0, 800);
   if (!question || pending) return;
+  // Close the on-screen keyboard before sizing the conversation.
+  if (matchMedia('(pointer: coarse)').matches) field.blur();
   pending = new AbortController();
   const { signal } = pending;
   page.classList.add('kk-thread');

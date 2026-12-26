@@ -42,42 +42,58 @@ export function runtime(wasm = globalThis.WebAssembly, ua = navigator.userAgent)
   return relaxed ? standard : compatible;
 }
 
-export async function savedModel(id = 'qwen') {
+// WebKit can expose Cache Storage without the file system API. Store only
+// model assets, never prompts, under a versioned cache separate from the PWA.
+export const cachePath = name => '/__kalakaveri/' + name;
+export async function modelStorage(id, create = false) {
+  const name = models[id].directory;
+  if (globalThis.caches && await caches.has(name).catch(() => false))
+    return { cache: await caches.open(name) };
+  if (navigator.storage?.getDirectory && globalThis.FileSystemFileHandle) {
+    const root = await navigator.storage.getDirectory().catch(() => null);
+    if (root) return { dir: await root.getDirectoryHandle(name, {create}) };
+  }
+  if (create && globalThis.caches) return { cache: await caches.open(name) };
+  throw Error('storage');
+}
+
+export async function modelState(id) {
+  const build = runtime();
+  const assets = [['model.gguf', models[id].bytes], ['engine.js', engineBytes], [build.file, build.size]];
+  const total = models[id].bytes + engineBytes + build.size;
   try {
-    const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle(models[id].directory);
-    const build = runtime();
-    for (const [name, expected] of [
-      ['model.gguf', models[id].bytes],
-      ['engine.js', engineBytes],
-      [build.file, build.size]
-    ]) {
-      const file = await (await dir.getFileHandle(name)).getFile();
-      if (file.size !== expected) return false;
+    const {dir, cache} = await modelStorage(id);
+    let missing = total;
+    for (const [file, size] of assets) {
+      if (dir) {
+        const handle = await dir.getFileHandle(file).catch(() => null);
+        if (handle && (await handle.getFile()).size === size) missing -= size;
+      } else {
+        const marker = await cache.match(cachePath(file + '.size'));
+        if (marker && Number(await marker.text()) === size) missing -= size;
+      }
     }
-    return true;
+    return {exists: true, missing};
   } catch {
-    return false;
+    return {exists: false, missing: total};
   }
 }
 
 export function canInstall() {
   return Boolean(
-    globalThis.Worker &&
-    globalThis.isSecureContext &&
-    globalThis.WebAssembly &&
-    navigator.storage?.getDirectory &&
-    // A synchronous file writer may be exposed only inside dedicated workers.
-    globalThis.FileSystemFileHandle &&
-    crypto.subtle &&
-    (!navigator.deviceMemory || navigator.deviceMemory >= 4)
+    globalThis.Worker && globalThis.isSecureContext && globalThis.WebAssembly &&
+    (globalThis.caches || (navigator.storage?.getDirectory && globalThis.FileSystemFileHandle)) &&
+    crypto.subtle && (!navigator.deviceMemory || navigator.deviceMemory >= 4)
   );
 }
 
 export async function removeModel(id = 'qwen') {
-  const root = await navigator.storage.getDirectory();
+  const name = models[id].directory;
+  if (globalThis.caches) await caches.delete(name);
+  if (!navigator.storage?.getDirectory) return;
   try {
-    await root.removeEntry(models[id].directory, { recursive: true });
+    const root = await navigator.storage.getDirectory();
+    await root.removeEntry(name, {recursive:true});
   } catch (error) {
     if (error.name !== 'NotFoundError') throw error;
   }
@@ -119,20 +135,9 @@ export async function createLocal(onProgress, signal, download = false, id = 'qw
   if (download && navigator.storage?.estimate) {
     const estimate = await navigator.storage.estimate().catch(() => null);
     signal.throwIfAborted();
-    if (estimate && estimate.quota - estimate.usage < models[id].bytes + engineBytes + runtime().size) {
-      // A returning user may need just the mobile engine, not another model.
-      let missing = models[id].bytes + engineBytes + runtime().size;
-      try {
-        const root = await navigator.storage.getDirectory();
-        const dir = await root.getDirectoryHandle(models[id].directory);
-        for (const [name, bytes] of [['model.gguf', models[id].bytes], ['engine.js', engineBytes], [runtime().file, runtime().size]]) {
-          const handle = await dir.getFileHandle(name).catch(() => null);
-          if (handle && (await handle.getFile()).size === bytes) missing -= bytes;
-        }
-      } catch { /* No reusable files. */ }
-      signal.throwIfAborted();
-      if (estimate.quota - estimate.usage < missing) throw Error('space');
-    }
+    if (estimate && estimate.quota - estimate.usage < (await modelState(id)).missing)
+      throw Error('space');
+    signal.throwIfAborted();
   }
   const worker = new Worker('/web/chat/model-worker.js', { type: 'module' });
   let active;

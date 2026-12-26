@@ -4,11 +4,17 @@ test.use({ serviceWorkers: 'block' });
 
 test.describe('cached chat', () => {
   test.use({ serviceWorkers: 'allow' });
-  test('answers offline on the first question after the site is cached', async ({ page, context }) => {
-    await page.goto('/');
+  test('answers offline on the first question after the site is cached', async ({ page, context, browserName }) => {
+    await page.goto('/#kalakaveri');
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    if (browserName === 'webkit') {
+      // Playwright's WebKit offline flag blocks even service worker navigations.
+      expect(await page.evaluate(async () => Boolean(await caches.match('/web/chat/brain.js')))).toBe(true);
+      await page.goto('/index.html#kalakaveri');
+      await page.evaluate(() => import('/web/chat/brain.js').then(() => true));
+    }
     await context.setOffline(true);
-    await page.goto('/index.html#kalakaveri');
+    if (browserName !== 'webkit') await page.goto('/index.html#kalakaveri');
     await page.locator('.kk-examples button').first().click();
     await expect(page.locator('.kk-reply')).toContainText('Kuha');
   });
@@ -97,7 +103,7 @@ test('model download needs a separate confirmation and cancelling keeps the guid
   await page.addInitScript(() => {
     Object.defineProperty(globalThis, 'LanguageModel', { value: undefined });
     Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
-    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+    if (navigator.storage) navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
   });
   await page.goto('/#kalakaveri');
   await page.locator('#kkModel').click();
@@ -122,7 +128,7 @@ test('a follow-up outside the guide can use the local model, but restrictions by
   await page.addInitScript(() => {
     Object.defineProperty(globalThis, 'LanguageModel', { value: undefined });
     Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
-    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+    if (navigator.storage) navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
   });
   await page.route('**/web/chat/model-worker.js', (route) =>
     route.fulfill({
@@ -152,7 +158,7 @@ test('Qwen uses the guide and recent questions, and protected answers stay with 
   await page.addInitScript(()=>{
     Object.defineProperty(globalThis,'LanguageModel',{value:undefined});
     Object.defineProperty(navigator,'deviceMemory',{value:4});
-    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+    if (navigator.storage) navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
   });
   await page.route('**/web/chat/model-worker.js', route => route.fulfill({
     contentType:'text/javascript',
@@ -190,14 +196,17 @@ test('Qwen uses the guide and recent questions, and protected answers stay with 
   await expect(page.locator('#kkActive')).toHaveText('Kalastusopas');
 });
 
-test('worker-only writing works without a window writer, and a failed download leaves the guide usable', async ({page}) => {
+test('a missing window writer does not hide the button and low quota leaves the guide usable', async ({page}) => {
   await page.addInitScript(() => {
     Object.defineProperty(globalThis, 'LanguageModel', {value:undefined});
     Object.defineProperty(navigator, 'deviceMemory', {value:undefined});
     // Older mobile WebKit has only a dedicated worker writer.
-    delete FileSystemFileHandle.prototype.createSyncAccessHandle;
-    delete FileSystemFileHandle.prototype.createWritable;
-    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+    if (globalThis.FileSystemFileHandle) {
+      delete FileSystemFileHandle.prototype.createSyncAccessHandle;
+      delete FileSystemFileHandle.prototype.createWritable;
+    }
+    if (!navigator.storage) Object.defineProperty(navigator, 'storage', {value:{}});
+    navigator.storage.estimate = async () => ({quota: 1024, usage: 0});
   });
   await page.goto('/#kalakaveri');
   const model = page.locator('#kkModel');
@@ -206,7 +215,7 @@ test('worker-only writing works without a window writer, and a failed download l
   await expect(dialog.locator('input[value="qwen"]')).toBeChecked();
   await expect(dialog.getByText('Lataa tekoäly')).toBeInViewport();
   await dialog.getByText('Lataa tekoäly').click();
-  await expect(page.locator('#kkStatus')).toContainText('lataus keskeytyi', {timeout:15000});
+  await expect(page.locator('#kkStatus')).toContainText('Tallennustila ei riitä');
   await page.fill('#kkQuestion', 'Miten uitan jigiä?');
   await page.getByRole('button', {name:'Lähetä kysymys'}).click();
   await expect(page.getByRole('log')).toContainText('Anna jigin vajota');
