@@ -23,6 +23,8 @@ export default defineConfig({
     },
     {
       name: 'kalakaveri-webkit',
+      retries: 0,
+      timeout: 15000,
       testMatch: /kalakaveri.*\.spec\.js$/,
       use: { ...devices['iPhone 13'], launchOptions: { executablePath: undefined } }
     }

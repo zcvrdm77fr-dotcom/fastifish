@@ -36,6 +36,12 @@ const server = http.createServer((req, res) => {
       return;
     }
     res.setHeader('Content-Type', types.get(path.extname(filePath).toLowerCase()) || 'application/octet-stream');
+    // WebKit upgrades even loopback subresources to HTTPS. This test server
+    // uses HTTP on 127.0.0.1 only. Keep the published page and its CSP intact.
+    if (requested === '/index.html') {
+      res.end(fs.readFileSync(filePath, 'utf8').replace('; upgrade-insecure-requests', ''));
+      return;
+    }
     fs.createReadStream(filePath).pipe(res);
   });
 });

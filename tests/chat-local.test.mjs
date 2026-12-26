@@ -116,3 +116,14 @@ test('the Qwen verifier works with several chunks and rejects an unknown model',
   assert.equal(checkedAnswer('<think>\n\n</think>\nKokeile lippaa.'),'Kokeile lippaa.');
   assert.throws(()=>checkedAnswer('<think>Kesken'));
 });
+
+test('mobile runtime is selected before downloading or validating the model', async () => {
+  const { runtime } = await import('../web/chat/local.js');
+  const standard = runtime({Suspending: true, validate: () => true}, 'Chrome');
+  const mobile = runtime({validate: () => true}, 'Mobile Safari');
+  assert.equal(standard.file, 'engine.wasm');
+  assert.equal(mobile.file, 'engine-mobile.wasm');
+  assert.match(mobile.url, /wllama-compat@4\.1\.0/);
+  assert.equal(runtime({Suspending: true, validate: () => false}, 'Safari'), mobile);
+  assert.equal(runtime({validate: () => true}, 'Firefox/130'), standard);
+});

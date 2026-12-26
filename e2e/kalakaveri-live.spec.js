@@ -3,15 +3,19 @@ import { test, expect } from '@playwright/test';
 // Explicit integration check with public assets in a fresh, disposable browser.
 test.describe.configure({ retries: 0 });
 test('Local AI answers in a real browser and reopens without a network', async ({ playwright, baseURL }, info) => {
-  const id = process.env.KALAKAVERI_LIVE;
-  test.skip(info.project.name !== 'desktop-chromium' || !['qwen', 'gemma'].includes(id));
+  const webkit = info.project.name === 'kalakaveri-webkit';
+  const id = process.env.KALAKAVERI_LIVE ||
+    (webkit && process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF_NAME === 'fix/kalakaveri-mobile-852de99' ? 'qwen' : '');
+  test.skip((!webkit && info.project.name !== 'desktop-chromium') || !['qwen', 'gemma'].includes(id));
   const title = id === 'gemma' ? 'Gemma 4' : 'Qwen3';
   test.setTimeout(600000);
-  const context = await playwright.chromium.launchPersistentContext('', {
-    baseURL, executablePath: process.env.CHROMIUM_PATH, serviceWorkers: 'allow'
+  const browser = webkit ? playwright.webkit : playwright.chromium;
+  const context = await browser.launchPersistentContext('', {
+    ...(webkit ? playwright.devices['iPhone 13'] : {executablePath: process.env.CHROMIUM_PATH}),
+    baseURL, serviceWorkers: 'allow'
   });
   try {
-    const page = context.pages()[0];
+    const page = context.pages()[0] || await context.newPage();
     await page.addInitScript(() => {
       Object.defineProperty(globalThis, 'LanguageModel', { value: undefined });
       Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
@@ -20,10 +24,19 @@ test('Local AI answers in a real browser and reopens without a network', async (
       if (/huggingface.co|cdn.jsdelivr.net|hf.co/.test(r.url()))
         console.log(new URL(r.url()).hostname, r.status());
     });
+    page.on('console', msg => {
+      if (msg.text().startsWith('Phase ')) console.log(msg.text());
+      if (msg.type() === 'error') console.log('Engine issue', msg.text().split('?')[0].slice(0,160));
+    });
     await page.goto('/#kalakaveri');
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {timeout:30000});
     const status = page.locator('#kkStatus');
     const model = page.locator('#kkModel');
+    await status.evaluate(el => {
+      new MutationObserver(() => {
+        if (!el.textContent.includes('%') || /· [05]?0 %/.test(el.textContent)) console.log('Phase', el.textContent);
+      }).observe(el, {childList:true});
+    });
     await model.click();
     await page.locator(`input[value="${id}"]`).check();
     await page.getByText('Lataa tekoäly', {exact:true}).click();
@@ -55,14 +68,4 @@ test('Local AI answers in a real browser and reopens without a network', async (
   } finally {
     await context.close();
   }
-});
-
-// Compare the mobile build with its published npm artifact before pinning it.
-test('check public Wllama compatibility asset', async ({ request }, info) => {
-  test.skip(info.project.name !== 'desktop-chromium');
-  const {createHash} = await import('node:crypto');
-  const file = await request.get('https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.1.0/wasm/wllama.wasm');
-  expect(file.ok()).toBeTruthy();
-  const bytes = await file.body();
-  console.log('Mobile wasm', bytes.length, createHash('sha384').update(bytes).digest('base64'));
 });

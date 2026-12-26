@@ -13,7 +13,14 @@ test.describe('cached chat', () => {
     await expect(page.locator('.kk-reply')).toContainText('Kuha');
   });
 });
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, browserName }) => {
+  if (browserName === 'webkit') {
+    page.on('pageerror', err => console.log('WebKit error', err.message.slice(0,200)));
+    page.on('requestfailed', req => {
+      if (req.url().includes('127.0.0.1') && req.resourceType()==='script')
+        console.log('WebKit script', req.url().split('?')[0], req.failure()?.errorText);
+    });
+  }
   await page.route('https://**', (route) => route.abort());
 });
 
@@ -95,7 +102,9 @@ test('model download needs a separate confirmation and cancelling keeps the guid
   await page.goto('/#kalakaveri');
   await page.locator('#kkModel').click();
   await expect(page.getByRole('dialog')).toContainText('2,55 Gt');
-  await expect(page.locator('[value="gemma"]')).toBeChecked();
+  const phone = await page.evaluate(() => matchMedia('(pointer: coarse) and (max-width: 900px)').matches);
+  await expect(page.locator(phone ? '[value="qwen"]' : '[value="gemma"]')).toBeChecked();
+  await page.locator('[value="gemma"]').check();
   await page.locator('[value="qwen"]').check();
   await expect(page.locator('[value="gemma"]')).not.toBeChecked();
   await page.getByRole('button', { name: 'Peruuta' }).click();
@@ -179,4 +188,26 @@ test('Qwen uses the guide and recent questions, and protected answers stay with 
   await expect(page.locator('#kkLog')).not.toContainText('Virheellinen kutsu');
   await page.locator('#kkClear').click();
   await expect(page.locator('#kkActive')).toHaveText('Kalastusopas');
+});
+
+test('worker-only writing works without a window writer, and a failed download leaves the guide usable', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'LanguageModel', {value:undefined});
+    Object.defineProperty(navigator, 'deviceMemory', {value:undefined});
+    // Older mobile WebKit has only a dedicated worker writer.
+    delete FileSystemFileHandle.prototype.createSyncAccessHandle;
+    delete FileSystemFileHandle.prototype.createWritable;
+    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+  });
+  await page.goto('/#kalakaveri');
+  const model = page.locator('#kkModel');
+  await model.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('input[value="qwen"]')).toBeChecked();
+  await expect(dialog.getByText('Lataa tekoäly')).toBeInViewport();
+  await dialog.getByText('Lataa tekoäly').click();
+  await expect(page.locator('#kkStatus')).toContainText('lataus keskeytyi', {timeout:15000});
+  await page.fill('#kkQuestion', 'Miten uitan jigiä?');
+  await page.getByRole('button', {name:'Lähetä kysymys'}).click();
+  await expect(page.getByRole('log')).toContainText('Anna jigin vajota');
 });

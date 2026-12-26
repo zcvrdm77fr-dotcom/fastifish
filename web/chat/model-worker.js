@@ -1,4 +1,4 @@
-import { models, engineBytes, wasmBytes } from './local.js';
+import { models, engineBytes, runtime } from './local.js';
 
 const cdn = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/';
 let selected;
@@ -60,11 +60,12 @@ async function asset(dir, download, name, url, size, hash) {
   let file = await handle.getFile();
   if (file.size !== size) {
     if (!download) throw new Error('missing');
+    if (!hash) progress('Ladataan tekoälyä · 0 %');
     const response = await fetch(url, {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       cache: 'no-store'
-    });
+    }).catch(() => { throw Error('download'); });
     if (!response.ok || !response.body) throw new Error('download');
     let bytes = 0;
     let last = -1;
@@ -101,7 +102,11 @@ async function asset(dir, download, name, url, size, hash) {
 async function initialize(download, id) {
   if (!Object.hasOwn(models, id)) throw Error('unsupported');
   selected = models[id];
-  const root = await navigator.storage.getDirectory();
+  const files = globalThis.FileSystemFileHandle?.prototype;
+  if (!files?.createWritable && !files?.createSyncAccessHandle) throw Error('unsupported');
+  const root = await navigator.storage.getDirectory().catch(() => { throw Error('storage'); });
+  const build = runtime();
+  progress('Valmistellaan tekoälyä…');
   const dir = await root.getDirectoryHandle(selected.directory, { create: download });
   const js = await asset(
     dir,
@@ -111,25 +116,22 @@ async function initialize(download, id) {
     engineBytes,
     'Gt9OdIzKT3fWa8iVFJXzPBLdUtdTPMf3qbHhxrJAG9xZPBfp5kLfRktln9MXCMwQ'
   );
-  const wasm = await asset(
-    dir,
-    download,
-    'engine.wasm',
-    cdn + 'wasm/wllama.wasm',
-    wasmBytes,
-    'fTPrE/yOX/LDzbbPAhl2pgdbnUrPuFEgZEmRPZy4MxPKCJjQ+m+0LGQr5KqXUe1z'
-  );
+  const wasm = await asset(dir, download, build.file, build.url, build.size, build.integrity);
   const script = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
   const binary = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }));
   const { Wllama } = await import(script);
   if (!(await WebAssembly.validate(await wasm.arrayBuffer()))) throw new Error('unsupported');
-  const model = await asset(dir, download, 'model.gguf', selected.url, selected.bytes);
-  progress('Käynnistetään tekoälyä laitteellasi…');
   const quiet = () => {};
   engine = new Wllama(
     { default: binary },
     { logger: { log: quiet, debug: quiet, warn: quiet, error: quiet } }
   );
+  // Never let the library fetch an uncached fallback (including when offline).
+  engine.setCompat({ wasm: binary });
+  if (engine.getWorkerResources().compat !== (build.file === 'engine-mobile.wasm'))
+    throw Error('unsupported');
+  const model = await asset(dir, download, 'model.gguf', selected.url, selected.bytes);
+  progress('Käynnistetään tekoälyä laitteellasi…');
   await engine.loadModel([model], {
     n_ctx: 2048,
     n_batch: 64,
@@ -201,7 +203,7 @@ self.onmessage = async ({ data }) => {
       error:
         error.name === 'QuotaExceededError' || error.message === 'space'
           ? 'space'
-          : ['unsupported', 'integrity', 'download', 'incomplete', 'size'].includes(error.message)
+          : ['unsupported', 'storage', 'integrity', 'download', 'incomplete', 'size'].includes(error.message)
             ? error.message
             : 'failed'
     });

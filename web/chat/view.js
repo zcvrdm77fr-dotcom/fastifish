@@ -98,7 +98,8 @@ function chooseModel() {
   const options = dialog.querySelectorAll('input[name="engine"]');
   const notice = document.getElementById('kkNotice');
   const confirm = dialog.querySelector('[value="ok"]');
-  const recommended = navigator.deviceMemory >= 8 ? 'gemma' : 'qwen';
+  const phone = matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
+  const recommended = !phone && navigator.deviceMemory >= 8 ? 'gemma' : 'qwen';
   const preferred = installed.has(selected) ? selected
     : installed.has(recommended) ? recommended
     : [...installed][0] || (builtIn === 'available' || !canInstall() ? 'native' : recommended);
@@ -143,6 +144,8 @@ async function startModel(requested = null) {
   const id = await chooseModel();
   if (!id || !page.classList.contains('active')) return;
   selected = id;
+  // On a phone the composer can be a whole screen below the download button.
+  if (!welcome.hidden) welcome.before(status);
   const useBuiltIn = id === 'native';
   boot = new AbortController();
   const { signal } = boot;
@@ -172,15 +175,17 @@ async function startModel(requested = null) {
     if (signal.aborted) return;
     stopModel();
     status.textContent =
-      error.message === 'space'
-        ? 'Tallennustila ei riitä. Kokeile tavallisessa selainikkunassa tai vapauta tilaa.'
-        : error.message === 'unsupported'
-          ? 'Tämä selain ei tue ladattavaa mallia. Opas toimii edelleen.'
-          : error.message === 'integrity'
-            ? 'Latauksen tarkistus epäonnistui. Viallinen tiedosto poistettiin.'
-            : ['download', 'size', 'incomplete'].includes(error.message)
-              ? 'Mallin lataus keskeytyi. Tarkista yhteys ja kokeile uudelleen.'
-              : 'Tekoäly ei käynnistynyt. Tarkista yhteys ja laitteen muisti. Voit jatkaa oppaan kanssa.';
+      error.message === 'storage'
+        ? 'Selain ei salli mallin tallennusta. Avaa fastfishin.com tavallisessa selainikkunassa.'
+        : error.message === 'space'
+          ? 'Tallennustila ei riitä. Kokeile tavallisessa selainikkunassa tai vapauta tilaa.'
+          : error.message === 'unsupported'
+            ? 'Tämä selain ei tue ladattavaa mallia. Opas toimii edelleen.'
+            : error.message === 'integrity'
+              ? 'Latauksen tarkistus epäonnistui. Viallinen tiedosto poistettiin.'
+              : ['download', 'size', 'incomplete'].includes(error.message)
+                ? 'Mallin lataus keskeytyi. Tarkista yhteys ja kokeile uudelleen.'
+                : 'Tekoäly ei käynnistynyt. Tarkista yhteys ja laitteen muisti. Voit jatkaa oppaan kanssa.';
   }
 }
 
@@ -351,6 +356,7 @@ async function ask(text) {
   page.classList.add('kk-thread');
   clear.hidden = log.hidden = false;
   welcome.hidden = true;
+  if (status.parentNode === page) form.before(status);
   next.replaceChildren();
   const turn = document.createElement('div');
   turn.className = 'kk-turn';

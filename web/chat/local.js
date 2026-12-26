@@ -17,16 +17,40 @@ export const models = {
   }
 };
 export const engineBytes = 195370;
-export const wasmBytes = 10126184;
+const standard = {
+  file: 'engine.wasm',
+  url: 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm/wllama.wasm',
+  size: 10126184,
+  integrity: 'fTPrE/yOX/LDzbbPAhl2pgdbnUrPuFEgZEmRPZy4MxPKCJjQ+m+0LGQr5KqXUe1z'
+};
+const compatible = {
+  file: 'engine-mobile.wasm',
+  url: 'https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.1.0/wasm/wllama.wasm',
+  size: 16841276,
+  integrity: '8QpGjv+t1/gqcx8M2pm2QIAgFgKrqqQsz0hGPy35Ej+xsA3XZ43ENPpHk0gaBxKP'
+};
+
+// Match Wllama 4.1's build selection in the window and the worker. The
+// standard build needs relaxed SIMD, and outside Firefox it needs JSPI too.
+export function runtime(wasm = globalThis.WebAssembly, ua = navigator.userAgent) {
+  if (!wasm?.Suspending && !/Firefox\//.test(ua)) return compatible;
+  // Validate a tiny module with i8x16.relaxed_swizzle without running it.
+  const relaxed = wasm?.validate(new Uint8Array([
+    0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,15,
+    1,13,0,65,0,253,15,65,0,253,15,253,128,2,11
+  ]));
+  return relaxed ? standard : compatible;
+}
 
 export async function savedModel(id = 'qwen') {
   try {
     const root = await navigator.storage.getDirectory();
     const dir = await root.getDirectoryHandle(models[id].directory);
+    const build = runtime();
     for (const [name, expected] of [
       ['model.gguf', models[id].bytes],
       ['engine.js', engineBytes],
-      ['engine.wasm', wasmBytes]
+      [build.file, build.size]
     ]) {
       const file = await (await dir.getFileHandle(name)).getFile();
       if (file.size !== expected) return false;
@@ -43,8 +67,8 @@ export function canInstall() {
     globalThis.isSecureContext &&
     globalThis.WebAssembly &&
     navigator.storage?.getDirectory &&
-    (globalThis.FileSystemFileHandle?.prototype.createWritable ||
-      globalThis.FileSystemFileHandle?.prototype.createSyncAccessHandle) &&
+    // A synchronous file writer may be exposed only inside dedicated workers.
+    globalThis.FileSystemFileHandle &&
     crypto.subtle &&
     (!navigator.deviceMemory || navigator.deviceMemory >= 4)
   );
@@ -95,8 +119,20 @@ export async function createLocal(onProgress, signal, download = false, id = 'qw
   if (download && navigator.storage?.estimate) {
     const estimate = await navigator.storage.estimate().catch(() => null);
     signal.throwIfAborted();
-    if (estimate && estimate.quota - estimate.usage < models[id].bytes + engineBytes + wasmBytes)
-      throw Error('space');
+    if (estimate && estimate.quota - estimate.usage < models[id].bytes + engineBytes + runtime().size) {
+      // A returning user may need just the mobile engine, not another model.
+      let missing = models[id].bytes + engineBytes + runtime().size;
+      try {
+        const root = await navigator.storage.getDirectory();
+        const dir = await root.getDirectoryHandle(models[id].directory);
+        for (const [name, bytes] of [['model.gguf', models[id].bytes], ['engine.js', engineBytes], [runtime().file, runtime().size]]) {
+          const handle = await dir.getFileHandle(name).catch(() => null);
+          if (handle && (await handle.getFile()).size === bytes) missing -= bytes;
+        }
+      } catch { /* No reusable files. */ }
+      signal.throwIfAborted();
+      if (estimate.quota - estimate.usage < missing) throw Error('space');
+    }
   }
   const worker = new Worker('/web/chat/model-worker.js', { type: 'module' });
   let active;
