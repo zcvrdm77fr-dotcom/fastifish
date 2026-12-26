@@ -103,19 +103,31 @@
 
 <link rel="stylesheet" href="/web/ui/lake.css">
 <link rel="stylesheet" href="/web/ui/content-pages.css">
+<link rel="stylesheet" href="/web/trip/trip.css">
+<script defer src="/web/feed/feed-config.js"></script>
+<script type="module" src="/web/trip/view.js"></script>
 </head>
 
 <body>
-<div class="topbar"><div class="topbar-inner"><a class="brand" href="/">FastFishing</a><a href="/#keli">Kelimittari</a><a href="/kalastusoppaat.html">Oppaat</a><button class="theme-toggle-fab" id="themeToggleFab" type="button" aria-label="Vaihda tumma/vaalea tila" title="Tumma/vaalea tila">
-<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
-</button></div></div>
-
+<div class="topbar"><div class="topbar-inner">
+<a class="brand" href="/">FastFishing</a>
+<a href="/#keli" data-trip-en="Weather">Keli</a>
+<a href="/#merikartta" data-trip-en="Map">Kartta</a>
+<button id="tripLang" type="button" lang="en" aria-label="English">EN</button>
+<button class="theme-toggle" id="themeToggle" type="button" aria-label="Vaihda teemaa">◐</button>
+</div></div>
+<main class="trip-page">
+<section id="trip" data-view="lure" aria-labelledby="tripHeading">
+<h1 id="tripHeading">Miten kalastat?</h1>
+<div id="tripBody"><noscript>Ota JavaScript käyttöön tai lue alta koko opas.</noscript></div>
+</section>
+<details id="longGuide" lang="fi">
+<summary data-trip-en="Read the full guide (Finnish)">Lue koko opas</summary>
 <header class="hero">
 <div class="container">
 <nav class="crumb" aria-label="Murupolku"><a href="/">Etusivu</a> → <a href="/kalastusoppaat.html">Kalastusoppaat</a> → Vieheen valinta</nav>
 <span class="eyebrow">Ajattelutapa, ei taulukko</span>
-<h1>Vieheen valinta: neljä kysymystä ennen heittoa</h1>
+<h2>Vieheen valinta: neljä kysymystä ennen heittoa</h2>
 <img class="guide-cover" src="/web/ui/vaappu.webp" srcset="/web/ui/vaappu-sm.webp 560w, /web/ui/vaappu.webp 1120w" sizes="(max-width: 760px) 96vw, 680px" width="1120" height="448" alt="Nivelvaappu lähikuvassa" data-alt-en="Close-up of a jointed fishing plug" loading="lazy" decoding="async">
 
 <p>
@@ -131,7 +143,7 @@ Tässä oppaassa ei toisteta taas kerran samoja koko- ja väritaulukoita, jotka 
 </div>
 </header>
 
-<main class="container">
+
 
 <details class="toc">
 <summary>Sisällys</summary>
@@ -247,7 +259,7 @@ Loput täydentyvät ajan myötä sen mukaan, mitä lajeja ja vesistöjä kalasta
 </ul>
 <p>Rohkeita kokeiluja ja oikeaan osunutta valintaa!</p>
 </article>
-
+</details>
 </main>
 
 <footer>

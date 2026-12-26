@@ -90,15 +90,30 @@
 <script defer src="/placements.js"></script>
 <link rel="stylesheet" href="/web/ui/lake.css">
 <link rel="stylesheet" href="/web/ui/content-pages.css">
+<link rel="stylesheet" href="/web/trip/trip.css">
+<script defer src="/web/feed/feed-config.js"></script>
+<script type="module" src="/web/trip/view.js"></script>
 </head>
 <body>
-<div class="topbar"><div class="shell topbar-inner"><a class="brand" href="/">FastFishing</a><nav class="nav" aria-label="Päänavigaatio"><a href="/#keli">Keli</a><a href="/#merikartta">Kartta</a><a href="kalastusoppaat.html">Oppaat</a><a href="tietoa-meista.html">Tietoa meistä</a><button class="theme-toggle" id="themeToggle" type="button" aria-label="Vaihda tumma tai vaalea tila">◐</button></nav></div></div>
-
-<header class="hero"><div class="shell"><nav class="crumb" aria-label="Murupolku"><a href="/">Etusivu</a> → <a href="kalastusoppaat.html">Kalastusoppaat</a> → Kalareissun suunnittelu</nav><span class="eyebrow">Suunnitelma ennen lähtöä</span><h1>Kalareissun suunnittelu 10 minuutissa</h1>
+<div class="topbar"><div class="topbar-inner">
+<a class="brand" href="/">FastFishing</a>
+<a href="/#keli" data-trip-en="Weather">Keli</a>
+<a href="/#merikartta" data-trip-en="Map">Kartta</a>
+<button id="tripLang" type="button" lang="en" aria-label="English">EN</button>
+<button class="theme-toggle" id="themeToggle" type="button" aria-label="Vaihda teemaa">◐</button>
+</div></div>
+<main class="trip-page">
+<section id="trip" data-view="plan" aria-labelledby="tripHeading">
+<h1 id="tripHeading">Reissusuunnitelma</h1>
+<div id="tripBody"><noscript>Ota JavaScript käyttöön tai lue alta koko opas.</noscript></div>
+</section>
+<details id="longGuide" lang="fi">
+<summary data-trip-en="Read the full guide (Finnish)">Lue koko opas</summary>
+<header class="hero"><div class="shell"><nav class="crumb" aria-label="Murupolku"><a href="/">Etusivu</a> → <a href="kalastusoppaat.html">Kalastusoppaat</a> → Kalareissun suunnittelu</nav><span class="eyebrow">Suunnitelma ennen lähtöä</span><h2>Kalareissun suunnittelu 10 minuutissa</h2>
 <img class="guide-cover" src="/web/ui/reitti.webp" srcset="/web/ui/reitti-sm.webp 560w, /web/ui/reitti.webp 1120w" sizes="(max-width: 760px) 96vw, 680px" width="1120" height="448" alt="Soutuveneen keula Tuomiojärven rannalla" data-alt-en="Bow of a rowing boat by Lake Tuomiojärvi" loading="lazy" decoding="async">
 <p class="lead">Hyvä kalareissu ei ala 87/100-lukemasta vaan suunnitelmasta: mihin menet ensin, mitä kokeilet, milloin vaihdat paikkaa ja mikä on varavaihtoehto. Tämä opas näyttää yhden tavan muuttaa FastFishingin sää, kartta ja lajiohjeet konkreettiseksi lähtösuunnitelmaksi.</p><div class="article-meta"><span>Kirjoittaja <a href="tietoa-meista.html" rel="author">FastFishingin ylläpitäjä</a></span><span>Harrastuskalastajan käytännön työnkulku</span><span>Julkaistu <time datetime="2026-09-03">3.9.2026</time></span></div></div></header>
 
-<main class="shell">
+
 <nav class="toc" aria-label="Sisällys"><strong>Sisällys</strong><ul><li><a href="#idea">Mitä tällä ratkaistaan?</a></li><li><a href="#kymmenen">10 minuutin suunnitelma</a></li><li><a href="#muuta">Mitä muutan ensin?</a></li><li><a href="#esimerkit">Kolme esimerkkireissua</a></li><li><a href="#kartta">Kartan käyttö</a></li><li><a href="#rajat">Mitä mittari ei tiedä</a></li><li><a href="#paivakirja">60 sekunnin reissumuistiinpano</a></li></ul></nav>
 
 <article class="card" id="idea"><h2>Mitä tällä suunnitelmalla ratkaistaan?</h2><p>Kalakelimittarin yleisin väärinkäyttö olisi katsoa yksi numero ja tehdä siitä päätelmä, että kala joko syö tai ei syö. FastFishing ei pysty tietämään, onko juuri valitun ruovikon reunassa hauki, missä syvyydessä ahvenparvi liikkuu tai onko kuha jo siirtynyt hämärässä matalampaan veteen. Siksi kelipistettä kannattaa käyttää ennen kaikkea <strong>kahden ajankohdan vertailuun</strong> ja oman lähtösuunnitelman järjestämiseen.</p><p>Tämän sivun työnkulussa jokaiselle reissulle valitaan neljä asiaa etukäteen: ensisijainen aika, aloituspaikka, varapaikka ja kaksi selvästi erilaista viehe- tai esitystapaa. Lisäksi päätetään etukäteen, mikä havainto saa muuttamaan suunnitelmaa. Tavoite ei ole ennustaa saalista vaan vähentää rannassa tapahtuvaa arvontaa.</p><div class="note"><strong>FastFishingin oma periaate:</strong> muuta kerrallaan mahdollisimman vähän. Jos vaihdat yhtä aikaa paikkaa, syvyyttä, viehettä ja uittonopeutta, et jälkikäteen tiedä mikä muutos auttoi.</div></article>
@@ -121,6 +136,7 @@
 <article class="card" id="paivakirja"><h2>60 sekunnin reissumuistiinpano</h2><p>Jos haluat, että FastFishingistä ja omasta kokemuksesta tulee ajan myötä hyödyllisempi yhdistelmä, kirjaa reissun jälkeen vain muutama asia. Täydellinen kalastuspäiväkirja jää helposti tekemättä; minuutin muistiinpano tulee tehtyä useammin.</p><div class="checksheet"><strong>Kirjaa nämä viisi kohtaa:</strong><ol><li><strong>Aika ja paikka:</strong> milloin oikeasti kalastit ja mikä oli pääasiallinen alue?</li><li><strong>Kohdelaji ja havainto:</strong> saalis, tärpit, seuraukset, pintakäynnit tai kaikuluotainhavainnot.</li><li><strong>Toiminut syvyys tai rakenne:</strong> matala, penkka, kasvillisuuden reuna, selkävesi tai muu oma kuvaus.</li><li><strong>Vieheen olennaisin ominaisuus:</strong> esimerkiksi pieni jigi hitaasti pohjan lähellä – tuotemerkkiä tärkeämpää on mitä viehe teki.</li><li><strong>Yksi asia jonka muuttaisit:</strong> lähtisitkö tuntia myöhemmin, aloittaisitko paikasta B vai vaihtaisitko nopeammin syvyyttä?</li></ol></div><p>Kolmen tai neljän reissun jälkeen voit verrata muistiinpanoja. Jos sama havainto toistuu omalla järvelläsi, se on sinulle arvokkaampi paikallinen sääntö kuin yleinen verkkovinkki. Älä kuitenkaan tee yhdestä onnistuneesta illasta ikuista totuutta: vuodenaika, veden lämpötila ja kalojen sijainti muuttuvat.</p><div class="note"><strong>Hyvä tavoite seuraavalle reissulle:</strong> älä yritä “todistaa” FastFishingin pistettä oikeaksi. Yritä oppia yksi asia paikasta tai kalasta, jota voit käyttää seuraavalla kerralla.</div></article>
 
 <article class="card"><h2>Jatka tästä</h2><p>Kun lähtösuunnitelma on valmis, valitse kohdelajille tai tekniikalle tarkempi opas. <a href="ahvenen-kalastus.html">Ahvenopas</a>, <a href="hauen-kalastus.html">haukiopas</a> ja <a href="kuhan-kalastus.html">kuhaopas</a> keskittyvät kalan etsimiseen. <a href="jigikalastus.html">Jigikalastusopas</a> auttaa esitystavan kanssa ja <a href="vieheen-valinta.html">vieheen valinta</a> tilanteessa, jossa paikka on jo päätetty mutta viehelaatikko aiheuttaa enemmän kysymyksiä kuin vastauksia.</p><p class="mini">Oppaan tarkoitus on auttaa tekemään parempi päätös ennen lähtöä. Se ei ole saalistakuu, eikä lupa-, rajoitus- tai turvallisuustietoa pidä korvata tämän sivun neuvoilla.</p></article>
+</details>
 </main>
 
 <footer><div class="shell">FastFishing on riippumaton harrastusprojekti. Käytännön oppaat eivät korvaa paikallisia kalastusrajoituksia tai turvallisuusarviota.<div class="footer-links"><a href="/">Etusivu</a><a href="kalastusoppaat.html">Kalastusoppaat</a><a href="metodologia.html">Metodologia</a><a href="toimitusperiaatteet.html">Toimitusperiaatteet</a><a href="tietosuoja.html">Tietosuojaseloste</a></div></div></footer>
