@@ -1,5 +1,6 @@
 import { LOCATIONS } from '../data/locations.js';
 import { selection } from '../state.js';
+import { readTrip, rememberTrip } from '../trip/selection.js';
 
 const locSel = document.getElementById("locationSelect");
 const spSel = document.getElementById("speciesSelect");
@@ -30,8 +31,14 @@ function initSelects() {
 
   // Etsitään Naantali oletukseksi, jos löytyy
   const defaultIdx = LOCATIONS.findIndex(l => l.name.includes("Naantali"));
-  if (defaultIdx !== -1) locSel.value = defaultIdx;
+  const saved = readTrip();
+  if (saved.place) {
+    const index = LOCATIONS.indexOf(saved.place);
+    locSel.value = index < 0 ? addDynamicLocation(saved.place) : index;
+    spSel.value = saved.fish;
+  } else if (defaultIdx !== -1) locSel.value = defaultIdx;
 }
 initSelects();
+document.addEventListener('ff-selection', () => rememberTrip(resolveLocation(locSel.value), spSel.value));
 
 export { locSel, spSel, searchInput, locCountEl, DYNAMIC_LOCATIONS, resolveLocation, addDynamicLocation };
