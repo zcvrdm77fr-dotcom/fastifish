@@ -127,3 +127,45 @@ test('mobile runtime is selected before downloading or validating the model', as
   assert.equal(runtime({Suspending: true, validate: () => false}, 'Safari'), mobile);
   assert.equal(runtime({validate: () => true}, 'Firefox/130'), standard);
 });
+
+test('cache-only storage verifies bytes, tracks a complete model and deletes only its own files', async t => {
+  const { models, cachePath, runtime, engineBytes, modelState, removeModel } = await import('../web/chat/local.js');
+  const stores = new Map([['unrelated', new Map()]]);
+  const entries = new Map();
+  const messages = [];
+  const cache = {
+    async match(key) { return entries.get(key)?.clone(); },
+    async put(key, value) { entries.set(key, value); },
+    async delete(key) { return entries.delete(key); }
+  };
+  const globals = {
+    self: {postMessage: message => messages.push(message)},
+    navigator: {userAgent: 'Mobile Safari'},
+    caches: {
+      async has(name) { return stores.has(name); },
+      async open(name) { stores.set(name, cache); return cache; },
+      async delete(name) { return stores.delete(name); }
+    },
+    fetch: async () => new Response(new Uint8Array(engineBytes))
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, {configurable: true, value});
+    t.after(() => {
+      if (old) Object.defineProperty(globalThis, key, old);
+      else delete globalThis[key];
+    });
+  }
+  assert.equal((await modelState('qwen')).exists, false);
+  await import('../web/chat/model-worker.js');
+  await self.onmessage({data: {init:true, id:'qwen', download:true}});
+  assert.equal(messages.at(-1).error, 'integrity');
+  assert.equal(entries.size, 0);
+  assert.ok((await modelState('qwen')).missing > 0);
+  const build = runtime();
+  for (const [name, size] of [['model.gguf', models.qwen.bytes], ['engine.js', engineBytes], [build.file, build.size]])
+    await cache.put(cachePath(name + '.size'), new Response(String(size)));
+  assert.equal((await modelState('qwen')).missing, 0);
+  await removeModel('qwen');
+  assert.deepEqual([...stores.keys()], ['unrelated']);
+});

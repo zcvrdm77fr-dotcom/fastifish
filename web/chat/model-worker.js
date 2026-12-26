@@ -151,6 +151,21 @@ async function asset({dir,cache}, download, name, url, size, hash) {
   return file;
 }
 
+// Wllama's default cache requires OPFS even when loading a verified Blob.
+// Use session storage for the engine's own metadata on cache-only browsers.
+// We pass the model directly, so it isn't duplicated in this store.
+function sessionBackend() {
+  const entries = new Map();
+  return {
+    isSupported: () => true,
+    read: async key => entries.get(key) || null,
+    getSize: async key => entries.get(key)?.size ?? -1,
+    list: async () => Array.from(entries, ([key, blob]) => ({key, size: blob.size})),
+    delete: async key => { entries.delete(key); },
+    write: async (key, stream) => { entries.set(key, await new Response(stream).blob()); }
+  };
+}
+
 async function initialize(download, id) {
   if (!Object.hasOwn(models, id)) throw Error('unsupported');
   selected = models[id];
@@ -171,12 +186,15 @@ async function initialize(download, id) {
   const wasm = await asset(storage, download, build.file, build.url, build.size, build.integrity);
   const script = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
   const binary = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }));
-  const { Wllama } = await import(script);
+  const { Wllama, CacheManager } = await import(script);
   if (!(await WebAssembly.validate(await wasm.arrayBuffer()))) throw new Error('unsupported');
   const quiet = () => {};
   engine = new Wllama(
     { default: binary },
-    { logger: { log: quiet, debug: quiet, warn: quiet, error: quiet } }
+    {
+      cacheManager: storage.cache ? new CacheManager([sessionBackend()]) : undefined,
+      logger: { log: quiet, debug: quiet, warn: quiet, error: quiet }
+    }
   );
   // Never let the library fetch an uncached fallback (including when offline).
   engine.setCompat({ wasm: binary });
@@ -251,6 +269,7 @@ self.onmessage = async ({ data }) => {
     }
     self.postMessage({ answer: await reply(data.prompt) });
   } catch (error) {
+    if (data.init) console.warn('Model setup', error.name, error.message.split('?')[0].slice(0,120));
     self.postMessage({
       error:
         error.name === 'QuotaExceededError' || error.message === 'space'

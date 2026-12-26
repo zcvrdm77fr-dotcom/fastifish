@@ -27,7 +27,7 @@ test('Local AI answers in a real browser and reopens without a network', async (
         console.log(new URL(r.url()).hostname, r.status());
     });
     page.on('console', msg => {
-      if (msg.text().startsWith('Phase ')) console.log(msg.text());
+      if (/^(Phase |Model setup )/.test(msg.text())) console.log(msg.text());
       if (msg.type() === 'error') console.log('Engine issue', msg.text().split('?')[0].slice(0,160));
     });
     await page.goto('/#kalakaveri');
