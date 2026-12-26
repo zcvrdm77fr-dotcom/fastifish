@@ -6,6 +6,7 @@
 - **Kartta** näyttää kalapaikkoja, syvyysrakenteita ja väyliä reissun suunnitteluun. Se ei sovellu navigointiin.
 - **Pilkkitila** tallentaa reiät ja saaliit selaimeen. Jäätilanne ja pilkkikeli näytetään erikseen.
 - **Saalisvirta ja Kalakisa** tukevat kuvia, kommentteja, profiileja ja kutsulla toimivia yksityiskisoja.
+- **[Kalakaveri](https://fastfishin.com/#kalakaveri)** vastaa suomeksi kalastuskysymyksiin ja käyttää Keli-sivun valmista ennustetta. Selaimessa toimiva lähimmän naapurin luokitin vertaa kysymystä oppaan esimerkkeihin. Laji, ajankohta ja olosuhteet tarkentavat vastausta. Keskustelu säilyy vain avoimen sivun muistissa.
 - [Oppaat](https://fastfishin.com/kalastusoppaat.html) ja [Viehelabra](https://fastfishin.com/viehelabra.html) auttavat valitsemaan tekniikan ja vieheen.
 
 ## Paikallinen käynnistys
@@ -34,6 +35,7 @@ Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sov
 | `web/forecast/`, `web/places/`, `web/data/` | FMI, Open-Meteo, sijaintihaku ja sisältö |
 | `web/map/`, `app.js`, `inland-depth/` | Leaflet, tarvittaessa ladattavat analyysit ja SYKEn syvyysaineisto |
 | `web/ice/`, `web/lures/`, `web/feed/` | Pilkkipäiväkirja, vieheet ja saalisvirta |
+| `web/chat/` | Kalakaverin kysymysluokitin, lajien ja ennusteiden käsittely, paikallinen kielimalli ja keskustelunäkymä |
 | `saaliit/`, `kisa/` | Kirjautuminen sekä julkiset ja yksityiset kisanäkymät |
 | `server.js`, `backend/` | Express 5, SQLite, evästeistunnot, kuvien käsittely, ajastimet |
 | `scripts/`, `tests/`, `e2e/` | Aineistot, laaduntarkistukset, Node- ja Playwright-testit |
@@ -58,6 +60,8 @@ Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sov
 Asenna selaintesteihin Chromium komennolla `npx playwright install chromium` tai määritä `CHROMIUM_PATH`. Selainkoodi toimii suoraan ES-moduuleina. Build ei muodosta erillistä JavaScript-pakettia.
 
 ## Asetukset
+
+Kalakaveri toimii ilman API-avainta tai palvelinasetuksia. Tuetuissa selaimissa käyttäjä voi erikseen ottaa käyttöön laitteen oman kielimallin. Selain voi ladata mallin ja kieliparit. Jos ne puuttuvat tai vastaus epäonnistuu, Kalakaveri käyttää oppaan vastauksia. Ennusteet ja tunnistetut lupia tai turvallisuutta koskevat kysymykset käsitellään erikseen. Lisää uudet opasaiheet ja kysymysesimerkit tiedostoon `web/chat/knowledge.js`. Testaa myös uusia sanamuotoja tiedostossa `tests/chat.test.mjs`.
 
 | Muuttuja | Käyttö |
 | --- | --- |

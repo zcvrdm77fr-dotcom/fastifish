@@ -167,6 +167,7 @@
 <link rel="stylesheet" href="/web/editorial/adsense-quality.css">
 <link rel="stylesheet" href="/web/forecast/weather-share.css">
 <link rel="stylesheet" href="/web/ui/lake.css">
+<link rel="stylesheet" href="/web/chat/chat.css">
 </head>
 <body>
 
@@ -190,6 +191,7 @@
         <button type="button" class="tab-btn ff-more-btn" aria-controls="morePages" aria-expanded="false" data-en="More">Lisää</button>
         <div id="morePages" class="ff-more-menu" hidden>
           <div class="ff-more-title" data-en="Lures &amp; fish">Vieheet & kalat</div>
+          <button type="button" class="tab-btn ff-more-item" data-page="kalakaveri" data-en="Fishing assistant (FI)">Kalakaveri</button>
           <button class="tab-btn ff-more-item" data-page="uistimet" data-en="Lures">Uistimet</button>
           <button class="tab-btn ff-more-item" data-page="kalalajit" data-en="Species">Kalalajit</button>
           <a class="ff-more-item" href="/viehelabra.html" data-en="3D lure lab">Viehelabra 3D</a>
@@ -203,6 +205,14 @@
       </div>
     </nav>
     <div class="topbar-actions">
+      <a class="ask-fish" href="#kalakaveri" data-go="kalakaveri" aria-label="Kalakaveri" title="Kalakaveri">
+        <svg viewBox="0 0 32 32" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M27.8 15A12.6 11.1 0 0 1 11 26L4 28l2-6A12.6 11.1 0 0 1 17 4"/>
+          <path d="M10 13l3 2q5-5 10 1-5 6-10 1l-3 2z" fill="currentColor" stroke-width="1"/>
+          <circle cx="20" cy="15.7" r=".95" fill="var(--surface)" stroke="none"/>
+          <path d="M25 1l1.5 4.5L31 7l-4.5 1.5L25 13l-1.6-4.5L19 7l4.4-1.5z" fill="currentColor" stroke="none"/>
+        </svg><span>Kalakaveri</span>
+      </a>
       <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="Vaihda tumma/vaalea tila" title="Tumma/vaalea tila">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
@@ -304,6 +314,13 @@
       </a>
       <a class="home-link" href="/kisa/omat.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0V4ZM6 6H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5m-4 1h8"/></svg><span data-en="Contests">Kisat</span></a>
     </div>
+    <a class="fish-invite" href="#kalakaveri" data-go="kalakaveri">
+      <span class="fish-invite-copy">
+        <strong data-en="Ask Kalakaveri in Finnish">Kysy Kalakaverilta</strong>
+        <span data-en="Get tips on lures, fishing spots and timing.">Millä vieheellä, mistä ja mihin aikaan?</span>
+      </span>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </a>
     <div class="saved-pairs" id="homePairs" hidden></div>
     <section class="trip-links">
       <h2 data-en="Plan your trip">Ennen reissua</h2>
@@ -320,6 +337,43 @@
         <span data-en="Browse fishing guides">Selaa kalastusoppaita</span>
       </a>
     </section>
+  </section>
+  <section id="kalakaveri" class="page" aria-label="Kalakaveri" lang="fi">
+    <div class="kk-header">
+      <h2>Kalakaveri</h2>
+      <button type="button" id="kkClear" hidden>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m18 3 3 3-10 10-4 1 1-4z"/></svg>
+        Uusi keskustelu
+      </button>
+    </div>
+    <div id="kkWelcome">
+      <div class="kk-hero">
+        <h3>Mitä mietit <em>kalastuksesta?</em></h3>
+        <p>Kerro vaikka kalalaji ja millaisella vedellä kalastat. Mietitään yhdessä, mitä kokeilla.</p>
+      </div>
+      <div class="kk-examples">
+        <button type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5c7-4 14 2 16 6-6 4-14-1-16-6ZM17 12l4 4m-10-4v7c0 3-5 3-5 0v-2l2 1m3 1c0 3 5 3 5 0v-2l-2 1"/><circle cx="6" cy="6" r=".7"/></svg>Mikä viehe kuhalle illalla?</button>
+        <button type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z"/><circle cx="12" cy="9" r="2.5"/></svg>Mistä löydän ahventa rannalta?</button>
+        <button type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5c5 0 8 13 14 13a5 5 0 1 0-5-5c0 5-4 9-7 6s2-7 7-7c5 0 9-5 10-8"/></svg>Miten sidon Palomar-solmun?</button>
+        <button type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 16h20M6 20h12M6 16a6 6 0 0 1 12 0M12 2v3M4 6l2 2m12 0 2-2M2 12h1m18 0h1"/></svg>Milloin kala syö tänään?</button>
+      </div>
+    </div>
+    <div id="kkLog" role="log" aria-label="Keskustelu" aria-live="polite" aria-relevant="additions" tabindex="0" hidden></div>
+    <div class="kk-footer">
+      <div id="kkNext"></div>
+      <p id="kkStatus" role="status"></p>
+      <form id="kkForm" autocomplete="off">
+        <label for="kkQuestion">Kysy kalastuksesta</label>
+        <textarea id="kkQuestion" maxlength="800" rows="1" required></textarea>
+        <button class="primary" type="submit" aria-label="Lähetä kysymys" disabled>
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+        </button>
+      </form>
+      <div class="kk-meta">
+        <p>Keskustelu pysyy tällä laitteella. Tarkista tärkeät tiedot.</p>
+        <button type="button" id="kkModel" hidden>Käytä laitteen kielimallia</button>
+      </div>
+    </div>
   </section>
   <section id="kelimittari" class="page">
     <div class="section-head">
@@ -755,6 +809,7 @@
 <script defer src="/web/ui/fishing-gauge.js"></script>
 <script defer src="/app.js?v=34"></script>
 <script type="module" src="/web/main.js"></script>
+<script type="module" src="/web/chat/view.js"></script>
 <script type="module" src="/web/ui/navigation.js"></script>
 <script type="module" src="/web/editorial/adsense-quality.js"></script>
 

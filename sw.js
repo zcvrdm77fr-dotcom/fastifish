@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v45';
+const CACHE_VERSION = 'v46';
 const CACHE_NAME = `fastfishing-${CACHE_VERSION}`;
 // Vain kartalla avatut laatat, ei ennakkolatausta. HTTP-välimuisti hoitaa
 // palvelimen voimassaoloajat. Käytämme varakopiota vain verkkovirheessä.
@@ -19,6 +19,13 @@ const STATIC_ASSETS = [
   '/404.html',
   '/app.js',
   '/web/actions.js',
+  '/web/chat/chat.css',
+  '/web/chat/lake.svg',
+  '/web/chat/view.js',
+  '/web/chat/knowledge.js',
+  '/web/chat/native.js',
+  '/web/chat/brain.js',
+  '/web/chat/trip.js',
   '/web/data/city-spots.js',
   '/web/data/guides.js',
   '/web/data/labels.js',
