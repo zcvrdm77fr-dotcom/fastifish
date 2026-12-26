@@ -65,7 +65,7 @@ Kalakaveri toimii ilman API-avainta ja erillistä tekoälypalvelinta. Se etsii e
 
 **Kokeile tekoälyä** avaa mallin valinnan. [Qwen3 1.7B Q4_K_M](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF) vie ohjelmistoineen noin 1,12 Gt ja [Gemma 4 E2B](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF) noin 2,55 Gt. Myös selaimen oma malli on valittavissa, jos selain tukee sitä. Lataus vaatii hyväksynnän. [Wllama](https://github.com/ngxson/wllama) suorittaa ladattavan mallin selaimen taustasäikeessä. Vastauksen nopeus riippuu laitteen suorituskyvystä.
 
-Kalakaveri antaa mallille kysymyksen, enintään kaksi aiempaa kysymys–vastausparia ja mahdollisen oppaan vinkin. Tekoälyn vastaus näkyy oppaan vinkin alla omana viestinään. Tekoäly voi erehtyä. Jos mallin käynnistys tai vastaus epäonnistuu, opas jää käyttöön.
+Kun malli on käytössä, se vastaa automaattisesti kysymyksiin, joihin opas ei löydä vastausta. Oppaan vinkin alle voi pyytää lisävinkin painikkeella **Kysy myös tekoälyltä**. Kalakaveri antaa mallille kysymyksen, enintään kaksi aiempaa kysymys–vastausparia ja mahdollisen oppaan vinkin. Tekoälyn vastaus näkyy oppaan vinkin alla omana viestinään. Tekoäly voi erehtyä. Jos mallin käynnistys tai vastaus epäonnistuu, opas jää käyttöön.
 
 **Sulje tekoäly** vapauttaa mallin muistista. **Poista lataukset** poistaa Kalakaverin lataamat mallit ja ohjelmiston sivuston tallennustilasta. Selaimen omaa mallia hallitaan selaimen asetuksissa. **Uusi keskustelu** tyhjentää keskustelun ja sulkee mallin. Viestejä ei lähetetä ulkopuolisille eikä tallenneta pysyvästi.
 

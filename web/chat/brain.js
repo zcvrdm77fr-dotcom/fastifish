@@ -181,6 +181,11 @@ export function respond(question, previous = {}, selection = {}) {
         'Kireitä siimoja! Jos kala vain seuraa viehettä, kerro miten uitit sitä, niin mietitään seuraava siirto.',
       locked: true
     };
+  if (/syvyys ?kayr|syvyyskart/.test(q) && /paal|pois|naky|piilo|n[aey]yt|kytk|avata|avaan|loy[dt]|puutt|mista saa|missa on/.test(q))
+    return {
+      answer: 'Avaa Kartta ja paina Syvyyskäyrät. Toinen painallus piilottaa käyrät. Tasot-valikosta voit valita järven ja meren käyrät erikseen. Lähennä karttaa, jos viivat eivät vielä näy. Meren käyrät ovat arvioita.',
+      href: '/#merikartta', locked: true, follow: 'Miten luen syvyyskäyriä?'
+    };
   if (/saalisvir|kirja.*saali|jaka.*saali|julkaise.*kuva/.test(q))
     return {
       answer:
@@ -227,6 +232,13 @@ export function respond(question, previous = {}, selection = {}) {
       answer: 'Kirkkaassa vedessä aloita luonnollisella pikkukalan värillä. Sameassa vedessä kokeile selvästi erottuvaa väriä, kuten oranssia. Mitä kalaa tavoittelet?',
       follow: 'Mikä väri ahvenelle?'
     };
+  if (/\bjigi/.test(q) && /uitan|uitta|uitto|uittelen|kelaan|kelata/.test(q) &&
+      !/paino|jigipaa|pohja.*kiinni|drop ?shot|vertikaali|paikallaan|pystyjig/.test(q)) {
+    const tip = knowledge.find(entry => entry.id === 'jigaus');
+    const shore = /rannal|rannas|laituril/.test(q) ? 'Heitä ensin rannan suuntaisesti. ' : '';
+    return { answer: shore + tip.answer, skill: tip.id, species: target, topic: 'lure/',
+      href: tip.href, follow: tip.follow };
+  }
   const noBites = /^(?:(?:no|miksi?|mita|jos|kun|mut|se|ne|kala|kalat|hauki|kuha|ahven|sit|sitten) )*(?:ei|eivat) (?:ota|syo|nappaa|pure|tuu|tule)(?: mitaa[n]?| ollenkaa[n]?| kiinni| kalaa)?$/.test(q);
   if ((target && (noBites || /^eiks .+ (?:syo|ota|nappaa)$/.test(q))) || /^(?:ei ota|ei nappaa|ei syo|ei tuu mitaa[n]?)$/.test(q)) {
     const tip = knowledge.find(entry => entry.id === 'tyhja');

@@ -3,8 +3,7 @@ import { test, expect } from '@playwright/test';
 // Explicit integration check with public assets in a fresh, disposable browser.
 test.describe.configure({ retries: 0 });
 test('Local AI answers in a real browser and reopens without a network', async ({ playwright, baseURL }, info) => {
-  const id = process.env.KALAKAVERI_LIVE ||
-    (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF_NAME === 'feat/kalakaveri-ai' ? 'gemma' : '');
+  const id = process.env.KALAKAVERI_LIVE;
   test.skip(info.project.name !== 'desktop-chromium' || !['qwen', 'gemma'].includes(id));
   const title = id === 'gemma' ? 'Gemma 4' : 'Qwen3';
   test.setTimeout(600000);
@@ -33,12 +32,13 @@ test('Local AI answers in a real browser and reopens without a network', async (
     console.log('Init:', await status.innerText());
     await expect(model).toHaveText('Sulje tekoäly');
     await context.setOffline(true);
-    for (const question of [
-      'Miten uittaisin pientä jigiä ahvenelle rannalta?',
-      'Miksi ahven viihtyy laiturin alla?'
+    for (const [question, hasGuide] of [
+      ['Miten uittaisin pientä jigiä ahvenelle rannalta?', true],
+      ['Miksi ahven viihtyy laiturin alla?', false]
     ]) {
       await page.fill('#kkQuestion', question);
       await page.press('#kkQuestion', 'Enter');
+      if (hasGuide) await page.getByRole('button', {name:'Kysy myös tekoälyltä'}).click();
       await expect(model).toHaveText('Keskeytä vastaus');
       await expect(model).not.toHaveText('Keskeytä vastaus', {timeout:155000});
       console.log('Status:', await status.innerText());

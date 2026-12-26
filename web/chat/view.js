@@ -98,8 +98,10 @@ function chooseModel() {
   const options = dialog.querySelectorAll('input[name="engine"]');
   const notice = document.getElementById('kkNotice');
   const confirm = dialog.querySelector('[value="ok"]');
-  const preferred = installed.has(selected) ? selected : [...installed][0] ||
-    (builtIn === 'available' || !canInstall() ? 'native' : 'qwen');
+  const recommended = navigator.deviceMemory >= 8 ? 'gemma' : 'qwen';
+  const preferred = installed.has(selected) ? selected
+    : installed.has(recommended) ? recommended
+    : [...installed][0] || (builtIn === 'available' || !canInstall() ? 'native' : recommended);
   const form = dialog.querySelector('form');
   function label() {
     const id = form.elements.engine.value;
@@ -136,7 +138,7 @@ function chooseModel() {
   });
 }
 
-async function startModel() {
+async function startModel(requested = null) {
   if (boot || pending || dialog.open) return;
   const id = await chooseModel();
   if (!id || !page.classList.contains('active')) return;
@@ -159,7 +161,10 @@ async function startModel() {
     else { installed.add(id); hasDownloads = true; }
     progress('Tekoäly on valmis. Tarkista tärkeät tiedot.');
     showSupport();
-    if (last && !last.response.locked && !last.generated && !pending) await generate(last);
+    if (last && !pending) {
+      if (requested === last || last.response.unknown) await generate(last);
+      else suggestions(last);
+    }
   } catch (error) {
     if (signal.aborted) return;
     if (useBuiltIn) builtIn = null;
@@ -269,7 +274,7 @@ function suggestions(item) {
   ) {
     const button = element('button', session ? 'Kysy myös tekoälyltä' : 'Kysy tekoälyltä');
     button.type = 'button';
-    button.addEventListener('click', () => (session ? generate(item) : startModel()));
+    button.addEventListener('click', () => (session ? generate(item) : startModel(item)));
     if (response.unknown || session) next.append(button);
     else aiButton = button;
   }
@@ -387,7 +392,7 @@ async function ask(text) {
   }
   if (log.children.length > 50) log.firstElementChild.remove();
   finish(last);
-  if (session && !response.locked) await generate(last);
+  if (session && response.unknown && !response.locked) await generate(last);
 }
 
 field.addEventListener('input', sizeField);

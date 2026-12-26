@@ -77,6 +77,14 @@ test('short Finnish follow-ups keep water colour, size advice and rule sources',
   assert.match(respond('mis ois kaloi').answer, /paikkakunta/);
   assert.match(respond('jigaan rannalt mitä värii kannattais kokeil').answer, /Sameassa vedessä/);
   assert.equal(respond('eiks hauki syö').skill, 'tyhja');
+  const depth = respond('Mist saan syvyyskäyrät pääl?');
+  assert.equal(depth.href, '/#merikartta');
+  assert.match(depth.answer, /Tasot/);
+  assert.ok(depth.locked);
+  assert.equal(respond('Miten luen syvyyskäyriä?').skill, 'kartta');
+  const jig = respond('Miten uittaisin pientä jigiä ahvenelle rannalta?');
+  assert.match(jig.answer, /rannan suuntaisesti.*Kelaa/);
+  assert.equal(jig.species, 'ahven');
   const start = respond('haluun haukee');
   assert.equal(start.species,'hauki');
   const murky = respond('entä jos vesi on ihan sameeta', start);
