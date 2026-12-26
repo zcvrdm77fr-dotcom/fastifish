@@ -35,6 +35,8 @@ export function readRuntimeConfig(env = process.env) {
 
   return {
     production,
+    // Vain eristetyssä verkossa suoraan yhden välityspalvelimen takana.
+    trustProxy: env.RAILWAY_ENVIRONMENT_ID || env.TRUST_PROXY_HOPS === '1' ? 1 : false,
     allowedOrigins,
     serveFrontend,
     port

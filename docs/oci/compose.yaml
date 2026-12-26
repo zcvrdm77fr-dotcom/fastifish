@@ -1,0 +1,58 @@
+name: fastfishing-oci
+services:
+  api:
+    build:
+      context: ../..
+    restart: unless-stopped
+    env_file:
+      - ${FF_ENV_FILE:-/etc/fastfishing/api.env}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATA_DIR: /data
+      UPLOADS_DIR: /data/uploads
+      REQUIRE_EXISTING_DB: "1"
+      TRUST_PROXY_HOPS: "1"
+      SERVE_FRONTEND: "1"
+      ALLOWED_ORIGINS: https://fastfishin.com,https://www.fastfishin.com
+    volumes:
+      - type: bind
+        source: ${FF_DATA_DIR:?Select a verified data directory outside the checkout}
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>r.json()).then(x=>process.exit(x.ok && x.database && x.schemaVersion>=9 && x.cookieOnlySessions && x.competitionPhotos && !x.backup.failed ? 0 : 1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging: &logging
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+  caddy:
+    image: caddy:2.11.9-alpine
+    profiles: [https]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+      - config:/config
+    environment:
+      FF_ACCESS: ${FF_ACCESS:-preview}
+    logging: *logging
+volumes:
+  tls:
+  config:

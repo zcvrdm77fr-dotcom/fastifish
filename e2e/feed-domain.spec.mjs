@@ -7,7 +7,7 @@ test.use({ serviceWorkers: 'block' });
 for (const mode of ['login', 'signup', 'blocked']) {
   test('FastFishing keeps the feed on its own domain: ' + mode, async ({ page }) => {
     const site = 'https://fastfishin.com';
-    const api = 'https://saaliit-production.up.railway.app';
+    const api = 'https://api.fastfishin.com';
     const account = { username: 'TestFeed' };
     const navigations = [];
     page.on('framenavigated', frame => {

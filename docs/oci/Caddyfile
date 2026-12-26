@@ -1,0 +1,16 @@
+(preview) {
+	@blocked not path /api/health
+	header @blocked Retry-After "120"
+	respond @blocked "Huoltokatko" 503
+}
+
+(live) {
+	encode zstd gzip
+}
+
+api.fastfishin.com {
+	import {$FF_ACCESS:preview}
+	reverse_proxy api:3000 {
+		header_up X-Forwarded-For {remote_host}
+	}
+}
