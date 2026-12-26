@@ -56,3 +56,13 @@ test('Local AI answers in a real browser and reopens without a network', async (
     await context.close();
   }
 });
+
+// Compare the mobile build with its published npm artifact before pinning it.
+test('check public Wllama compatibility asset', async ({ request }, info) => {
+  test.skip(info.project.name !== 'desktop-chromium');
+  const {createHash} = await import('node:crypto');
+  const file = await request.get('https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.1.0/wasm/wllama.wasm');
+  expect(file.ok()).toBeTruthy();
+  const bytes = await file.body();
+  console.log('Mobile wasm', bytes.length, createHash('sha384').update(bytes).digest('base64'));
+});

@@ -20,6 +20,11 @@ export default defineConfig({
     {
       name: 'mobile-chromium',
       use: { ...devices['Pixel 7'] }
+    },
+    {
+      name: 'kalakaveri-webkit',
+      testMatch: /kalakaveri.*\.spec\.js$/,
+      use: { ...devices['iPhone 13'], launchOptions: { executablePath: undefined } }
     }
   ],
   webServer: {
