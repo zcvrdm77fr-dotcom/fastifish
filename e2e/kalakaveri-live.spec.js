@@ -2,10 +2,15 @@ import { test, expect } from '@playwright/test';
 
 // Explicit integration check with public assets in a fresh, disposable browser.
 // Use one desktop runner only. Ordinary test runs never fetch the model.
-test('Qwen answers in a real browser and reopens without a network', async ({page,context}, info) => {
+test('Qwen answers in a real browser and reopens without a network', async ({playwright,baseURL}, info) => {
   test.skip(info.project.name !== 'desktop-chromium' || !(process.env.KALAKAVERI_LIVE === '1' ||
     (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF_NAME === 'feat/kalakaveri-ai')));
   test.setTimeout(600000);
+  const context = await playwright.chromium.launchPersistentContext('', {
+    baseURL, executablePath:process.env.CHROMIUM_PATH, serviceWorkers:'block'
+  });
+  try {
+  const page=context.pages()[0];
   await page.addInitScript(()=>{
     Object.defineProperty(globalThis, 'LanguageModel', {value:undefined});
     Object.defineProperty(navigator,'deviceMemory',{value:8});
@@ -27,13 +32,15 @@ test('Qwen answers in a real browser and reopens without a network', async ({pag
   await expect(model).toHaveText('Sulje tekoäly');
   await page.fill('#kkQuestion','Miten uittaisin pientä jigiä ahvenelle rannalta?');
   await page.press('#kkQuestion','Enter');
+  await expect(model).toHaveText('Keskeytä vastaus');
+  await context.setOffline(true);
   await expect(page.locator('#kkLog strong').last()).toContainText('Qwen3',{timeout:150000});
   console.log('Qwen:',await page.locator('#kkLog .kk-reply p').last().innerText());
   await model.click();
   await expect(model).toHaveText('Avaa tekoäly');
-  await context.setOffline(true);
   await model.click();
   await page.getByRole('dialog').getByText('Avaa tekoäly',{exact:true}).click();
   await expect(model).toHaveText('Sulje tekoäly',{timeout:90000});
   await model.click();
+  } finally { await context.close(); }
 });
