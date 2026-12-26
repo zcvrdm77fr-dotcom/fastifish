@@ -98,6 +98,16 @@ export function pagePolicy(html, hosted = false) {
 export const PAGE_CSP = pagePolicy('');
 export const PAGE_CSP_HEADER = pageHeader('');
 
+// Only the dedicated model worker can load the pinned files. It checks the
+// bytes before using blob URLs for the engine and its nested worker.
+export const MODEL_WORKER_CSP = directives({
+  'default-src': ["'none'"],
+  'script-src': ["'self'", 'blob:', "'wasm-unsafe-eval'"],
+  'worker-src': ['blob:'],
+  'connect-src': ['blob:', 'https://cdn.jsdelivr.net', 'https://huggingface.co', 'https://*.hf.co'],
+  'frame-ancestors': ["'none'"]
+});
+
 export function pageHeader(html) {
   return `${pagePolicy(html, true)}; frame-ancestors 'none'`;
 }

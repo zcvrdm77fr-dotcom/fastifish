@@ -477,7 +477,7 @@ export const knowledge = [
     id: 'perho',
     examples: [
       'Miten aloitan perhokalastuksen?',
-      'Miten heitän perhoa?',
+      'Minkälainen perho sopii koskeen?',
       'Mitä eroa on pintaperholla ja nymfillä?',
       'Millä perholla aloittaa?',
       'Miten kalastan perholla virrassa?',
@@ -734,5 +734,440 @@ export const knowledge = [
       'Pidä kala vedessä haavissa, kun valmistelet pihdit ja mahdollisen kameran. Kastele kädet, irrota koukku varovasti ja tue kalaa vatsan alta vaakatasossa, jos nostat sen hetkeksi. Anna kalan toipua vedessä oikein päin, kunnes se lähtee omin voimin.',
     follow: 'Miten haavin kalan?',
     href: '/hauen-kalastus.html#vastuullisuus'
+  },
+  {
+    id: 'hyrraheitto',
+    examples: [
+      'Miten heitän hyrräkelalla?',
+      'Miten säädän hyrrän heittojarrun?',
+      'Hyrräkelan magneettijarrun säätö',
+      'Mihin peukalo laitetaan hyrrällä heittäessä?',
+      'Miten opin käyttämään hyrräkelaa?',
+      'Voiko hyrrällä heittää kevyitä vieheitä?'
+    ],
+    answer:
+      'Harjoittele ensin vavan viehesuosituksen keskivaiheille osuvalla painolla ja säädä heittojarru melko voimakkaaksi. Vapauta puola peukalon alla, kiihdytä heittoa tasaisesti ja kevennä peukalon painetta, kun viehe lähtee lentoon. Jarruta puolaa loppulennossa ja pysäytä se vieheen osuessa veteen. Vähennä heittojarrua vähän kerrallaan, kun heitot sujuvat.',
+    follow: 'Miten selvitän hyrräkelan siimasotkun?'
+  },
+  {
+    id: 'hyrrasotku',
+    examples: [
+      'Miten selvitän hyrräkelan siimasotkun?',
+      'Hyrrä tekee linnunpesiä',
+      'Miksi hyrräkelan puola pyörii yli?',
+      'Siima menee sykkyrälle hyrräkelalla',
+      'Miten puran hyrrän harakanpesän?',
+      'Hyrräkela ja backlash'
+    ],
+    answer:
+      'Vapauta puola ja vedä siimaa kevyesti ulos, kunnes se pysähtyy. Etsi puolalta kiristyvä poikittainen lenkki, nosta sitä sormilla ja kokeile taas vetää siimaa ulos. Toista, kunnes kaikki löysät lenkit ovat poissa, ja kelaa siima takaisin kevyessä vedossa. Jos sotku syntyy heti heiton alussa, lisää heittojarrua ja rauhoita lähtöä.',
+    follow: 'Miten säädän hyrrän heittojarrun?'
+  },
+  {
+    id: 'sivutapsi',
+    examples: [
+      'Miten teen sivutapsisolmun?',
+      'Miten sidotaan sivulenkki pääsiimaan?',
+      'Miten teen dropper loopin?',
+      'Miten saan sivutapsin sojottamaan sivulle?',
+      'Millä solmulla sivuperho kiinni?',
+      'Miten solmin lenkin keskelle siimaa?'
+    ],
+    answer:
+      'Muodosta monofiiliin lenkki haluamallesi kohdalle. Kierrä lenkin yhtä laitaa pääsiiman ympäri 5–6 kierrosta ja pidä kierteiden keskellä pieni aukko. Vedä lenkin vastakkainen laita aukosta läpi ja pidä siitä kiinni samalla kun kostutat solmun ja vedät pääsiimaa molempiin suuntiin. Tarkista, että kierrokset asettuvat tasaisesti sivulenkin molemmin puolin.',
+    follow: 'Miten teen lenkin siiman päähän?'
+  },
+  {
+    id: 'paatylenkki',
+    examples: [
+      'Miten teen lenkin siiman päähän?',
+      'Miten tehdään kirurgin lenkki?',
+      'Miten solmin kiinteän silmukan?',
+      'Miten liitän kaksi lenkkiä toisiinsa?',
+      'Miten vaihdan tapsin nopeasti?',
+      'Miten solmin perukkeen päähän silmukan?'
+    ],
+    answer:
+      'Taita siiman pää kaksin ja tee kaksinkertaisella siimalla löysä tavallinen solmu. Pujota taitettu pää vielä toisen kerran saman aukon läpi, kostuta ja kiristä tasaisesti. Kun myös tapsissa on lenkki, vie tapsin lenkki pääsiiman lenkistä läpi ja pujota koko tapsi oman lenkkinsä läpi. Vedä liitos suoraksi ja testaa pito.',
+    follow: 'Miten teen sivutapsisolmun?'
+  },
+  {
+    id: 'perhoheitto',
+    examples: [
+      'Miten heitän perhoa?',
+      'Miten perhosiiman saa suoraksi heitossa?',
+      'Kuinka pitkä tauko takaheitossa?',
+      'Miksi peruke läpsähtää veteen?',
+      'Miten harjoittelen perhonheittoa?',
+      'Perhovavan etuheitto ja takaheitto'
+    ],
+    answer:
+      'Oikaise ensin muutama metri perhosiimaa eteesi ja laske vavankärki lähelle pintaa. Kiihdytä vapaa taakse ja pysäytä se napakasti yläviistoon. Katso sivulle ja aloita etuheitto juuri kun siima on oiennut takana. Pysäytä vapa taas ylhäällä ja laske kärkeä vasta siiman oietessa eteen.',
+    follow: 'Miten teen rullausheiton?'
+  },
+  {
+    id: 'rullaus',
+    examples: [
+      'Miten teen rullausheiton?',
+      'Mitä tarkoittaa roll cast?',
+      'Miten heittää perhoa kun takana on puita?',
+      'Miten onnistuu perhonheitto ilman takaheittoa?',
+      'Mitä on D-lenkki perhokalastuksessa?',
+      'Perhosiima ei lähde rullausheitossa'
+    ],
+    answer:
+      'Nosta perhovapaa rauhallisesti niin, että siima liukuu pintaa pitkin sinua kohti ja muodostaa vavan taakse D-kirjaimen muotoisen kaaren. Jätä siiman etuosa veden pintaan ankkuriksi. Kiihdytä vapaa eteen ja pysäytä se yläviistoon, jotta siimalenkki rullaa auki veden päällä. Jos koko siima irtoaa vedestä ennen heittoa, tee nosto hitaammin.',
+    follow: 'Miten korjaan perhosiiman kaaren virrassa?'
+  },
+  {
+    id: 'mendaus',
+    examples: [
+      'Miten korjaan perhosiiman kaaren virrassa?',
+      'Mitä on mendaus?',
+      'Miten mendataan perhosiimaa?',
+      'Pintaperho viistää veden pinnalla',
+      'Virta vetää perhoa liian nopeasti',
+      'Perhosiima tekee vatsan alavirtaan'
+    ],
+    answer:
+      'Jos nopeampi pintavirta vetää siiman keskiosan perhon edelle, nosta vavankärkeä heti heiton jälkeen ja käännä siiman keskiosaa pienellä kaarella ylävirtaan. Anna samalla hieman löysää, jotta perho ei nytkähdä paikaltaan. Seuraa viereistä pintakuplaa ja tee uusi korjaus ennen kuin siima taas kiristyy.',
+    follow: 'Miten saan pintaperhon kellumaan?'
+  },
+  {
+    id: 'pintaperho',
+    examples: [
+      'Miten saan pintaperhon kellumaan?',
+      'Miksi pintaperho uppoaa?',
+      'Miten kuivaan märän perhon?',
+      'Miten käytän perhon kellutusainetta?',
+      'Perhon häkilä painuu kasaan',
+      'Miten saan perhon takaisin pintaan?'
+    ],
+    answer:
+      'Purista vesi pois perhosta kuivaan liinaan ja pöyhi litistyneet kuidut varovasti auki. Jos käytät kellutusainetta, valitse perhon materiaalille sopiva tuote ja laita sitä hyvin vähän kuiviin kuituihin. Jos perho sukeltaa vasta siiman kiristyessä, korjaa ensin siiman kaarta virrassa.',
+    follow: 'Miten korjaan perhosiiman kaaren virrassa?'
+  },
+  {
+    id: 'streameri',
+    examples: [
+      'Miten uitan streameria?',
+      'Mikä on streameriperho?',
+      'Miten kalastan kalajäljitelmällä koskessa?',
+      'Miten strippaan perhosiimaa?',
+      'Millä rytmillä vedän streameria?',
+      'Miten uittaa uppoperhoa järvellä?'
+    ],
+    answer:
+      'Streamerilla voit jäljitellä esimerkiksi pakenevaa pikkukalaa. Heitä virrassa viistosti poikki ja anna virran kääntää perho kaarta pitkin rantaan. Kokeile kaaren lopussa kahta lyhyttä vetoa siimakädellä ja pientä taukoa. Tyynessä vedessä hae sopiva syvyys laskemalla vajotusaikaa ennen ensimmäistä vetoa.',
+    follow: 'Miten teen rullausheiton?'
+  },
+  {
+    id: 'kaikuasetukset',
+    examples: [
+      'Miten säädän kaikuluotaimen herkkyyttä?',
+      'Kaikuluotaimen asetukset aloittelijalle',
+      'Kaiun näyttö on täynnä pisteitä',
+      'Mikä vieritysnopeus luotaimeen?',
+      'Miten säädän kaikuanturin vahvistusta?',
+      'Miksi pilkki ei näy kaiussa?'
+    ],
+    answer:
+      'Aloita automaattiasetuksilla ja rajaa syvyysnäyttö hieman pohjan alapuolelle. Laske viehe suoraan anturin alle ja lisää herkkyyttä, kunnes erotat vieheen liikkeen. Jos koko ruutu täyttyy hälystä, vähennä herkkyyttä hieman ja tarkista, että viehe näkyy edelleen. Kokeile hitaampaa kuvan vieritystä, kun vene liikkuu hyvin hitaasti.',
+    follow: 'Miten luen kaikuluotainta?',
+    href: '/ahvenen-vetouistelu.html#luotain'
+  },
+  {
+    id: 'viistokaiku',
+    examples: [
+      'Miten tulkitsen viistokaikua?',
+      'Miten käytän sivuluotainta?',
+      'Miten luen Side Imaging -kuvaa?',
+      'Miltä kivi näyttää viistoluotaimessa?',
+      'Miksi viistokaiussa näkyy varjoja?',
+      'Miten löydän kalapaikkoja viistoluotauksella?'
+    ],
+    answer:
+      'Aja ensin suora linja tasaisella vauhdilla ja valitse melko lyhyt sivukantama, jotta yksityiskohdat erottuvat. Etsi vaalean kaiun takaa tummaa varjoa, joka kertoo kohteen nousevan pohjasta. Merkitse kiinnostava kohta kuvalta ja tarkista se ajamalla ohi toisesta suunnasta. Pelkkä kirkas piste ei vielä kerro, onko kyse kalasta vai kivestä.',
+    follow: 'Miten säädän kaikuluotaimen herkkyyttä?'
+  },
+  {
+    id: 'plaanari',
+    examples: [
+      'Miten käytän sivuplaanaria?',
+      'Mikä on pikkuplaanari?',
+      'Miten saan vaapun kauemmas veneen sivulle?',
+      'Miten levitän siimoja vetouistelussa?',
+      'Miksi plaanari ei vedä sivulle?',
+      'Miten paravaanilla uistellaan?'
+    ],
+    answer:
+      'Päästä ensin viehe halutun matkan päähän veneestä. Kiinnitä kyseiselle puolelle tarkoitettu sivuplaanari siimaan mallin ohjeen mukaan ja anna lisää siimaa tasaisessa vedossa. Jos plaanari kulkee suoraan veneen perässä, tarkista puoli, kiinnityspisteet ja vetovauhti. Merkitse muistiin erikseen vieheen ja plaanarin välinen siimapituus.',
+    follow: 'Miten hallitsen vetosyvyyttä?',
+    href: '/ahvenen-vetouistelu.html#paravaanit'
+  },
+  {
+    id: 'harppauskerros',
+    examples: [
+      'Mikä on harppauskerros?',
+      'Miten löydän termokliinin?',
+      'Kaikuluotaimessa näkyy vaakasuora vyöhyke',
+      'Mistä tunnistaa veden lämpötilakerrokset?',
+      'Kannattaako uistella harppauskerroksen päällä?',
+      'Mistä löydän kesällä väliveden kalat?'
+    ],
+    answer:
+      'Harppauskerroksessa vesi kylmenee nopeasti syvemmälle mentäessä. Kesällä kaiussa voi näkyä usean ajolinjan ajan samalla syvyydellä kulkeva utuinen vyöhyke. Varmista tulkinta eri syvyyksiltä mitatuilla lämpötiloilla, jos voit. Jos näet pikkukalaparvia vyöhykkeen ylälaidassa, kokeile viehettä ensin parvien korkeudella ja sitten hieman ylempänä.',
+    follow: 'Miten saan vaapun syvemmälle?',
+    href: '/kuhan-vetouistelu.html#termokliini'
+  },
+  {
+    id: 'vetoreitti',
+    examples: [
+      'Miten valitsen vetouistelureitin?',
+      'Vedänkö penkan suuntaisesti vai sen yli?',
+      'Miten löydän toimivan vetolinjan?',
+      'Miten toistan hyvän uistelulinjan?',
+      'Mistä aloitan uistelun uudella järvellä?',
+      'Miten saan vaapun kulkemaan kasvuston reunaa pitkin?'
+    ],
+    answer:
+      'Kokeile ensin loivaa viistoa vetoa penkan poikki niin, että viehe pysyy pohjan yläpuolella. Merkitse tärpin hetkellä ajosuunta, vauhti ja siiman pituus, sillä viehe voi olla kymmeniä metrejä veneen takana. Toista veto samasta suunnasta. Jos tärpit osuvat samaan reunaan, kokeile pidempää vetoa sen suuntaisesti.',
+    follow: 'Mikä on hyvä vetonopeus?',
+    href: '/hauen-vetouistelu.html#reitti'
+  },
+  {
+    id: 'kelluvuus',
+    examples: [
+      'Mikä on suspending-vaappu?',
+      'Miten säädän vaapun kelluvuutta?',
+      'Miksi leijuva vaappu uppoaa tauolla?',
+      'Kelluva vai uppoava vaappu?',
+      'Kuinka saan vaapun leijumaan paikallaan?',
+      'Muuttuuko vaapun uinti koukkuja vaihtaessa?'
+    ],
+    answer:
+      'Kelluva vaappu nousee pysäytyksessä, uppoava vajoaa ja leijuva eli suspending pyrkii pysymään samassa syvyydessä. Kokeile taukoa lähivedessä juuri sillä lukolla ja perukkeella, joilla kalastat. Jos vaappu vajoaa liikaa, kokeile kevyempää mutta riittävän lujaa lukkoa. Jos vaappu nousee liian nopeasti, kokeile pientä viehepainotarraa vatsan keskellä ja tarkista uinti uudestaan.',
+    follow: 'Miten viritän vaapun?'
+  },
+  {
+    id: 'pintaviehe',
+    examples: [
+      'Miten uitan popperia?',
+      'Mitä on pintaviehekalastus?',
+      'Miten saan pintavieheen siksakkaamaan?',
+      'Miten uitetaan walk the dog -tyylillä?',
+      'Kala iskee pintaan mutta ei tartu',
+      'Milloin kokeilla pintauistinta?'
+    ],
+    answer:
+      'Kokeile pintaviehettä, kun pikkukala pakenee pinnassa tai kasvuston päällä on vain vähän vapaata vettä. Popperilla tee pari lyhyttä nykäisyä ja odota, että renkaat ehtivät levitä. Saat kävelyvieheen siksakkaamaan palauttamalla kärjen jokaisen nykäisyn jälkeen hieman viehettä kohti. Odota pintaiskun jälkeen, että tunnet vedon ennen vastaiskua.',
+    follow: 'Miten uitan jerkkiä?'
+  },
+  {
+    id: 'texas',
+    examples: [
+      'Miten teen Texas-rigin?',
+      'Miten offset-koukku laitetaan jigiin?',
+      'Mihin luotipaino pujotetaan?',
+      'Mitä eroa on Texas- ja Carolina-rigillä?',
+      'Miten rakennan ruohosuojatun jigivirityksen?',
+      'Miten piilotan koukun kärjen jigiin?'
+    ],
+    answer:
+      'Texas-rigissä pujota siimaan ensin luotipaino kapea pää vapaa kohti ja sido sen jälkeen offset-koukku. Pujota kärki kumin nokasta sisään ja heti leuan alta ulos, liu’uta kumi koukun portaalle ja käännä se oikein päin. Vie kärki vatsasta selkään ja upota aivan kärki kevyesti pintaan niin, että runko pysyy suorana. Carolina-rigissä painon ja koukun väliin jää erillinen tapsi.',
+    follow: 'Jigi jää pohjaan kiinni',
+    href: jigit + '#rigaus'
+  },
+  {
+    id: 'vertikaali',
+    examples: [
+      'Miten vertikaalijigataan?',
+      'Miten kalastan veneen alta jigillä?',
+      'Miten pidän jigin kaikuluotaimen keilassa?',
+      'Miten uitan vertikaalijigiä?',
+      'Jigi karkaa kaiun kuvasta',
+      'Miten esittelen jigiä välivedessä näkyvälle kalalle?'
+    ],
+    answer:
+      'Laske jigi mahdollisimman suoraan anturin viereen ja pysäytä se hieman kalan yläpuolelle. Kokeile ensin pitää jigi paikallaan ja tee sitten pieni rauhallinen nosto. Jos siima lähtee viistoon ja jigi katoaa kuvasta, vähennä veneen ajautumista tai kokeile yhtä painoluokkaa raskaampaa päätä.',
+    follow: 'Miten säädän kaikuluotaimen herkkyyttä?',
+    href: jigit + '#uitto'
+  },
+  {
+    id: 'liukukoho',
+    examples: [
+      'Miten teen liukukoho-ongen?',
+      'Miten liukukoho toimii?',
+      'Miten ongitaan vapaa syvemmältä?',
+      'Mihin kohon stoppari tulee?',
+      'Miten säädän liukukohon syvyyden?',
+      'Millä koholla heitän syvään veteen?'
+    ],
+    answer:
+      'Pujota siimaan ensin säädettävä stoppari, sitten pieni helmi ja liukukoho. Lisää alapuolelle kohon kantavuuteen sopivat painot ja koukku. Heitossa koho liukuu alas painojen lähelle, ja vedessä siima juoksee kohon läpi stoppariin asti. Siirrä stopparia kauemmas koukusta, kun haluat onkia syvemmältä.',
+    follow: 'Mitä syötiksi onkeen?'
+  },
+  {
+    id: 'pohjaonki',
+    examples: [
+      'Miten teen pohjaongen?',
+      'Miten pohjaongitaan rannalta?',
+      'Kuinka käytän liukupainoa?',
+      'Miten näen tärpin ilman kohoa?',
+      'Miten kalastan pohjaongella?',
+      'Missä järjestyksessä paino ja leikari laitetaan siimaan?'
+    ],
+    answer:
+      'Pujota pääsiimaan liukuva paino ja solmua suojaava helmi, sido sitten leikari ja sen jatkoksi noin puolen metrin koukkutapsi. Valitse kevein paino, jolla syötti pysyy haluamassasi kohdassa. Anna painon asettua pohjaan, kelaa löysä pois ja seuraa vavankärkeä. Tasainen veto tai äkillinen löystyminen voi kertoa tärpistä.',
+    follow: 'Miten teen lenkin siiman päähän?'
+  },
+  // https://researchwith.njit.edu/en/publications/aerial-jumping-in-the-trinidadian-guppy-poecilia-reticulata/
+  {
+    id: 'hypyt',
+    examples: [
+      'Miksi kalat hyppivät?',
+      'Miks kala pomppii vedestä?',
+      'Miksi kala hyppää ilmaan?',
+      'Mitä pinnan pärskeet tarkoittavat?',
+      'Miksi pikkukalat sinkoilevat pinnassa?'
+    ],
+    answer:
+      'Kala voi hypätä pakoon petoa tai tavoitella saalista. Yksi loikka ei vielä kerro syytä. Jos pikkukaloja sinkoilee ryppäänä ja pärskeet liikkuvat samaan suuntaan, heitä parven etupuolelle ja uita viehe sen laitaa pitkin.',
+    follow: 'Miten uitan popperia?'
+  },
+  // https://oceanservice.noaa.gov/facts/fish-sleep.html
+  {
+    id: 'lepo',
+    examples: [
+      'Nukkuvatko kalat?',
+      'Nukkuuks kala?',
+      'Milloin kala nukkuu?',
+      'Miten kalat lepäävät?',
+      'Voiko kala nukkua paikallaan?'
+    ],
+    answer:
+      'Useimmilla kaloilla on lepojaksoja, jolloin liike vähenee ja aineenvaihdunta hidastuu. Osa pysyttelee paikallaan vedessä, osa hakeutuu suojaan. Leporytmi vaihtelee lajeittain, joten pimeän tullen osa kaloista voi olla vasta lähdössä saalistamaan.',
+    follow: 'Miten kuutamo vaikuttaa kalastukseen?'
+  },
+  // https://askdruniverse.wsu.edu/2018/01/07/how-do-fish-breathe/
+  {
+    id: 'kidukset',
+    examples: [
+      'Miten kala hengittää?',
+      'Mistä kalat saa happea?',
+      'Miten kidukset toimivat?',
+      'Miksi kala aukoo suutaan vedessä?',
+      'Mihin kala tarvitsee kiduskansia?'
+    ],
+    answer:
+      'Kala saa kiduksillaan veteen liuennutta happea. Esimerkiksi ahven ottaa vettä suuhunsa ja pumppaa sen kidusten yli. Happi siirtyy vedestä vereen ja hiilidioksidi verestä veteen. Rytmin voit nähdä ahvenen suun ja kiduskansien liikkeestä.',
+    follow: 'Haistaako kala syötin?'
+  },
+  // https://manoa.hawaii.edu/exploringourfluidearth/behavior-and-sensory-systems-fish
+  // https://extapps.dec.ny.gov/docs/fish_marine_pdf/gsfishing.pdf
+  {
+    id: 'haju',
+    examples: [
+      'Haistaako kala syötin?',
+      'Onko kaloilla hajuaisti?',
+      'Miten kala löytää madon?',
+      'Mihin kala käyttää sieraimia?',
+      'Onko hajustetusta jigistä hyötyä?'
+    ],
+    answer:
+      'Kala aistii sieraintensa kautta veteen liuenneita aineita. Virta voi kuljettaa syötin hajua, joten kokeile asettaa mato hieman kalojen oletetun paikan ylävirran puolelle. Jos kokeilet hajustettua jigiä, vertaa sitä samanlaiseen hajusteettomaan jigiin samalla paikalla.',
+    follow: 'Miten kala löytää vieheen sameassa vedessä?'
+  },
+  {
+    id: 'kylkiviiva',
+    examples: [
+      'Mikä on kalan kylkiviiva?',
+      'Miten kylkiviiva toimii?',
+      'Tunteeko kala värinän?',
+      'Miten kala löytää vieheen sameassa vedessä?',
+      'Miten hauki havaitsee saaliin pimeässä?'
+    ],
+    answer:
+      'Kylkiviivan aistinsolut havaitsevat veden liikkeitä kalan lähellä. Kala voi siis huomata ohitse uivan saaliin myös heikossa näkyvyydessä. Kokeile sameassa vedessä pyörivää lippaa tai voimakkaasti potkivaa jigiä ja tuo se läheltä kalan arvioitua paikkaa.',
+    follow: 'Miten uitan jigiä?'
+  },
+  {
+    id: 'kuulo',
+    examples: [
+      'Kuulevatko kalat?',
+      'Onko kaloilla korvat?',
+      'Pelottaako veneen kolina kalat?',
+      'Häiritseekö meteli kaloja?',
+      'Kuuleeko kala ääniä veden alla?'
+    ],
+    answer:
+      'Kalalla on sisäkorvat, vaikka ulospäin ei näy korvia. Eri lajit reagoivat ääniin eri tavoin. Kun lähestyt matalaa ottipaikkaa, laske varusteet rauhallisesti veneen pohjalle ja kokeile ensimmäinen heitto jo ennen kuin olet aivan kohteen vieressä.',
+    follow: 'Mikä on kalan kylkiviiva?'
+  },
+  {
+    id: 'nakeminen',
+    examples: [
+      'Kuinka kauas kala näkee?',
+      'Näkevätkö kalat veden alla?',
+      'Näkeekö kala kalastajan?',
+      'Miten kala näkee uistimen?',
+      'Mistä näkyvyys vedessä riippuu?'
+    ],
+    answer:
+      'Kalojen näkökyky vaihtelee, ja veden sameus, valaistus sekä taustan ja vieheen välinen kontrasti vaikuttavat siihen, miten viehe erottuu. Yhtä metrimäärää ei voi antaa. Katso ennen heittoa, miten eri vieheet erottuvat rantavedessä sekä vaaleaa että tummaa pohjaa vasten.',
+    follow: 'Mikä väri kirkkaaseen veteen?'
+  },
+  // https://www.dartmouth.edu/webstorage/biology/pubs/2011_Book_BioFSP.pdf#page=32
+  {
+    id: 'parvi',
+    examples: [
+      'Miksi kalat liikkuvat parvissa?',
+      'Miksi kalat parveilevat?',
+      'Mitä hyötyä kalaparvesta on?',
+      'Miksi ahvenet uivat yhdessä?',
+      'Miten kalastan kun löydän parven?'
+    ],
+    answer:
+      'Parvessa uiminen voi pienentää yksittäisen kalan riskiä joutua pedon saaliiksi. Kun löydät pikkukalaparven, kokeile sen ulkoreunaa ja alapuolta. Jos saat ahvenen, paina mieleen heittosuunta ja vieheen vajotusaika, jotta tavoitat saman kerroksen uudelleen.',
+    follow: 'Miksi pikkukalat sinkoilevat pinnassa?'
+  },
+  {
+    id: 'kuutamo',
+    examples: [
+      'Miten kuutamo vaikuttaa kalastukseen?',
+      'Syökö kala täysikuulla?',
+      'Vaikuttaako kuun vaihe syöntiin?',
+      'Mitä viehettä käytän kuunvalossa?',
+      'Onko uusikuu hyvä kalastusaika?'
+    ],
+    answer:
+      'Kuun vaiheesta yksin ei voi päätellä syöntiä. Katso, osuuko kuunvalo veteen vai peittävätkö pilvet tai rantapuut sen. Kokeile valaistun veden ja varjon rajalla tummaa viehettä lähellä pintaa, jotta sen siluetti erottuu alhaalta katsottuna.',
+    follow: 'Milloin kokeilla pintauistinta?'
+  },
+  {
+    id: 'siimarakenne',
+    examples: [
+      'Mitä eroa on kuitusiimalla ja monofiililla?',
+      'Mitä punottu siima tarkoittaa?',
+      'Miksi kuitusiimalla tuntee tärpit?',
+      'Mitä monofiili on?',
+      'Kumpi siima venyy enemmän?'
+    ],
+    answer:
+      'Monofiili on yksi yhtenäinen säie, kun taas punottu siima koostuu useasta ohuesta kuidusta. Tavallinen nailonmonofiili joustaa enemmän ja pehmentää kalan syöksyjä. Vähän venyvällä punotulla siimalla jigin pohjakosketus tuntuu selkeämmin, kun pidät tuntuman vieheeseen.',
+    follow: 'Miten puolaan siiman?'
+  },
+  {
+    id: 'kelarakenne',
+    examples: [
+      'Mitä eroa on hyrräkelalla ja haspelilla?',
+      'Miten avokela eroaa hyrrästä?',
+      'Miksi hyrräkelassa puola pyörii?',
+      'Mikä ero on avokelalla ja hyrräkelalla?',
+      'Kummalla on helpompi heittää kevyttä viehettä?'
+    ],
+    answer:
+      'Haspelissa siima purkautuu heitossa paikallaan pysyvän puolan reunan yli. Hyrräkelassa puola pyörii heiton mukana, ja sen vauhtia säädellään heittojarrulla ja peukalolla. Kevyiden vieheiden heittoa on yleensä helpompi opetella haspelilla.',
+    follow: 'Miten heitän hyrräkelalla?'
   }
 ];
