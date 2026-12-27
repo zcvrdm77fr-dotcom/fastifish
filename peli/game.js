@@ -79,8 +79,10 @@ function home() {
   show('lobby', true);
   show('play', false);
   show('intro', true);
+  document.body.classList.remove('playing');
   for (const id of ['hud', 'signal', 'card', 'keys', 'lyric']) show(id, false);
   show('user', !!user);
+  $('oldEnough').checked = false;
   show('age', !!user && !joined);
   show('accountHint', !user);
   show('extra', joined);
@@ -104,7 +106,7 @@ function home() {
       ? round.count +
           ' kalaa · ' +
           (round.grams ? 'isoin ' + weight(round.grams) : 'ensi kerralla sitten') +
-          ' · kombo ×' +
+          ' · paras kombo ×' +
           round.maxCombo
       : 'Heitä, nappaa tärppi ja pidä siima vihreällä.'
   );
@@ -236,8 +238,11 @@ function accept(data, sent) {
   if (!before || before.phase === 'done') {
     for (const id of ['intro', 'lobby', 'accountHint', 'staff', 'extra']) show(id, false);
     for (const id of ['play', 'hud', 'keys', 'lyric']) show(id, true);
+    document.body.classList.add('playing');
     action.focus({ preventScroll: true });
     if (round.phase === 'ready' && !round.card) dialogue = 'Vesi on märkää. Hyvä alku.';
+    // Publish the command and HUD in the same frame as the playing surface.
+    drawUI(now(), round.fight);
   }
 }
 async function send(command) {
@@ -324,7 +329,11 @@ for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
   });
 action.addEventListener('contextmenu', (e) => e.preventDefault());
 action.addEventListener('click', (e) => {
-  if (e.detail === 0) press();
+  if (e.detail !== 0 || busy) return;
+  if (round?.phase === 'fight' && !needsRetry) {
+    held = !held;
+    action.classList.toggle('pressed', held);
+  } else press();
 });
 window.addEventListener('keydown', (e) => {
   if (e.code !== 'Space' || $('dialog').open || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -423,6 +432,7 @@ function drawUI(t, f) {
     else if (f && held !== f.held) send(held ? 'hold' : 'release');
   }
 }
+let lastWord = -1;
 function frame(ms) {
   requestAnimationFrame(frame);
   const rate = live() ? 33 : 50;
@@ -432,7 +442,10 @@ function frame(ms) {
     f = round?.fight ? advance({ ...round.fight }, Math.min(t, round.ends)) : null;
   if (live() && !needsRetry) drawUI(t, f);
   const idx = sound.tick(needsRetry ? 'idle' : round?.phase, f);
-  for (const [i, w] of words.entries()) w.classList.toggle('on', i === idx);
+  if (idx !== lastWord) {
+    for (const [i, w] of words.entries()) w.classList.toggle('on', i === idx);
+    lastWord = idx;
+  }
   pondView.frame({ t: ms / 1000, now: t, round, fight: f, splash: () => sound.cue('splash') });
 }
 menu(sound, () => user);

@@ -523,6 +523,15 @@ progress::-moz-progress-bar {
 #hint {
   min-height: 39px;
 }
+#play {
+  min-height: 151px;
+}
+#play h2 {
+  font-size: clamp(24px, 6.6vw, 32px);
+}
+#hint {
+  max-width: 32ch;
+}
 #tackle {
   margin-top: 17px;
 }
@@ -870,6 +879,12 @@ button[aria-pressed='true']:not(#mute) {
   #keys {
     display: none;
   }
+  #play h2 {
+    font-size: 23px;
+  }
+  #play {
+    min-height: 130px;
+  }
   #hint {
     min-height: 30px;
   }
@@ -936,6 +951,16 @@ button[aria-pressed='true']:not(#mute) {
   #caption {
     bottom: 4%;
     padding: 3px 6px;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .playing .view {
+    height: min(43svh, calc(100svh - 312px));
+  }
+}
+@media (max-width: 375px) {
+  #play #prompt {
+    font-size: 25px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

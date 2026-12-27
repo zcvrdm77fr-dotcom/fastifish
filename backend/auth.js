@@ -234,6 +234,7 @@ router.post('/delete',requireAuth,accountLimit,verifyOwner,async (req,res)=>{
     for(const row of db.prepare('SELECT image_path FROM posts WHERE user_id=?').all(uid)){
       queueUploadCleanup(row.image_path);
     }
+    db.prepare("DELETE FROM rate_limits WHERE key GLOB ?").run('jarijahti-*:u'+uid);
     return db.prepare('DELETE FROM users WHERE id=?').run(uid).changes===1;
   }).immediate();
   if(!removed)return res.status(409).json({error:'Poista ensin järjestämäsi kisat kohdassa Omat kisat.'});

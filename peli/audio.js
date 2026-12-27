@@ -177,7 +177,9 @@ export function soundtrack() {
     const chord = k >= 28 ? chords[1] : chords[k >> 3];
     if (k % 2 === 0) {
       if (k % 4 === 0) {
-        tone(music, t, chord[k % 8 ? 1 : 0], d * 1.6, 0.24, 'triangle');
+        const root = chord[k % 8 ? 1 : 0];
+        tone(music, t, root, d * 1.6, 0.27, 'triangle');
+        tone(music, t, root + 12, d * 1.1, 0.105, reed);
         tone(music, t, 44, d * 0.67, 0.13, 'sine', 29);
       } else {
         for (const n of chord.slice(2)) tone(music, t, n, d * (fast ? 0.78 : 1.04), 0.064, reed);
@@ -191,6 +193,7 @@ export function soundtrack() {
   function hook(k) {
     return k < 0 ? -1 : k < 3 ? 0 : k < 8 ? 1 : k < 10 ? 2 : k < 12 ? 3 : k < 17 ? 4 : -1;
   }
+  let fanfareUntil = 0;
   let word = -1,
     wordAt = 0,
     pending = -1;
@@ -214,14 +217,18 @@ export function soundtrack() {
     if (t + 0.085 >= next) {
       const dur = 30 / tempo(mode, f?.tension ?? 0);
       if (next < t - 0.05) next = t;
-      if (sound && !prefs.mute && !prefs.musicOff) pulse(next, step, dur, !!f);
+      if (sound && !prefs.mute && !prefs.musicOff && next >= fanfareUntil) pulse(next, step, dur, !!f);
       pending = hook(step);
       wordAt = next;
       step = (step + 1) % 32;
       next += dur;
     }
     if (sound && f && t > reelAt) {
-      if (f.held) sample('sprite', 0.46, 0.06 + Math.random() * 0.9, 0.27);
+      if (f.held) {
+        // Keep the ratchet audible over the reeds, with a different tooth on each pull.
+        sample('sprite', 2.45, 1.02 + Math.random() * 0.22, 0.28);
+        for (let i = 0; i < 4; i++) hiss(fx, t + i * 0.051, 0.022, 0.16, 2200 + Math.random() * 800);
+      }
       if (f.tension > 69) tone(fx, t, 61 + Math.random(), 0.16, 0.058, reed, 65);
       reelAt = t + (f.held ? 0.22 : 0.38);
     }
@@ -234,19 +241,20 @@ export function soundtrack() {
     switch (name) {
       case 'cast':
         tone(fx, t, 62 + variation, 0.23, 0.17, 'sine', 89);
-        tone(fx, t + 0.19, 89, 0.35, 0.13, 'sine', 52);
+        tone(fx, t + 0.19, 89, 0.35, 0.105, 'sine', 52);
         hiss(fx, t, 0.39, 0.2, 2600);
         break;
       case 'drop':
         sample('sprite', 0.62, 5.08, 0.72);
         break;
       case 'plup':
-        sample('sprite', 0.85, 1.81, 0.68);
+        sample('sprite', 2.7, 1.88, 0.65);
         tone(fx, t, 49 + variation, 0.105, 0.15, 'sine', 66);
         break;
       case 'ding':
-        sample('sprite', 0.8, 3.32, 1.55);
-        tone(fx, t, 87 + variation, 0.38, 0.14);
+        sample('sprite', 4.1, 3.48, 1.38);
+        tone(fx, t, 87 + variation, 0.38, 0.17);
+        tone(fx, t + 0.054, 99 + variation, 0.51, 0.052);
         break;
       case 'splash':
         sample('sprite', 0.92, 4.92, 2.09);
@@ -263,6 +271,7 @@ export function soundtrack() {
         break;
       case 'rare':
       case 'win':
+        fanfareUntil = t + 1.33;
         [62, 69, 74, 77, 76, 81, 78, 86].forEach((n, j) =>
           accordion(t + j * 0.115, n, j === 7 ? 0.65 : 0.19, 0.19)
         );

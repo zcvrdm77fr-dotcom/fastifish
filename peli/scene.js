@@ -201,7 +201,7 @@ export function pose(frame, water) {
   const t = frame.t,
     r = frame.round,
     f = frame.fight;
-  const elapsed = r ? (frame.now - r.cast) / 1000 : 10;
+  const elapsed = r?.phase === 'wait' ? (frame.now - r.cast) / 1000 : 10;
   const cast = r?.phase === 'wait' ? clamp(elapsed / 0.63) : 1;
   const windup = sin(PI * clamp(cast / 0.58));
   const pull = f ? clamp(f.tension / 100) : 0.06;
@@ -221,7 +221,11 @@ export function pose(frame, water) {
   const bite = r?.phase === 'wait' ? (frame.now - r.bite) / 1000 : -9;
   let bx = target,
     by = water + 5 * sin(t * 4.3);
-  if (cast < 1) {
+  if (r?.phase === 'ready') {
+    // Rest the float below the rod tip, exactly where the cast starts.
+    bx = x + tx;
+    by = foot + ty + 70;
+  } else if (cast < 1) {
     bx = x + tx + (target - x - tx) * fly;
     by = foot + ty + 70 + (water - foot - ty - 70) * fly - 490 * fly * (1 - fly);
   } else if (bite > -0.82) by += bite >= 0 ? 30 : 14 * sin(bite * 22);
@@ -230,7 +234,7 @@ export function pose(frame, water) {
   const jump = clamp(jumpTime);
   const jy = water - 4 * jump * (1 - jump) * (139 + mass * 94);
   const jx = bx - 59 * sin(jump * tau);
-  const slack = f ? Math.max(1, (54 - f.tension) * 0.91) : cast < 1 ? 12 : 85;
+  const slack = f ? Math.max(1, (54 - f.tension) * 0.91) : cast < 1 || r?.phase === 'ready' ? 12 : 85;
   return {
     x,
     foot,
@@ -308,9 +312,9 @@ export function pond(canvas) {
     }
     if (fx.length > 130) fx.splice(0, fx.length - 130);
   }
-  function hit(big = false, confetti = false) {
+  function hit(big = false, confetti = false, x = 680) {
     if (!reduced) shake = big ? 10 : 4;
-    burst(680, water, big ? 62 : 27, confetti);
+    burst(x, water, big ? 62 : 27, confetti);
   }
   resize();
   const observer = new ResizeObserver(resize);
@@ -353,10 +357,19 @@ export function pond(canvas) {
       o(x, y, 6 + 5 * sin(t * 2 + i), 2, '#ffffe0');
     }
     c.globalAlpha = 1;
-    for (let i = 0; i < 2; i++) {
-      const k = (t * 0.85 + i * 0.5) % 1;
-      o(a.bx, water + 6, 10 + 85 * k, 4 + 12 * k, null, 'rgba(173,255,255,' + (0.9 - 0.9 * k) + ')', 3);
-    }
+    if ((r?.phase === 'wait' && a.cast === 1) || f)
+      for (let i = 0; i < 2; i++) {
+        const k = (t * 0.85 + i * 0.5) % 1;
+        o(
+          a.bx,
+          water + 6,
+          10 + 85 * k,
+          4 + 12 * k,
+          null,
+          'rgba(173,255,255,' + (0.9 - 0.9 * k) + ')',
+          3
+        );
+      }
     angler(c, a.x, a.foot, a);
     const showing = !r || r.phase === 'done';
     const airborne = f && a.jumpTime >= 0 && a.jumpTime < 1;
@@ -413,7 +426,7 @@ export function pond(canvas) {
         l(`M${a.bx - 65} ${water + 2}q33 -6 99 0`, '#c6fff7', 6);
       }
       if (previousJump < 1 && previousJump >= 0 && a.jumpTime >= 1) {
-        hit(true);
+        hit(true, false, a.bx);
         state.splash?.();
       }
     }
