@@ -6,7 +6,7 @@ if(game) {
   document.getElementById('forgot').href='/saaliit/tili.html#palauta-peli';
   const back=document.querySelector('main > a');
   back.href='/peli/';back.textContent='← Takaisin peliin';
-  document.querySelector('form strong').textContent='FASTFISHING / LAITURI';
+  document.querySelector('form strong').textContent='FASTFISHING / JARIJAHTI';
   document.getElementById('hint').textContent+=' Käytä nimimerkkiä, älä oikeaa nimeä. Peli on tarkoitettu vähintään 13-vuotiaille.';
 }
 const form = document.querySelector('form');
