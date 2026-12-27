@@ -99,3 +99,11 @@ footer a{line-height:2}
   .topbar-inner:has(.theme-toggle-fab){position:relative;padding-inline-end:56px}
   .topbar-inner .theme-toggle-fab{position:absolute;right:0;top:14px}
 }
+
+.account-page code { display:block;overflow-wrap:anywhere;user-select:all;line-height:1.55;padding:12px 0 }
+.account-page #saved, .account-page #codePanel { margin-top:18px }
+.account-page #manage details { margin-top:32px }
+.account-page #manage summary { cursor:pointer;min-height:44px }
+.account-page #manage input[type=checkbox] { width:22px;height:22px;vertical-align:middle;margin:0 6px 0 0 }
+.account-page #manage input:not([type=checkbox]), .account-page #reset input { display:block;width:100% }
+.account-page #delete label { display:block;padding-block:10px }

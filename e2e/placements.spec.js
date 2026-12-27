@@ -34,7 +34,7 @@ for (const width of [360, 390, 1440]) {
   test('only a manual in-flow unit loads at ' + width, async ({ page, baseURL }) => {
     await page.setViewportSize({ width, height: 844 });
     await simulate({ page, baseURL });
-    for (const path of ['/', '/#merikartta', '/#saaliit', '/#keli', '/pilkki.html', '/kisa/', '/kalastusoppaat.html']) {
+    for (const path of ['/', '/#merikartta', '/#saaliit', '/#keli', '/pilkki.html', '/kisa/', '/peli/', '/kalastusoppaat.html']) {
       await page.goto(site + path, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('script[src*="adsbygoogle"], ins.adsbygoogle, [data-ff-placement]')).toHaveCount(0);
     }

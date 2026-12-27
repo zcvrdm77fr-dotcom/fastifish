@@ -45,6 +45,7 @@ function renderFeedAuth(){
           <span class="feed-composer-avatar" aria-hidden="true">${escapeHtml(String(session.feedUser.username || '?').charAt(0).toUpperCase())}</span>
           <span><strong>${escapeHtml(session.feedUser.username)}</strong></span>
         </div>
+        <a href="/saaliit/tili.html" class="btn secondary">Oma tili</a>
         <button class="btn" type="button" id="feedLogoutBtn">Kirjaudu ulos</button>
       </div>
       <p class="feed-error" id="feedLogoutError" role="alert" hidden></p>

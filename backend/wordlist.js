@@ -36,3 +36,10 @@ export function findBlockedTerm(text){
   }
   return null;
 }
+
+// Names appear on the game board with no surrounding context. Use the same
+// check on new signups and legacy names before they enter the game.
+export function unsuitableName(name) {
+  const word = normalize(name).replace(/(.)\1{2,}/g, '$1$1');
+  return !!findBlockedTerm(name) || /v[i1]ttu|saatana|perkele|paska|helvetti|fuck|shit|kusi[pb]ää/i.test(word);
+}

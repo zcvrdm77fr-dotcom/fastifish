@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://api.fastfishin.com; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <title>Oma tili · FastFishing</title>
+  <link rel="icon" href="/favicon.ico">
+  <script src="/web/ui/static-theme.js"></script>
+  <link rel="stylesheet" href="/web/ui/lake.css">
+  <link rel="stylesheet" href="/web/ui/content-pages.css">
+  <script defer src="/web/shared/client.js"></script>
+  <script defer src="/web/feed/feed-config.js?v=5"></script>
+  <script defer src="/saaliit/tili.js"></script>
+</head>
+<body class="account-page">
+<main>
+  <a id="back" href="/#saaliit">← FastFishing</a>
+  <h1>Oma tili</h1>
+  <p id="status" role="status"></p>
+  <form id="reset" hidden>
+    <p>Anna aiemmin talteen ottamasi kertakäyttökoodi. Palautus kirjaa kaikki laitteet ulos.</p>
+    <label>Nimimerkki<input name="username" maxlength="20" autocomplete="username" required></label>
+    <label>Palautuskoodi<input name="code" autocomplete="off" spellcheck="false" autocapitalize="off" required></label>
+    <label>Uusi salasana, vähintään 8 merkkiä<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+    <button>Vaihda salasana</button>
+    <p>Ilman koodia salasanaa ei voi palauttaa. Jos pääset vielä tilillesi ja muistat salasanan, luo koodi kohdasta Oma tili.</p>
+  </form>
+  <section id="manage" hidden>
+    <form id="recovery">
+      <h2>Palautuskoodi</h2>
+      <p>Tee koodi ennen kuin salasana unohtuu. Uusi koodi mitätöi aiemman.</p>
+      <label>Nykyinen salasana<input name="password" type="password" autocomplete="current-password" required></label>
+      <button>Luo uusi palautuskoodi</button>
+    </form>
+    <button id="leave">Kirjaudu ulos</button>
+    <details>
+      <summary>Poista tilini</summary>
+      <form id="delete">
+        <p>Poisto on pysyvä. Sama tili poistuu pelistä, Saalisvirrasta ja kisoista kuvineen, kommentteineen ja tuloksineen. Jos järjestät kisoja, poista ne ensin sivulla <a href="/kisa/omat.html">Omat kisat</a>.</p>
+        <label>Nykyinen salasana<input name="password" type="password" autocomplete="current-password" required></label>
+        <label><input type="checkbox" name="confirm" required> Haluan poistaa koko FastFishing-tilini.</label>
+        <button>Poista tili pysyvästi</button>
+      </form>
+    </details>
+  </section>
+  <p id="error" role="alert"></p>
+  <section id="saved" hidden>
+    <h2>Tallenna uusi koodi</h2>
+    <p>Näet sen vain kerran. Pidä se erillään salasanastasi.</p>
+    <code id="paper"></code>
+  </section>
+  <p><a id="login" class="btn" href="/saaliit/index.html" hidden>Kirjaudu sisään</a></p>
+  <footer><a href="/tietosuoja.html">Tietosuojaseloste</a></footer>
+</main>
+</body></html>

@@ -117,12 +117,12 @@ function networkKey(ip) {
   return [...start, ...Array(8 - start.length - end.length).fill('0'), ...end].slice(0, 4).join(':') + '::/64';
 }
 
-export function createRateLimiter({ windowMs, max, message = 'Liikaa pyyntöjä. Yritä myöhemmin uudelleen.', keyPrefix = 'default' }) {
+export function createRateLimiter({ windowMs, max, message = 'Liikaa pyyntöjä. Yritä myöhemmin uudelleen.', keyPrefix = 'default', byUser = false }) {
   const fallback = createMemoryRateLimitStore();
   return function rateLimiter(req, res, next) {
     const now = Date.now();
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-    const key = `${keyPrefix}:${networkKey(ip)}`;
+    const key = `${keyPrefix}:${byUser && req.user ? 'u'+req.user.id : networkKey(ip)}`;
 
     let bucket;
     try {
