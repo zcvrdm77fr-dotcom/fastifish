@@ -143,7 +143,11 @@ test(
       }
     const sale = { action: 'sell', id: 'all', rev: landed.stats.pack.rev };
     assert.equal(landed.stats.pack.basket.jari.count, 1);
-    db.prepare('DELETE FROM game_round WHERE user=?').run(id);
+    await call(a.cookie, 'game/trade', sale, 409);
+    const finished = await call(a.cookie, 'game/action', { ...cast, seq: 3, action: 'finish' });
+    assert.equal(finished.round.phase, 'done');
+    assert.equal((await call(a.cookie, 'game/me')).round, null);
+    assert.equal(finished.stats.pack.basket.jari.count, 1);
     const sold = await call(a.cookie, 'game/trade', sale);
     assert.equal(sold.delta, landed.round.card.value);
     assert.equal(sold.stats.pack.gold, sold.delta);

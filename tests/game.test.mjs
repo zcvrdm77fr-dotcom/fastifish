@@ -205,3 +205,29 @@ test('sale, one-time trophy, ownership, equipment and permanent travel', () => {
   assert.equal(spots[trip.spot].water, 'boat');
   assert.equal(Object.values(spots).filter((s) => s.water === 'ice').length, 2);
 });
+
+test('all five waters keep the angler on the surface and ice line over the hole at 60 Hz', () => {
+  for (const [spot, water] of Object.entries(spots)) {
+    for (let frame = 0; frame < 372; ++frame) {
+      const t = frame / 60,
+        now = t * 1000;
+      const round = {
+        spot,
+        phase: t < 2 ? 'wait' : 'fight',
+        cast: 0,
+        bite: 1990,
+        teased: true,
+        twitch: 800
+      };
+      const fight =
+        t < 2
+          ? null
+          : { started: 2000, at: now, grams: 12560, tension: 60, goal: 6000, progress: now - 2000 };
+      const a = pose({ now, t, round, fight }, 520);
+      assert.ok(Object.values(a).every(Number.isFinite));
+      assert.equal(a.x, 256);
+      assert.equal(a.foot, 465 + (spot === 'pike' ? 4 * Math.sin(t * 2) : 0));
+      if (water.water === 'ice' && t >= 0.63) assert.equal(a.bx, 558);
+    }
+  }
+});
