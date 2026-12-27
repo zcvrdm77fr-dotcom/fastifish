@@ -2,7 +2,8 @@ import { advance, eventTime, catchTypes, level, WINDOW, special, junk } from './
 import { picture, clamp } from './art.js';
 import { pond } from './scene.js';
 import { soundtrack, lyrics, sayings } from './audio.js';
-import { menu, api, $, weight } from './menu.js';
+import { connect, api } from './session.js';
+import { menu, $, weight } from './menu.js';
 
 const sound = soundtrack(),
   pondView = pond($('lake')),
@@ -87,6 +88,7 @@ function home() {
   show('accountHint', !user);
   show('extra', joined);
   show('staff', user?.admin && joined);
+  show('board', joined && !user.practice);
   show('task', joined);
   show('result', done);
   if (user) text($('user').querySelector('span'), user.username);
@@ -134,14 +136,14 @@ function home() {
   action.disabled = false;
   stage = '';
 }
-async function load() {
+async function load(device = false) {
   busy = true;
   warn(null);
   needsRetry = false;
   round = null;
   user = null;
   try {
-    user = (await api('me', undefined, 'auth')).user ? await api('me') : null;
+    user = await connect(device);
     home();
   } catch (e) {
     home();
@@ -218,6 +220,10 @@ function accept(data, sent) {
       home();
       if (round.card?.id === 'jari' && before?.phase === 'fight') text($('caption'), sayings.jari);
       const finished = round;
+      if (user.practice) {
+        text($('result'), 'Paras harjoitus ' + user.stats.record + ' p');
+        return;
+      }
       api('board?period=day&metric=score')
         .then(({ mine }) => {
           if (round === finished)

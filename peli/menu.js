@@ -1,4 +1,5 @@
 import { catchTypes, junk } from './physics.js';
+import { api } from './session.js';
 import { picture } from './art.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -6,18 +7,6 @@ export const weight = (g) =>
   g < 1000
     ? g + ' g'
     : (g / 1000).toLocaleString('fi-FI', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' kg';
-const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
-export function api(path, body, area = 'game') {
-  return window.fishingClient.request(
-    (local ? '' : window.FASTFISH_API_BASE) + '/api/' + area + '/' + path,
-    {
-      signal: AbortSignal.timeout(7000),
-      ...(body
-        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-        : {})
-    }
-  );
-}
 function el(tag, parent, text = '', cls = '') {
   const e = document.createElement(tag);
   e.className = cls;

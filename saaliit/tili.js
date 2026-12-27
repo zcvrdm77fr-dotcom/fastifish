@@ -2,6 +2,7 @@
   const by = (id) => document.getElementById(id);
   const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
   const root = local ? '' : window.FASTFISH_API_BASE;
+  let currentId;
   const game = location.hash.endsWith('peli');
   const resetting = location.hash.startsWith('#palau');
   const login = by('login');
@@ -32,6 +33,7 @@
           login.hidden = false;
           return;
         }
+        currentId = user.id;
         by('status').textContent = user.username;
         by('manage').hidden = false;
       })
@@ -68,6 +70,9 @@
         by('saved').scrollIntoView({ block: 'center' });
       } else if (form.id === 'delete') {
         by('manage').hidden = true;
+        try {
+          localStorage.removeItem('ff-jarijahti-practice-1.' + currentId);
+        } catch {}
         by('status').textContent = 'Tilisi on poistettu.';
         login.hidden = false;
       }
