@@ -270,3 +270,21 @@ body:has(dialog[open]){overflow:hidden}
   .outing-copy p { max-width: 40ch; }
   .outing img { object-position: center 64%; }
 }
+
+.game-invite {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:15px 20px;
+  border-radius:var(--lg);
+  margin-top:12px;
+  background:linear-gradient(112deg,#0b3346,#12555a);
+  border:1px solid #34717c;
+  text-decoration:none;
+  color:#e7f6f7;
+  font-size:var(--body-sm);
+}
+.game-invite strong {display:block;color:#ffdd70;font-size:var(--h4)}
+.game-invite svg {color:#81edc8;flex:none}
+.game-invite > span:last-child {margin-left:auto;font-size:24px}
+.game-invite:hover {color:#e7f6f7;border-color:var(--accent)}

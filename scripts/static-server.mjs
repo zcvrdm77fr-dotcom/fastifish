@@ -15,6 +15,8 @@ const types = new Map([
   ['.svg', 'image/svg+xml'],
   ['.png', 'image/png'],
   ['.webp', 'image/webp'],
+  ['.woff2', 'font/woff2'],
+  ['.mp3', 'audio/mpeg'],
   ['.jpg', 'image/jpeg'],
   ['.jpeg', 'image/jpeg'],
   ['.ico', 'image/x-icon']

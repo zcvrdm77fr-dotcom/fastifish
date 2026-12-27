@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import authRouter, { attachUser } from './backend/auth.js';
+import gameRouter from './backend/game.js';
 import postsRouter from './backend/posts.js';
 import competitionsRouter from './backend/competitions.js';
 import profilesRouter from './backend/profiles.js';
@@ -31,7 +32,7 @@ useRateLimitStore(createSqliteRateLimitStore());
 
 const app = express();
 
-app.set('trust proxy', process.env.RAILWAY_ENVIRONMENT_ID ? 1 : false);
+app.set('trust proxy', config.trustProxy);
 app.disable('x-powered-by');
 app.use(securityHeaders);
 app.use(requestLogger);
@@ -61,6 +62,8 @@ app.get('/api/health', (req, res) => {
     cookieOnlySessions: true,
     rateLimitStore: activeRateLimitStoreName(),
     backup: { running: backup.running, lastSuccessAt: backup.lastSuccessAt, failed: !!backup.lastError },
+    game: schemaVersion >= 11,
+    gameInventory: schemaVersion >= 12,
     competitions: schemaVersion >= 7,
     competitionPhotos: schemaVersion >= 8,
     photoRetentionDays: schemaVersion >= 9 ? 7 : null,
@@ -78,6 +81,9 @@ const apiLimiter = createRateLimiter({
   keyPrefix: 'api',
   message: 'Liikaa API-pyyntöjä. Yritä hetken kuluttua uudelleen.'
 });
+// Isolate high-frequency reel input from the feed's shared request budget.
+const playLimit = createRateLimiter({ keyPrefix:'game-ip', windowMs:60000, max:420 });
+app.use('/api/game', playLimit, cookieParser(), express.json({limit:'1kb', inflate:false}), attachUser, gameRouter);
 app.use('/api', apiLimiter, cookieParser(), express.json({ limit: '64kb', inflate: false }), attachUser);
 
 app.use('/api/auth', authRouter);
@@ -104,6 +110,10 @@ if (config.serveFrontend) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Robots-Tag', 'noindex');
     return res.sendFile(path.join(__dirname, 'index.html'));
+  });
+  app.get('/peli', (req,res)=>{
+    if(!req.path.endsWith('/')) return res.redirect(308,'/peli/');
+    return res.sendFile(path.join(__dirname,'peli/index.html'));
   });
   app.get('/kisa', (req, res) => {
     if (!req.path.endsWith('/')) return res.redirect(308, '/kisa/');

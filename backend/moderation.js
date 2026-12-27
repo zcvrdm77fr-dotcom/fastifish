@@ -1,6 +1,6 @@
 import { fork } from 'node:child_process';
 import sharp from 'sharp';
-import { findBlockedTerm } from './wordlist.js';
+import { findBlockedTerm, unsuitableName } from './wordlist.js';
 import { logError } from './logger.js';
 
 export class ModerationUnavailableError extends Error {}
@@ -62,7 +62,7 @@ async function checkImage(imageBuffer) {
 }
 
 export async function moderateUsername(username) {
-  if (findBlockedTerm(username)) return { allowed: false, reason: 'Käyttäjänimi sisältää asiattomaksi tulkittavaa sisältöä.' };
+  if (unsuitableName(username)) return { allowed: false, reason: 'Käyttäjänimi sisältää asiattomaksi tulkittavaa sisältöä.' };
   return { allowed: true, reason: '' };
 }
 

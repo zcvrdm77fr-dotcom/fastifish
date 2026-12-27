@@ -83,11 +83,12 @@ Tavalliset selaintestit käyttävät testivastauksia. Voit halutessasi kokeilla 
 | `BACKUP_INTERVAL_HOURS`, `BACKUP_LOCAL_RETENTION` | Oletuksena 24 tuntia ja 7 kopiota |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_PREFIX` | Valinnainen etävarmistus, alueen oletus auto ja etuliite fastfishing |
 | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Vain palvelun salaisuuksissa |
+| `TRUST_PROXY_HOPS`, `REQUIRE_EXISTING_DB` | Oraclen Docker-ympäristössä molemmat ovat 1. Vain Caddy välittää pyynnöt ja palvelu vaatii siirretyn tietokannan. |
 | `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_VOLUME_MOUNT_PATH` | Railwayn välityspalvelimen tunnistus ja levyn liitoksen tarkistus |
 | `CI`, `CHROMIUM_PATH` | Playwrightin CI-tila ja valinnainen selaimen sijainti |
 
 ## Julkaisu
 
-GitHub Pages julkaisee juuren sivut. Railway ajaa API:n Dockerilla. Säilytä molemmat npm-lukitukset, sillä sovellus ja infrastruktuuri asennetaan erikseen. [Julkaisuohje](docs/DEPLOY.md) kattaa tietojen säilytyksen, valvonnan ja palautuksen. Katso myös [kehityskäytäntö](docs/CONTRIBUTING.md).
+GitHub Pages julkaisee juuren sivut. API toimii Dockerilla Oracle Cloudissa osoitteessa `https://api.fastfishin.com`. Säilytä molemmat npm-lukitukset, sillä sovellus ja infrastruktuuri asennetaan erikseen. [Julkaisuohje](docs/DEPLOY.md) kattaa tietojen säilytyksen, valvonnan ja palautuksen. Katso myös [kehityskäytäntö](docs/CONTRIBUTING.md).
 
 Projektille ei ole myönnetty erillistä avoimen lähdekoodin lisenssiä. Leafletin lisenssi on hakemistossa `vendor/leaflet/`.

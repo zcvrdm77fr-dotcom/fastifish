@@ -73,7 +73,7 @@ test('unknown routes render the custom 404 with a real 404 status', async ({ pag
 
 test('public catches and the sign-in link stay on FastFishing', async ({ page, baseURL }, testInfo) => {
   const site = 'https://fastfishin.com';
-  const backend = 'https://saaliit-production.up.railway.app';
+  const backend = 'https://api.fastfishin.com';
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === backend) {

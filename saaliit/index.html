@@ -2,15 +2,15 @@
 <html lang="fi">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src https://saaliit-production.up.railway.app">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://api.fastfishin.com">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Kirjaudu Saaliisiin – FastFishing</title>
   <link rel="icon" href="/favicon.ico">
 
   <script defer src="/web/shared/client.js"></script>
-<script defer src="/web/feed/feed-config.js?v=4"></script>
-  <script defer src="/saaliit/login.js?v=4"></script>
+<script defer src="/web/feed/feed-config.js?v=5"></script>
+  <script defer src="/saaliit/login.js?v=6"></script>
 
 <script src="/web/ui/static-theme.js"></script>
 <link rel="stylesheet" href="/web/ui/lake.css">
@@ -32,6 +32,12 @@
       <button type="button" disabled>Ei vielä tiliä? Luo tili</button>
       <noscript>Kirjautuminen vaatii JavaScriptin.</noscript>
     </form>
+    <p><a id="forgot" href="/saaliit/tili.html#palautus">Unohtuiko salasana?</a></p>
+    <section id="codePanel" hidden>
+      <h2>Tallenna palautuskoodi</h2>
+      <p>Tällä koodilla saat tilisi takaisin, jos salasana unohtuu. Tallenna se turvalliseen paikkaan. Koodi näytetään vain kerran.</p>
+      <code id="newCode"></code><p><a id="proceed" class="btn" href="/#saaliit">Tallensin koodin – jatka</a></p>
+    </section>
     <footer>Kirjautuminen käyttää välttämätöntä evästettä. <a href="/tietosuoja.html">Tietosuoja</a></footer>
   </main>
 </body>

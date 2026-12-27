@@ -21,3 +21,10 @@ test('local development can run without cross-origin config', () => {
   assert.equal(config.serveFrontend, true);
   assert.deepEqual(config.allowedOrigins, []);
 });
+
+test('only an explicit single reverse proxy or Railway enables proxy trust', () => {
+  assert.equal(readRuntimeConfig({}).trustProxy, false);
+  assert.equal(readRuntimeConfig({ TRUST_PROXY_HOPS: 'true' }).trustProxy, false);
+  assert.equal(readRuntimeConfig({ TRUST_PROXY_HOPS: '1' }).trustProxy, 1);
+  assert.equal(readRuntimeConfig({ RAILWAY_ENVIRONMENT_ID: 'test' }).trustProxy, 1);
+});
