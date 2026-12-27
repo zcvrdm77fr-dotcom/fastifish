@@ -1480,3 +1480,144 @@ button[aria-pressed='true']:not(#mute) {
     object-fit: contain;
   }
 }
+
+#touchLake {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.playing .view > :not(#touchLake, #finish) {
+  pointer-events: none;
+}
+#journal,
+#angler {
+  position: absolute;
+  bottom: 4%;
+  right: 3%;
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: 17px;
+  border: 1px solid #78dcc7aa;
+  background: #052d3df5;
+  color: #ffdf72;
+  font:
+    900 14px Teksti,
+    system-ui;
+  box-shadow: 0 3px 0 #031620aa;
+}
+#journal {
+  bottom: calc(5% + 63px);
+  right: 4%;
+}
+#angler {
+  bottom: 3%;
+  overflow: hidden;
+  color: var(--mint);
+  min-width: 125px;
+  text-align: center;
+}
+#angler.risk {
+  background: #732632;
+  color: #fff4d8;
+}
+#angler.strike {
+  color: var(--sun);
+}
+#angler::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  width: var(--progress);
+  background: currentColor;
+}
+.expedition {
+  text-align: left;
+  padding-block: 12px;
+  font-size: 14px;
+}
+.expedition h3 {
+  font:
+    400 21px Peli,
+    system-ui;
+  margin: 18px 0 10px;
+  color: var(--sun);
+}
+.expedition p,
+.expedition small {
+  color: var(--foam);
+  line-height: 1.55;
+}
+.expedition small,
+.bigfish b {
+  display: block;
+}
+.expedition details,
+.bigfish,
+.metrics > div {
+  background: #042432;
+  border: 1px solid #235764;
+  border-radius: 15px;
+  margin-top: 8px;
+  padding: 12px;
+}
+.expedition summary {
+  cursor: pointer;
+  font-size: 16px;
+  min-height: 24px;
+}
+.expedition summary b {
+  float: right;
+  color: var(--sun);
+  letter-spacing: 2px;
+}
+.expedition details[open] summary {
+  margin-bottom: 10px;
+}
+.expedition details > div {
+  margin-top: 7px;
+}
+.expedition .won,
+.metrics b {
+  color: var(--mint);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.metrics > div {
+  padding: 9px 2px;
+  text-align: center;
+}
+.metrics b {
+  font:
+    400 22px Peli,
+    system-ui;
+}
+.bigfish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(115deg, #075661, #042432);
+}
+.bigfish canvas {
+  width: 31%;
+  height: auto;
+}
+@media (max-width: 455px) {
+  .metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-height: 520px) {
+  #journal {
+    bottom: calc(5% + 55px);
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+}

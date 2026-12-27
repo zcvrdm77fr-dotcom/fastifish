@@ -387,6 +387,30 @@ export function pond(canvas) {
       shake *= 0.78;
     }
     if (spot !== 'dock') movingWater(c, spot, t, water, shore);
+    if (!ice && !reduced) {
+      // Fish move in small shoals below the surface. These never reveal the draw.
+      c.save();
+      c.fillStyle = '#07394b';
+      for (let i = 0; i < 6; i++) {
+        const d = i % 2 ? 1 : -1;
+        const x = ((t * (32 + (i % 3) * 5) + i * 227) % 1250) - 140;
+        const y = water + (h - water) * (0.29 + 0.085 * i) + sin(t * 1.6 + i) * 7;
+        c.save();
+        c.translate(d === 1 ? x : 960 - x, y);
+        c.scale(d * (0.7 + i * 0.08), 0.8);
+        c.globalAlpha = 0.22 - i * 0.019;
+        c.beginPath();
+        c.ellipse(0, 0, 38, 10, 0, 0, tau);
+        const flick = sin(t * 7 + i) * 6;
+        c.moveTo(-26, 0);
+        c.lineTo(-53, -12 + flick);
+        c.lineTo(-50, 12 + flick);
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+      c.restore();
+    }
     if (spot === 'pike') skiff(c, a.foot + 55, t);
     if (spot === 'dock') {
       // Smoke rings and a small flock, behind the cast.
@@ -495,6 +519,26 @@ export function pond(canvas) {
         hit(true, false, a.bx);
         state.splash?.();
       }
+    }
+    if (f) {
+      // A second tension indicator follows the float as the fish changes direction.
+      const k = clamp(f.tension / 100, 0, 1),
+        w = (f.widen || 0) / 100;
+      c.save();
+      c.translate(a.bx, water + 12);
+      c.scale(1, 0.38);
+      for (const [start, end, color, width] of [
+        [0, 1, '#03253599', 16],
+        [0.3 - w, 0.74 + w, '#68ffbc', 12],
+        [k - 0.017, k + 0.017, '#fff5b0', 24]
+      ]) {
+        c.beginPath();
+        c.arc(0, 0, 97, PI * (1 + start), PI * (1 + end));
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.stroke();
+      }
+      c.restore();
     }
     previousJump = a.jumpTime;
     if (!ice)

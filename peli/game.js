@@ -12,10 +12,11 @@ import {
 } from './physics.js?v=2';
 import { picture, clamp } from './art.js?v=2';
 import { spots, contents } from './catalog.js';
-import { pond } from './scene.js?v=2';
+import { pond } from './scene.js?v=3';
 import { soundtrack, sayings } from './audio.js?v=2';
 import { connect, api } from './session.js';
-import { menu, $, weight } from './menu.js?v=2';
+import { menu, $, weight, show as openPanel } from './menu.js?v=3';
+import { track, badge, journal } from './menu.js?v=3';
 
 const sound = soundtrack(),
   pondView = pond($('lake')),
@@ -77,7 +78,14 @@ function popup(line, duration = 1100) {
   show('caption', true);
   eventUntil = performance.now() + duration;
 }
+$('journal').onclick = () => {
+  if (!user?.joined || live() || busy) return;
+  openPanel('Jahtipäiväkirja');
+  journal(user, $('body'), weight);
+};
 function home() {
+  show('touchLake', false);
+  show('angler', false);
   const joined = user?.joined,
     done = round?.phase === 'done';
   show('lobby', true);
@@ -104,6 +112,8 @@ function home() {
   text($('switch'), user?.practice ? 'Kilpaile' : 'Harjoittele');
   text($('status'), user?.practice ? 'Harjoittelu · tallennus selaimeen' : 'Kilpailu · 75 s');
   show('overview', joined);
+  show('journal', joined);
+  if (joined) text($('journal'), badge(user, done));
   show('welcome', !joined || done);
   show('subtitle', !joined || done);
   show('sell', false);
@@ -170,6 +180,9 @@ async function load(device = false) {
   label('connecting', 'Yhdistetään…');
   show('extra', false);
   show('overview', false);
+  show('journal', false);
+  show('touchLake', false);
+  show('angler', false);
   show('lobby', false);
   try {
     user = await connect(device);
@@ -245,6 +258,11 @@ function accept(data, sent) {
   const before = round;
   offset = data.now + (performance.now() - sent) * 0.5 - performance.now();
   round = data.round;
+  const earned = track(user, round);
+  if (earned && round.phase === 'ready' && round.card?.id) {
+    displayCard(round.card);
+    text($('ribbon'), '★ Uusi tähti · ' + $('ribbon').textContent);
+  }
   if (data.stats) user.stats = data.stats;
   if (before?.phase !== round.phase || round.id !== before?.id) {
     if (round.phase === 'fight' && before?.phase === 'wait') {
@@ -294,7 +312,8 @@ function accept(data, sent) {
   }
   if (!before || before.phase === 'done') {
     for (const id of ['intro', 'lobby', 'accountHint', 'staff', 'extra', 'overview']) show(id, false);
-    for (const id of ['play', 'hud', 'finish']) show(id, true);
+    for (const id of ['play', 'hud', 'finish', 'touchLake']) show(id, true);
+    show('journal', false);
     document.body.classList.add('playing');
     action.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -377,21 +396,24 @@ function lift() {
   held = false;
   action.classList.remove('pressed');
 }
-action.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || !e.isPrimary || keyDown || activePointer !== null) return;
-  activePointer = e.pointerId;
-  action.setPointerCapture(e.pointerId);
-  e.preventDefault();
-  press();
-});
-for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
-  action.addEventListener(event, (e) => {
-    if (activePointer === e.pointerId) {
-      activePointer = null;
-      lift();
-    }
+for (const surface of [action, $('touchLake')]) {
+  surface.addEventListener('pointerdown', (e) => {
+    if (surface !== action && (!live() || needsRetry)) return;
+    if (e.button !== 0 || !e.isPrimary || keyDown || activePointer !== null) return;
+    activePointer = e.pointerId;
+    surface.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    press();
   });
-action.addEventListener('contextmenu', (e) => e.preventDefault());
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    surface.addEventListener(event, (e) => {
+      if (activePointer === e.pointerId) {
+        activePointer = null;
+        lift();
+      }
+    });
+  surface.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 action.addEventListener('click', (e) => {
   if (e.detail !== 0 || busy) return;
   if (round?.phase === 'fight' && !needsRetry) {
@@ -467,7 +489,10 @@ function change(next) {
           ? 'Pilkki avantoon'
           : 'Tähtää keskelle'
     );
-    text($('hint'), 'Kultainen osuma nostaa kalan arvoa +5');
+    text(
+      $('hint'),
+      round.count ? 'Kultainen osuma nostaa kalan arvoa +5' : 'Paina järveä tai nappia. Tähtää kultaan!'
+    );
     label(next, next === 'rest' ? 'Hetkinen…' : ice ? 'Laske pilkki' : 'Heitä');
   }
 }
@@ -508,6 +533,30 @@ function drawUI(t, f) {
     }
   }
   if (next !== stage) change(next);
+  const info = $('angler');
+  show('angler', !!f || next === 'bite' || next === 'ready');
+  if (f || next === 'bite' || next === 'ready') {
+    const risk = f && (f.tension < LOW - (f.widen || 0) || f.tension > HIGH + (f.widen || 0));
+    const pct = f
+      ? level(f)
+      : next === 'bite'
+        ? clamp(1 - (t - round.bite) / WINDOW, 0, 1)
+        : Math.min(1, round.combo / 3);
+    info.classList.toggle('risk', !!risk);
+    info.classList.toggle('strike', next === 'bite');
+    info.style.setProperty('--progress', Math.round(pct * 100) + '%');
+    text(
+      info,
+      f
+        ? (risk ? (f.tension < 50 ? 'Kelaa!' : 'Löysää!') : 'Väsytys') +
+            ' · ' +
+            Math.floor(pct * 100) +
+            '%'
+        : next === 'bite'
+          ? 'Iske · ' + (Math.ceil((pct * WINDOW) / 100) / 10).toFixed(1).replace('.', ',') + ' s'
+          : round.count + (round.count === 1 ? ' kala' : ' kalaa') + ' · Kombo ×' + round.combo
+    );
+  }
   if (f) {
     const n = Math.round(clamp(f.tension, 0, 100));
     $('needle').style.left = n + '%';
@@ -534,13 +583,14 @@ $('switch').onclick = () => {
 
 function frame(ms) {
   requestAnimationFrame(frame);
-  const rate = live() ? 33 : 50;
+  const rate = live() ? 16 : 50;
   if (ms - previousFrame < rate - 1) return;
   previousFrame = ms;
   const t = now(),
     f = round?.fight ? advance({ ...round.fight }, Math.min(t, round.ends)) : null;
   if (live() && !needsRetry) drawUI(t, f);
   sound.tick(needsRetry ? 'idle' : round?.phase, f);
+  if (needsRetry) show('angler', false);
   if (ms > eventUntil) show('caption', false);
   pondView.frame({
     pack: user?.stats?.pack,

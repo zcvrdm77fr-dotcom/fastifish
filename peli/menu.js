@@ -1,3 +1,4 @@
+import { spots } from './catalog.js';
 import { catchTypes, junk } from './physics.js?v=2';
 import { store } from './store.js';
 import { api } from './session.js';
@@ -18,7 +19,7 @@ function el(tag, parent, text = '', cls = '') {
 const body = $('body'),
   modal = $('dialog');
 let version = 0;
-function show(title) {
+export function show(title) {
   $('dtitle').textContent = title;
   $('notice').textContent = '';
   body.replaceChildren();
@@ -268,4 +269,199 @@ export function menu(sound, getUser, home) {
   $('collection').onclick = () => collection(getUser().stats);
   $('board').onclick = () => board(getUser().username);
   $('staff').onclick = () => reports().catch(error);
+}
+
+export function targets(spot) {
+  return [
+    ['Nosta ' + catchTypes[spots[spot].target].toLowerCase(), (r) => r.target],
+    ['Saa kolme kalaa putkeen', (r) => r.combo >= 3],
+    ['Nosta kala nappiheitolla ja salamaiskulla', (r) => r.precise > 0]
+  ];
+}
+const count = (r) => r.stars.filter(Boolean).length;
+const cache = new Map();
+let key, book, trip;
+function save() {
+  cache.set(key, book);
+  try {
+    localStorage.setItem(key, JSON.stringify(book));
+  } catch {}
+}
+function load(user) {
+  key = 'ff-vetoloki-v1:' + (user.practice ? 'h' : 'k') + ':' + user.username;
+  book = cache.get(key);
+  try {
+    book = book || JSON.parse(localStorage.getItem(key));
+  } catch {}
+  if (!book || !book.places || !Array.isArray(book.history)) book = { places: {}, history: [] };
+}
+function best(spot) {
+  return (book.places[spot] ||= { stars: [false, false, false], score: 0 });
+}
+export function track(user, r) {
+  if (!trip || trip.id !== r.id || trip.key !== key || trip.done) {
+    load(user);
+    trip =
+      book.live?.id === r.id
+        ? book.live
+        : {
+            id: r.id,
+            spot: r.spot || 'dock',
+            key,
+            fish: [],
+            misses: 0,
+            target: false,
+            precise: 0,
+            casts: 0,
+            hits: 0,
+            quick: 0,
+            gold: 0,
+            combo: 0,
+            caught: 0,
+            score: 0
+          };
+  }
+  const c = r.card;
+  let changed = book.live !== trip;
+  if (r.phase === 'wait' && trip.cast !== r.cast) {
+    trip.cast = r.cast;
+    trip.casts++;
+    if (r.bullseye) trip.hits++;
+    changed = true;
+  }
+  if (c && c.at !== trip.last) {
+    trip.last = c.at;
+    changed = true;
+    if (c.why) {
+      trip.misses++;
+      trip.reason = c.why;
+    } else if (!junk(c.id)) {
+      trip.fish.push({ id: c.id, grams: c.grams, points: c.points });
+      trip.gold += c.value || 0;
+      if (c.perfect) trip.quick++;
+      if (c.perfect && c.bullseye) trip.precise++;
+      if (c.id === spots[trip.spot].target) trip.target = true;
+    }
+  }
+  trip.combo = r.maxCombo;
+  trip.caught = r.count;
+  trip.score = r.score;
+  const place = best(trip.spot);
+  const old = count(place);
+  targets(trip.spot).forEach(([, test], i) => {
+    if (test(trip)) place.stars[i] = true;
+  });
+  place.score = Math.max(place.score, r.score);
+  trip.newStars = (trip.newStars || 0) + count(place) - old;
+  book.live = trip;
+  if (r.phase === 'done') {
+    trip.done = true;
+    trip.date = Date.now();
+    book.history = [trip, ...book.history.filter((x) => x.id !== r.id)].slice(0, 12);
+    delete book.live;
+    changed = true;
+  }
+  if (changed) save();
+  return count(place) - old;
+}
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+export function badge(user, done) {
+  load(user);
+  const n = Object.keys(spots).reduce((sum, id) => sum + count(best(id)), 0);
+  const earned = done && book.history[0]?.newStars;
+  return earned ? '+' + earned + ' ★  ·  Katso kierros' : 'Jahtipäiväkirja  ·  ' + n + '/15 ★';
+}
+export function journal(user, body, weight) {
+  load(user);
+  function add(parent, tag, copy, cls = '') {
+    const e = document.createElement(tag);
+    e.textContent = copy;
+    e.className = cls;
+    parent.append(e);
+    return e;
+  }
+  const root = add(body, 'section', '', 'expedition');
+  add(
+    root,
+    'small',
+    (user.practice ? 'Harjoittelu' : 'Kilpailu') + ' · Tällä laitteella · 12 viime kierrosta'
+  );
+  function report(parent, r) {
+    const row = add(parent, 'div', '', 'metrics');
+    for (const [name, value] of [
+      [r.caught === 1 ? 'Kala' : 'Kalaa', r.caught],
+      ['Kombo', '×' + r.combo],
+      ['Nappiheitot', r.hits + '/' + r.casts],
+      ['Salamaiskut', r.quick]
+    ]) {
+      const box = add(row, 'div', '');
+      add(box, 'b', value);
+      add(box, 'small', name);
+    }
+    const biggest = r.fish.reduce((a, b) => (a && a.grams > b.grams ? a : b), null);
+    if (biggest) {
+      const line = add(parent, 'div', '', 'bigfish');
+      const sprite = add(line, 'canvas', '');
+      sprite.width = 320;
+      sprite.height = 244;
+      picture(sprite, biggest.id);
+      const note = add(line, 'div', '');
+      add(note, 'small', 'Suurin kala');
+      add(note, 'b', catchTypes[biggest.id] + ' · ' + weight(biggest.grams));
+      add(note, 'small', 'Saaliiden arvo ' + r.gold + ' kultaa');
+    }
+    const tip =
+      r.precise && !r.misses
+        ? r.combo >= 3
+          ? 'Kokeile seuraavaksi oman piste-ennätyksen rikkomista.'
+          : 'Tähtää seuraavaksi kolmen kalan komboon.'
+        : r.reason === 'snap'
+          ? 'Päästä irti ennen kuin viisari osuu oikeaan reunaan.'
+          : r.reason === 'slack'
+            ? 'Aloita kelaus jo vihreän alueen puolivälissä.'
+            : r.reason === 'late'
+              ? 'Iske heti, kun Tärppi! ilmestyy. Voit painaa myös järveä.'
+              : r.hits * 2 < r.casts
+                ? 'Heitä viisarin osuessa kultaan. Keskikohta toistuu 1,2 sekunnin välein.'
+                : 'Yhdistä kultainen heitto ja nopea vastaisku samalla kalalla.';
+    add(
+      parent,
+      'p',
+      (r.newStars ? 'Uusia tähtiä +' + r.newStars + ' · ' : '') + 'Karanneita ' + r.misses + '. ' + tip
+    );
+  }
+  function title(r) {
+    return spots[r.spot].title + ' · ' + r.score + ' p';
+  }
+  const [last, ...older] = book.history;
+  if (last) {
+    add(root, 'h3', 'Viimeisin · ' + title(last));
+    report(root, last);
+  }
+  add(root, 'h3', 'Viiden vesistön mestari');
+  add(root, 'p', 'Kerää jokaiselta paikalta kolme tähteä. Voit tehdä tehtävät eri kierroksilla.');
+  const current = user.stats.pack.spot;
+  for (const id of [current, ...Object.keys(spots).filter((k) => k !== current)]) {
+    const place = best(id);
+    const d = add(root, 'details', '');
+    d.open = id === current;
+    const label = add(d, 'summary', spots[id].title);
+    add(label, 'b', stars(count(place)));
+    add(d, 'small', 'Oma paras täällä · ' + place.score + ' p');
+    targets(id).forEach(([goal], i) =>
+      add(d, 'div', (place.stars[i] ? '✓ ' : '○ ') + goal, place.stars[i] ? 'won' : '')
+    );
+  }
+  if (older.length) add(root, 'h3', 'Aiempia kierroksia');
+  for (const r of older) {
+    const d = add(root, 'details', '');
+    add(
+      d,
+      'summary',
+      new Date(r.date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' }) + ' ' + title(r)
+    );
+    d.ontoggle = () => {
+      if (d.open && d.childElementCount === 1) report(d, r);
+    };
+  }
 }

@@ -15,10 +15,10 @@
     <title>Jarijahti – FastFishing</title>
     <link rel="icon" href="/favicon.ico" />
     <link rel="preload" href="./otsikko.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./game.css?v=2" />
+    <link rel="stylesheet" href="./game.css?v=3" />
     <script src="/web/shared/client.js"></script>
     <script src="/web/feed/feed-config.js?v=5"></script>
-    <script type="module" src="./game.js?v=2"></script>
+    <script type="module" src="./game.js?v=3"></script>
   </head>
   <body>
     <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -98,9 +98,12 @@
     <main>
       <section class="view" aria-label="Kalapaikka">
         <canvas id="lake" width="960" height="800" aria-hidden="true"></canvas>
+        <div id="touchLake" hidden aria-hidden="true"></div>
+        <div id="angler" hidden aria-hidden="true"></div>
         <div id="intro">
           <h1>Jari<span>jahti</span></h1>
         </div>
+        <button id="journal" hidden>Jahtipäiväkirja</button>
         <div id="overview" hidden>
           <button id="travel">
             <svg><use href="#i-map" /></svg><span><b id="spot"></b><small id="lure"></small></span
