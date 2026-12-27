@@ -71,6 +71,10 @@ export function crown(c, x, y, size, angle) {
   });
 }
 const palettes = {
+  kiiski: ['#615947', '#c9ad6a', '#bf8740'],
+  taimen: ['#664849', '#ebb960', '#c87734'],
+  rautu: ['#296587', '#ff7951', '#db3f45'],
+  suurhauki: ['#18634c', '#77ca55', '#ef7737'],
   sarki: ['#8195a3', '#e5f4ec', '#ff7740'],
   ahven: ['#407f48', '#d0e85d', '#ff6b25'],
   hauki: ['#30654c', '#9cbd53', '#d6a440'],
@@ -128,18 +132,24 @@ export function fish(c, id, x, y, width, angle = 0, beat = 0) {
       [dark, mid, fin] = palettes[id];
     const boss = id === 'jari',
       tiger = boss || id === 'ahven' || id === 'kuha';
-    const thin = ['hauki', 'siika', 'kaksi', 'lohi', 'made'].includes(id);
-    if (thin) c.scale(1, 0.76);
-    const body =
-      'M-89 -10C-43 -72 72 -97 126 -36Q144 -22 145 -8L124 3L142 16C118 64 18 90 -87 18L-112 12L-112 0Z';
+    const pike = id === 'suurhauki' || id === 'hauki';
+    const thin = ['suurhauki', 'taimen', 'rautu', 'hauki', 'siika', 'kaksi', 'lohi', 'made'].includes(
+      id
+    );
+    if (thin) c.scale(1, pike ? 0.79 : 0.76);
+    const body = pike
+      ? 'M-100 -12Q-86 -58 41 -52L80 -43L117 -17L151 -16L151 -5L117 3L156 5Q154 33 77 48Q26 74 -99 14Z'
+      : 'M-89 -10C-43 -72 72 -97 126 -36Q144 -22 145 -8L124 3L142 16C118 64 18 90 -87 18L-112 12L-112 0Z';
     local(c, -92, 3, 1, 0.21 * Math.sin(beat), () => {
       p('M-3 -8Q-29 -45 -61 -41Q-63 -15 -48 3Q-65 19 -60 49Q-21 39 3 12Z', fin, ink, 6);
       l('M-52 -30L-25 -9M-35 22L-51 36', '#ffbc56', 4);
     });
     p(
-      tiger
-        ? 'M-64 -33L-43 -70L-34 -58L-12 -90L-2 -72L28 -98L34 -75L61 -90L65 -49Z'
-        : 'M-61 -36Q-25 -94 13 -84L32 -56Z',
+      pike
+        ? 'M-89 -28Q-127 -83 -85 -65L-34 -37Z'
+        : tiger || id === 'kiiski'
+          ? 'M-64 -33L-43 -70L-34 -58L-12 -90L-2 -72L28 -98L34 -75L61 -90L65 -49Z'
+          : 'M-61 -36Q-25 -94 13 -84L32 -56Z',
       grad(-95, -31, '#ffbe40', fin),
       ink,
       5
@@ -157,6 +167,22 @@ export function fish(c, id, x, y, width, angle = 0, beat = 0) {
     for (let j = 0; j < 3; j++)
       for (let i = 0; i < 7; i++)
         o(-70 + 16 * i + j * 4, -7 + 10 * j, 3, 2.4, thin ? dark : '#ffffbbad');
+    if (['taimen', 'rautu', 'kiiski', 'suurhauki', 'hauki'].includes(id)) {
+      for (let i = 0; i < 26; i++)
+        o(
+          -80 + (i % 9) * 17 + (i % 2) * 6,
+          -32 + Math.floor(i / 9) * 14 + 5 * Math.sin(i),
+          pike ? 5 : 3.4,
+          3,
+          pike
+            ? '#fff39c'
+            : id === 'rautu'
+              ? '#ffebc1'
+              : id === 'taimen' && i % 3 === 1
+                ? '#e73720'
+                : ink
+        );
+    }
     l('M-55 -33Q15 -76 86 -53', '#fffde078', 4);
     p('M118 6L160 -23V31Z', '#763543');
     c.restore();
@@ -166,10 +192,15 @@ export function fish(c, id, x, y, width, angle = 0, beat = 0) {
       p('M13 0Q-5 -2 -47 23Q-15 54 15 13', fin, ink, 4);
       l('M5 8L-26 24', '#ffca66', 4);
     });
+    if (pike) c.translate(-12, 5);
     o(87, -19, 25, 26, '#fffeeb', ink, 5);
     o(93, -18, 14, 17, ink);
     o(97, -25, 5, 6, 'white');
-    if (boss) {
+    if (pike) c.translate(12, -5);
+    if (id === 'suurhauki') {
+      l('M64 -44L105 -48', ink, 7);
+      p('M108 12L121 27L128 11L135 21L143 8Z', '#fff2c7', ink, 2);
+    } else if (boss) {
       l('M68 -45L105 -51', ink, 8);
       p('M115 5Q133 3 151 25Q130 30 114 17Q90 42 73 19Q90 23 98 9Z', '#233443', ink, 3);
       crown(c, 72, -69, 0.96, 0.23);

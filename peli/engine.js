@@ -129,6 +129,7 @@ export function act(r, action, now, draw) {
     // One optional twitch, always leave enough warning for the strike.
     if (r.phase === 'wait' && !r.teased && now < r.bite - 650) {
       r.teased = true;
+      r.twitch = now;
       r.bite = Math.max(now + 650, r.bite - 750);
     }
   } else if (action === 'strike') {

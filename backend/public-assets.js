@@ -214,6 +214,7 @@ const files = new Set([
   '/peli/practice.js',
   '/peli/session.js',
   '/peli/scene.js',
+  '/peli/waters.js',
   '/peli/teksti.woff2',
   '/peli/aanet/savo.mp3',
   '/peli/aanet/pohjanmaa.mp3',

@@ -452,7 +452,14 @@ function frame(ms) {
     for (const [i, w] of words.entries()) w.classList.toggle('on', i === idx);
     lastWord = idx;
   }
-  pondView.frame({ t: ms / 1000, now: t, round, fight: f, splash: () => sound.cue('splash') });
+  pondView.frame({
+    pack: user?.stats?.pack,
+    t: ms / 1000,
+    now: t,
+    round,
+    fight: f,
+    splash: () => sound.cue('splash')
+  });
 }
 menu(sound, () => user);
 load();
