@@ -201,10 +201,15 @@ test('legacy API allows a signed-in, device-only catch, sale and equipment witho
   await expect(page.locator('#dtitle')).toContainText('1 / 17');
   await page.click('#close');
   expect(calls).toEqual([]);
+  await page.goto('/saaliit/tili.html#peli');
+  await expect(page.locator('#legacyHelp')).toBeVisible();
+  await expect(page.locator('#leave')).toBeVisible();
+  await expect(page.locator('#recovery')).toBeHidden();
+  await expect(page.locator('summary')).toBeHidden();
 
   // The upgraded backend sees a new competitor, never the device save.
   inventory = true;
-  await page.reload();
+  await page.goto('/peli/');
   await expect(action).toHaveText('Liity peliin');
   await expect(page.locator('#status')).toContainText('Kilpailu');
   await page.evaluate(() => {

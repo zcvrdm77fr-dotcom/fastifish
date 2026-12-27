@@ -22,6 +22,17 @@
           }
         : {}
     );
+  // Health is advisory here. A failed health probe must not block logout.
+  window.fishingClient
+    .request(root + '/api/health')
+    .then(({ schemaVersion }) => {
+      if (schemaVersion !== 9) return;
+      by('legacyHelp').hidden = false;
+      by('reset').hidden = true;
+      by('recovery').hidden = true;
+      by('delete').closest('details').hidden = true;
+    })
+    .catch(() => {});
   if (resetting) {
     document.querySelector('h1').textContent = 'Palauta salasana';
     by('reset').hidden = false;
