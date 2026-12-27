@@ -9,16 +9,16 @@
     />
     <meta
       name="description"
-      content="Jahtaa viiksekästä järven kuningasta. 75 sekuntia, yksi vapa ja suomalaisen mökkilaiturin mestaruus."
+      content="Jahtaa viiksekästä järven kuningasta. Kalasta, myy saalista ja avaa viisi kalapaikkaa mökkilaiturilta Haukispotille."
     />
     <meta name="theme-color" content="#062633" />
     <title>Jarijahti – FastFishing</title>
     <link rel="icon" href="/favicon.ico" />
     <link rel="preload" href="./otsikko.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./game.css" />
+    <link rel="stylesheet" href="./game.css?v=2" />
     <script src="/web/shared/client.js"></script>
     <script src="/web/feed/feed-config.js?v=5"></script>
-    <script type="module" src="./game.js"></script>
+    <script type="module" src="./game.js?v=2"></script>
   </head>
   <body>
     <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -49,6 +49,20 @@
         </symbol>
         <symbol id="i-star" viewBox="0 0 24 24">
           <path d="m12 2 3 6.5 7 .9-5.2 4.9 1.5 7-6.3-3.5-6.3 3.5 1.5-7L2 9.4l7-.9Z" />
+        </symbol>
+        <symbol id="i-coin" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10.7" fill="#e68d1d" stroke="#773c14" stroke-width="1.3" />
+          <circle cx="11" cy="11" r="8.6" fill="#ffc638" stroke="#fff296" />
+          <path d="M11 5l4.3 6-4.3 6-4.3-6Z" fill="#f1921b" stroke="#ffed87" stroke-width="1.3" />
+        </symbol>
+        <symbol id="i-shop" viewBox="0 0 24 24">
+          <path d="M4 10v11h16V10M2 9l2-6h16l2 6q-1 6-5 1-3 5-5 0-3 5-5 0-4 5-5-1ZM9 21v-6h6v6" />
+        </symbol>
+        <symbol id="i-bag" viewBox="0 0 24 24">
+          <path d="M3 9h18l-3 12H6zM7 9q0-12 10 0M10 13l1 5m3-5-1 5" />
+        </symbol>
+        <symbol id="i-map" viewBox="0 0 24 24">
+          <path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3ZM9 2v17M15 5v17" />
         </symbol>
       </defs>
     </svg>
@@ -82,11 +96,19 @@
       </nav>
     </header>
     <main>
-      <section class="view" aria-label="Mökkilaituri">
+      <section class="view" aria-label="Kalapaikka">
         <canvas id="lake" width="960" height="800" aria-hidden="true"></canvas>
         <div id="intro">
-          <div class="over">✦ &nbsp; Mökkilaiturin mestaruus &nbsp; ✦</div>
           <h1>Jari<span>jahti</span></h1>
+        </div>
+        <div id="overview" hidden>
+          <button id="travel">
+            <svg><use href="#i-map" /></svg><span><b id="spot"></b><small id="lure"></small></span
+            ><i>›</i>
+          </button>
+          <div class="cash">
+            <svg><use href="#i-coin" /></svg><b id="gold"></b>
+          </div>
         </div>
         <div id="hud" hidden>
           <div>
@@ -99,26 +121,36 @@
         </div>
         <div id="card" hidden aria-live="polite">
           <canvas id="portrait" width="320" height="244" aria-hidden="true"></canvas>
-          <div><small id="ribbon"></small><b id="species"></b><span id="weight"></span></div>
+          <div>
+            <small id="ribbon"></small><b id="species"></b><span id="weight"></span
+            ><strong id="worth"></strong>
+          </div>
         </div>
+        <button id="finish" hidden aria-label="Lopeta kierros ja pidä saaliit">← Satamaan</button>
         <div id="signal" hidden>Tärppi!</div>
-        <div id="caption" role="status">Järven kuningas on taas nähty.</div>
-        <div id="lyric" hidden></div>
+        <div id="caption" role="status" hidden></div>
       </section>
       <section class="console" aria-label="Ohjaus">
         <div id="lobby">
-          <div class="eyebrow">
-            <svg><use href="#i-clock" /></svg>75 sekuntia <i></i> Yksi vapa
+          <div id="mode" hidden>
+            <span id="status"></span>
+            <button id="switch" hidden></button>
           </div>
           <h2 id="welcome">Saatko Jarin kiinni?</h2>
           <p id="subtitle">Heitä, nappaa tärppi ja pidä siima vihreällä.</p>
           <label id="age" hidden
-            ><input type="checkbox" id="oldEnough" /> Olen täyttänyt 13 vuotta. Muut pelaajat näkevät
-            nimimerkkini ja tulokseni.</label
+            ><input type="checkbox" id="oldEnough" />
+            <span id="ageInfo">Olen täyttänyt 13 vuotta.</span></label
           >
           <div id="result" hidden></div>
+          <button id="sell" hidden>
+            <svg><use href="#i-bag" /></svg><span></span
+            ><strong class="cash"
+              ><svg><use href="#i-coin" /></svg><b></b></strong
+            >›
+          </button>
           <div id="task" hidden>
-            <div><span>Päivän haaste</span><strong id="goal"></strong></div>
+            <div><span>Päivän haaste · +25</span><strong id="goal"></strong></div>
             <progress id="daily" max="3" value="0"></progress>
           </div>
         </div>
@@ -139,6 +171,10 @@
             <div class="range"><span>Löysä</span><span>Pidä vihreällä</span><span>Kireä</span></div>
             <progress id="pull" aria-label="Väsytyksen edistyminen" max="1" value="0"></progress>
           </div>
+          <div id="aim" hidden aria-label="Heiton ajoitus">
+            <div class="aimtrack"><span></span><i id="pointer"></i></div>
+          </div>
+
           <p id="hint"></p>
         </div>
         <div id="error" role="alert" hidden></div>
@@ -146,6 +182,15 @@
           <svg><use href="#i-hook" /></svg><span>Yhdistetään…</span>
         </button>
         <div id="extra" hidden>
+          <button id="market">
+            <svg><use href="#i-bag" /></svg>Sumppu<b id="count" hidden></b>
+          </button>
+          <button id="shop">
+            <svg><use href="#i-shop" /></svg>Kauppa
+          </button>
+          <button id="avatar">
+            <svg><use href="#i-user" /></svg>Hahmo
+          </button>
           <button id="collection">
             <svg><use href="#i-book" /></svg>Kalakirja
           </button>
@@ -155,7 +200,7 @@
         </div>
         <p id="accountHint" hidden>Sama tili kuin Saalisvirrassa. Pelin ikäraja on 13 vuotta.</p>
         <button id="staff" hidden>Nimimerkki-ilmoitukset</button>
-        <div id="keys" hidden>Ohjaa painikkeella tai välilyönnillä.</div>
+
         <noscript>Pelaamiseen tarvitaan JavaScript.</noscript>
       </section>
     </main>

@@ -55,6 +55,7 @@ test(
         .catch(() => null);
     }
     assert.equal(health?.game, true);
+    assert.equal(health?.gameInventory, true);
     const admin = 'ff_session=' + token;
     const call = async (cookie, endpoint, body, status = 200) => {
       const res = await fetch(root + '/api/' + endpoint, {
@@ -83,8 +84,17 @@ test(
     await call(a.cookie, 'game/start', {}, 403);
     await call(a.cookie, 'game/join', { age13: false }, 400);
     for (const cookie of [a.cookie, b.cookie, admin]) await call(cookie, 'game/join', { age13: true });
+    const request = { action: 'equip', id: 'woman', rev: 0 };
+    await call('', 'game/trade', request, 401);
+    await call(a.cookie, 'game/trade', { ...request, id: 'turbo' }, 409);
+    await call(a.cookie, 'game/trade', { ...request, gold: 9000 }, 400);
+    const chosen = await call(a.cookie, 'game/trade', request);
+    assert.equal(chosen.stats.pack.gear.body, 'woman');
+    await call(a.cookie, 'game/trade', request, 409);
     const { round: r } = await call(a.cookie, 'game/start', {});
     assert.deepEqual((await call(a.cookie, 'game/start', {})).round, r);
+    assert.equal(r.gear.body, 'woman');
+    await call(a.cookie, 'game/trade', { ...request, id: 'man', rev: 1 }, 409);
     const cast = { action: 'cast', round: r.id, seq: 0 };
     await call(a.cookie, 'game/action', { ...cast, score: 4000 }, 400);
     await call(b.cookie, 'game/action', cast, 409);
@@ -131,6 +141,29 @@ test(
           { name: u.username, value: metric === 'grams' ? 15861 : landed.round.score, position: 1 }
         ]);
       }
+    const sale = { action: 'sell', id: 'all', rev: landed.stats.pack.rev };
+    assert.equal(landed.stats.pack.basket.jari.count, 1);
+    await call(a.cookie, 'game/trade', sale, 409);
+    const finished = await call(a.cookie, 'game/action', { ...cast, seq: 3, action: 'finish' });
+    assert.equal(finished.round.phase, 'done');
+    assert.equal((await call(a.cookie, 'game/me')).round, null);
+    assert.equal(finished.stats.pack.basket.jari.count, 1);
+    const sold = await call(a.cookie, 'game/trade', sale);
+    assert.equal(sold.delta, landed.round.card.value);
+    assert.equal(sold.stats.pack.gold, sold.delta);
+    assert.deepEqual(sold.stats.pack.basket, {});
+    await call(a.cookie, 'game/trade', sale, 409);
+    const travel = await call(a.cookie, 'game/trade', {
+      action: 'travel',
+      id: 'bay',
+      rev: sold.stats.pack.rev
+    });
+    assert.equal(travel.delta, -70);
+    assert.equal(
+      (await call(a.cookie, 'game/start', { spot: 'pike', gear: { reel: 'turbo' } })).round.spot,
+      'bay'
+    );
+    assert.equal((await call(b.cookie, 'game/me')).stats.pack.gold, 0);
     // Players beyond the first page still see their own rank and value.
     const addUser = db.prepare("INSERT INTO users(username,password_hash) VALUES (?,'-')");
     const addPlayer = db.prepare('INSERT INTO game_player(user) VALUES (?)');
@@ -170,7 +203,13 @@ test(
     assert.equal(db.prepare('SELECT count(*) AS n FROM posts WHERE user_id=?').get(id).n, 1);
     db.prepare('DELETE FROM competitions WHERE owner=?').run(id);
     await call(next.cookie, 'auth/delete', remove);
-    for (const table of ['game_player', 'game_best', 'game_round', 'account_recovery']) {
+    for (const table of [
+      'game_player',
+      'game_best',
+      'game_round',
+      'game_inventory',
+      'account_recovery'
+    ]) {
       assert.equal(db.prepare('SELECT count(*) AS n FROM ' + table + ' WHERE user=?').get(id).n, 0);
     }
     assert.equal((await call(next.cookie, 'auth/me')).user, null);

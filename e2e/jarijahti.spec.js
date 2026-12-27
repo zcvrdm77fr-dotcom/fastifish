@@ -70,14 +70,15 @@ test('Jarijahti uses the feed account, gates all play and supports a silent roun
     await expect(page.locator('#mine')).toContainText('Ei vielä tulosta');
     await page.click('#close');
     await page.click('#collection');
-    await expect(page.locator('.stamps article')).toHaveCount(13);
+    await expect(page.locator('.stamps article')).toHaveCount(17);
     await page.click('#close');
     await button.click();
     await expect(button).toHaveText('Heitä');
     await page.keyboard.press('Space');
-    await expect(button).toHaveText('Odota…');
+    await expect(button).toHaveText('Houkuttele');
     await page.keyboard.press('Space');
-    await expect(page.locator('#prompt')).toHaveText('Karkasi!');
+    await expect(page.locator('#prompt')).toHaveText('Nyt se kiinnostui…');
+    await expect(page.locator('#lyric')).toHaveCount(0);
     await page.reload();
     await expect(button).toHaveText('Jatka kierrosta');
     await button.click();
@@ -117,4 +118,131 @@ test('Jarijahti uses the feed account, gates all play and supports a silent roun
     }
     await fs.rm(dir, { recursive: true, force: true });
   }
+});
+
+test('legacy API allows a signed-in, device-only catch, sale and equipment without sending any scores', async ({
+  page
+}) => {
+  test.setTimeout(75000);
+  const calls = [],
+    errors = [];
+  let user = null,
+    inventory = false;
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    Math.random = () => 0.4;
+  });
+  await page.route('**/api/**', (route) => {
+    const url = new URL(route.request().url()).pathname;
+    const respond = (json) => route.fulfill({ json });
+    if (url === '/api/auth/me') return respond({ user });
+    if (url === '/api/health')
+      return respond({
+        ok: true,
+        database: true,
+        schemaVersion: inventory ? 12 : 9,
+        gameInventory: inventory
+      });
+    calls.push(url);
+    if (inventory && url === '/api/game/me') return respond({ joined: false, username: user.username });
+    return route.abort();
+  });
+  const action = page.locator('#action');
+  await page.goto('/peli/');
+  await expect(action).toHaveText('Kirjaudu pelaamaan');
+  await expect(page.locator('#shop')).toBeHidden();
+  user = { id: 345, username: 'Ahti' };
+  await page.reload();
+  await page.check('#oldEnough');
+  await action.click();
+  await expect(page.locator('#status')).toContainText('Harjoittelu');
+  await expect(page.locator('#board')).toBeHidden();
+  await page.click('#avatar');
+  await page.click('[data-id=woman]');
+  await page.click('#equip');
+  await expect(page.locator('#notice')).toHaveText('Käytössä');
+  await page.click('#close');
+  await action.click();
+  await expect(action).toHaveText('Heitä');
+  await action.click();
+  await expect(action).toHaveAttribute('data-phase', 'tease');
+  await action.click();
+  await expect(action).toHaveAttribute('data-phase', 'bite');
+  await page.keyboard.press('Space');
+  await expect(action).toHaveAttribute('data-phase', 'fight');
+  let held = false;
+  for (let n = 0; n < 150; n++) {
+    if ((await action.getAttribute('data-phase')) !== 'fight') break;
+    const tension = Number(await page.getAttribute('#meter', 'aria-valuenow'));
+    if (!held && tension < 44) {
+      await page.keyboard.down('Space');
+      held = true;
+    }
+    if (held && tension > 60) {
+      await page.keyboard.up('Space');
+      held = false;
+    }
+    await page.waitForTimeout(55);
+  }
+  await page.keyboard.up('Space');
+  await expect(page.locator('#species')).toHaveText('Ahven');
+  page.once('dialog', (d) => d.accept());
+  await page.click('#finish');
+  await expect(page.locator('#gold')).toHaveText('20');
+  await page.click('#sell');
+  await page.click('#sellAll');
+  await expect(page.locator('#notice')).toContainText('Myyty!');
+  await page.click('#close');
+  const balance = Number(await page.innerText('#gold'));
+  expect(balance).toBeGreaterThan(30);
+  await page.reload();
+  await expect(page.locator('#gold')).toHaveText(String(balance));
+  await page.click('#collection');
+  await expect(page.locator('#dtitle')).toContainText('1 / 17');
+  await page.click('#close');
+  expect(calls).toEqual([]);
+  await page.goto('/saaliit/tili.html#peli');
+  await expect(page.locator('#legacyHelp')).toBeVisible();
+  await expect(page.locator('#leave')).toBeVisible();
+  await expect(page.locator('#recovery')).toBeHidden();
+  await expect(page.locator('summary')).toBeHidden();
+
+  // The upgraded backend sees a new competitor, never the device save.
+  inventory = true;
+  await page.goto('/peli/');
+  await expect(action).toHaveText('Liity peliin');
+  await expect(page.locator('#status')).toContainText('Kilpailu');
+  await page.evaluate(() => {
+    const key = 'ff-jarijahti-practice-1.345';
+    const progress = JSON.parse(localStorage.getItem(key));
+    if (progress.stats.pack.gear.body !== 'woman') throw Error('Hahmo puuttuu');
+    // Fixture for the expensive gear, in device-only mode.
+    progress.stats.pack.gold = 2000;
+    localStorage.setItem(key, JSON.stringify(progress));
+  });
+  await page.click('#switch');
+  await expect(page.locator('#gold')).toHaveText('2000');
+  expect(calls).toEqual(['/api/game/me', '/api/game/me']);
+  await page.click('#shop');
+  await page.click('[data-id=flex]');
+  await page.click('#equip');
+  await expect(page.locator('#notice')).toHaveText('Ostettu ja käytössä');
+  await page.click('#close');
+  for (const [id, title] of [
+    ['bay', 'Huurtunut lahti'],
+    ['rapid', 'Taimenkoski'],
+    ['north', 'Revontuliavanto'],
+    ['pike', 'Haukispotti'],
+    ['dock', 'Mökkilaituri'],
+    ['pike', 'Haukispotti']
+  ]) {
+    await page.click('#travel');
+    await page.click('[data-id=' + id + ']');
+    await expect(page.locator('#spot')).toHaveText(title);
+    await expect(page.locator('#dialog')).toBeHidden();
+  }
+  await expect(page.locator('#gold')).toHaveText('445');
+  await expect(page.locator('#lure')).toHaveText('Vene · Minnow Spoon');
+  expect(calls).toEqual(['/api/game/me', '/api/game/me']);
+  expect(errors).toEqual([]);
 });

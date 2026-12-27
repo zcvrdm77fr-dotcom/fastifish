@@ -1,22 +1,28 @@
-import { advance, eventTime, catchTypes, level, WINDOW, special, junk } from './physics.js';
-import { picture, clamp } from './art.js';
-import { pond } from './scene.js';
-import { soundtrack, lyrics, sayings } from './audio.js';
-import { menu, api, $, weight } from './menu.js';
+import {
+  advance,
+  eventTime,
+  catchTypes,
+  level,
+  WINDOW,
+  special,
+  junk,
+  aim,
+  LOW,
+  HIGH
+} from './physics.js?v=2';
+import { picture, clamp } from './art.js?v=2';
+import { spots, contents } from './catalog.js';
+import { pond } from './scene.js?v=2';
+import { soundtrack, sayings } from './audio.js?v=2';
+import { connect, api } from './session.js';
+import { menu, $, weight } from './menu.js?v=2';
 
 const sound = soundtrack(),
   pondView = pond($('lake')),
   action = $('action');
 const buttonText = action.querySelector('span');
-const words = lyrics.map((word, i) => {
-  const span = document.createElement('span');
-  span.textContent = word;
-  if (i) $('lyric').append(' ');
-  $('lyric').append(span);
-  return span;
-});
 const lost = {
-  early: 'Hätänen mies. Ei syö vielä.',
+  early: 'Liian aikaisin.',
   late: 'Äsken oli iso. Ihan varmasti.',
   slack: 'Siima löystyi. Sinne män.',
   snap: 'Naps! Siima poikki.'
@@ -27,12 +33,6 @@ const junkLines = {
   tolkki: 'Pantti meni vuonna 1984.',
   katiska: 'Naapuri soitteli jo.'
 };
-const idles = [
-  'Hyttyset syö. Entäs kalat?',
-  'Ei syö. Ei sitten millään.',
-  'Saunassa olisi jo löylyt.',
-  'Äsken oli iso.'
-];
 const login = '/saaliit/index.html#peli';
 let user = null,
   round = null,
@@ -41,9 +41,8 @@ let user = null,
   offset = 0,
   lastSent = -Infinity,
   previousFrame = 0;
-let dialogue = '',
+let eventUntil = 0,
   needsRetry = false,
-  castCount = 0,
   stage = '',
   plup = false,
   drop = false,
@@ -73,6 +72,11 @@ function loseGrip() {
   held = false;
   action.classList.remove('pressed');
 }
+function popup(line, duration = 1100) {
+  text($('caption'), line);
+  show('caption', true);
+  eventUntil = performance.now() + duration;
+}
 function home() {
   const joined = user?.joined,
     done = round?.phase === 'done';
@@ -80,18 +84,49 @@ function home() {
   show('play', false);
   show('intro', true);
   document.body.classList.remove('playing');
-  for (const id of ['hud', 'signal', 'card', 'keys', 'lyric']) show(id, false);
+  for (const id of ['hud', 'signal', 'card', 'finish', 'caption']) show(id, false);
   show('user', !!user);
   $('oldEnough').checked = false;
   show('age', !!user && !joined);
+  text(
+    $('ageInfo'),
+    user?.practice
+      ? 'Olen täyttänyt 13 vuotta. Harjoitukseni ei näy muille.'
+      : 'Olen täyttänyt 13 vuotta. Muut pelaajat näkevät nimimerkkini ja tulokseni.'
+  );
   show('accountHint', !user);
   show('extra', joined);
   show('staff', user?.admin && joined);
-  show('task', joined);
+  show('board', joined && !user.practice);
+  show('task', joined && !done);
+  show('mode', !!user);
+  show('switch', user?.ranked && !user?.round);
+  text($('switch'), user?.practice ? 'Kilpaile' : 'Harjoittele');
+  text($('status'), user?.practice ? 'Harjoittelu · tallennus selaimeen' : 'Kilpailu · 75 s');
+  show('overview', joined);
+  show('welcome', !joined || done);
+  show('subtitle', !joined || done);
+  show('sell', false);
+  for (const id of ['avatar', 'shop', 'market', 'travel']) $(id).disabled = !!user?.round;
+  if (user?.round) text($('status'), 'Kierros kesken · jatka tai palaa satamaan');
   show('result', done);
   if (user) text($('user').querySelector('span'), user.username);
   if (joined) {
     const s = user.stats;
+    const pack = s.pack;
+    const place = spots[pack.spot];
+    text($('spot'), place.title);
+    text($('lure'), (place.water === 'boat' ? 'Vene · ' : '') + place.lure);
+    text($('gold'), String(pack.gold));
+    $('gold').parentNode.setAttribute('aria-label', pack.gold + ' kultaa');
+    const total = contents(pack.basket);
+    show('count', total.count);
+    text($('count'), String(total.count));
+    if (done && total.count) {
+      show('sell', true);
+      text($('sell').querySelector('span'), 'Myy saaliit · ' + total.count + ' kpl');
+      text($('sell').querySelector('b'), String(total.value));
+    }
     text($('goal'), s.today >= s.goal ? 'Valmis!' : s.today + ' / ' + s.goal + ' kalaa');
     $('daily').max = s.goal;
     $('daily').value = s.today;
@@ -108,16 +143,7 @@ function home() {
           (round.grams ? 'isoin ' + weight(round.grams) : 'ensi kerralla sitten') +
           ' · paras kombo ×' +
           round.maxCombo
-      : 'Heitä, nappaa tärppi ja pidä siima vihreällä.'
-  );
-  if (done) text($('result'), 'Paras kierros ' + user.stats.record + ' p · Päivän sijoitus haetaan…');
-  text(
-    $('caption'),
-    done
-      ? round.count
-        ? 'Se karkuun päässyt oli isompi.'
-        : 'Ei syö, vaikka kuinka tarjoo.'
-      : 'Järven kuningas on taas nähty.'
+      : 'Kalasta 75 sekuntia, myy saalis ja avaa uusia kalapaikkoja.'
   );
   label(
     'home',
@@ -134,14 +160,19 @@ function home() {
   action.disabled = false;
   stage = '';
 }
-async function load() {
+async function load(device = false) {
   busy = true;
   warn(null);
   needsRetry = false;
   round = null;
   user = null;
+  action.disabled = true;
+  label('connecting', 'Yhdistetään…');
+  show('extra', false);
+  show('overview', false);
+  show('lobby', false);
   try {
-    user = (await api('me', undefined, 'auth')).user ? await api('me') : null;
+    user = await connect(device);
     home();
   } catch (e) {
     home();
@@ -163,6 +194,8 @@ function displayCard(card) {
   show('card', true);
   picture($('portrait'), id);
   text($('species'), catchTypes[id]);
+  $('card').classList.toggle('rare', special(id) || record);
+  text($('worth'), card.value ? 'Arvo ' + card.value + ' kultaa' : '');
   text($('weight'), junk(id) ? '0 p' : weight(grams) + ' · +' + points + ' p');
   text(
     $('ribbon'),
@@ -177,16 +210,30 @@ function displayCard(card) {
 }
 function arrived(card) {
   if (card.why) {
-    dialogue = lost[card.why];
+    popup(lost[card.why]);
     sound.cue('miss');
     return;
   }
   const { id, grams, record } = card;
-  if (junk(id)) dialogue = junkLines[id];
+  if (junk(id)) popup(junkLines[id], 1550);
   else {
     const who = id === 'jari' ? 'jari' : ['pohjanmaa', 'turku', 'stadi'][(round.count - 1) % 3];
-    dialogue = sayings[who];
-    sound.cue(who);
+    if (id === 'jari') popup(sayings.jari, 2100);
+    else if (card.reward)
+      popup(
+        (card.challenge && card.trophy ? 'Tuplapotti' : card.challenge ? 'Päivän haaste' : 'Kohdekala') +
+          ' · +' +
+          card.reward +
+          ' kultaa!',
+        1600
+      );
+    else if (record || special(id) || grams >= 5000) popup(sayings[who], 1250);
+    if (id === 'jari' || record || special(id) || grams >= 5000) sound.cue(who);
+    const bubble = $('score').parentNode;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      bubble.animate?.([{ scale: 1 }, { scale: 1.16, color: '#ffdb5b' }, { scale: 1 }], {
+        duration: 420
+      });
     sound.cue('combo', round.combo);
     if (special(id)) sound.cue('rare');
     if (record) sound.cue('record');
@@ -200,24 +247,34 @@ function accept(data, sent) {
   round = data.round;
   if (data.stats) user.stats = data.stats;
   if (before?.phase !== round.phase || round.id !== before?.id) {
-    loseGrip();
+    if (round.phase === 'fight' && before?.phase === 'wait') {
+      held = activePointer !== null || keyDown;
+      action.classList.toggle('pressed', held);
+    } else loseGrip();
     stage = '';
     if (round.card && (!before?.card || round.card.at !== before.card.at)) arrived(round.card);
     if (round.phase === 'wait') {
-      castCount++;
+      show('caption', false);
       drop = plup = ding = false;
-      dialogue = idles[(castCount - 1) % idles.length];
       sound.cue('cast');
     } else if (round.phase === 'fight') {
       pondView.hit(true);
-      dialogue = sayings.savo;
+      if (round.fight.perfect) {
+        popup('Salamaisku!', 720);
+        sound.cue('perfect');
+      } else show('caption', false);
       sound.cue('savo');
     } else if (round.phase === 'done') {
       if (round.count) sound.cue('win');
       user.round = null;
       home();
-      if (round.card?.id === 'jari' && before?.phase === 'fight') text($('caption'), sayings.jari);
+      if (round.card?.id === 'jari' && before?.phase === 'fight') popup(sayings.jari, 2100);
+      text($('result'), 'Paras kierros ' + user.stats.record + ' p');
       const finished = round;
+      if (user.practice) {
+        text($('result'), 'Paras harjoitus ' + user.stats.record + ' p');
+        return;
+      }
       api('board?period=day&metric=score')
         .then(({ mine }) => {
           if (round === finished)
@@ -236,11 +293,11 @@ function accept(data, sent) {
     }
   }
   if (!before || before.phase === 'done') {
-    for (const id of ['intro', 'lobby', 'accountHint', 'staff', 'extra']) show(id, false);
-    for (const id of ['play', 'hud', 'keys', 'lyric']) show(id, true);
+    for (const id of ['intro', 'lobby', 'accountHint', 'staff', 'extra', 'overview']) show(id, false);
+    for (const id of ['play', 'hud', 'finish']) show(id, true);
     document.body.classList.add('playing');
     action.focus({ preventScroll: true });
-    if (round.phase === 'ready' && !round.card) dialogue = 'Vesi on märkää. Hyvä alku.';
+    window.scrollTo(0, 0);
     // Publish the command and HUD in the same frame as the playing surface.
     drawUI(now(), round.fight);
   }
@@ -268,6 +325,10 @@ async function send(command) {
         ? await api('start', {})
         : await api('action', { round: round.id, seq: round.seq, action: command });
     accept(data, sent);
+    if (command === 'tease' && round.teased && round.phase === 'wait') {
+      sound.cue('plup');
+      pondView.hit(false, false, spots[round.spot].water === 'ice' ? 558 : 710);
+    }
   } catch (e) {
     if (e.status === 401) {
       user = null;
@@ -288,7 +349,7 @@ async function send(command) {
 function press() {
   sound.unlock();
   if (needsRetry) {
-    load();
+    load(!!user?.practice);
     return;
   }
   if (!live()) {
@@ -307,7 +368,10 @@ function press() {
   }
   if (busy) return;
   if (round.phase === 'ready' && now() >= round.readyAt + 30) send('cast');
-  if (round.phase === 'wait') send('strike');
+  if (round.phase === 'wait') {
+    if (now() >= round.bite) send('strike');
+    else if (stage === 'tease') send('tease');
+  }
 }
 function lift() {
   held = false;
@@ -361,30 +425,50 @@ window.addEventListener('pageshow', (e) => {
 });
 function change(next) {
   stage = next;
+  const place = spots[round.spot || 'dock'],
+    ice = place.water === 'ice';
   show('signal', next === 'bite');
   show('tackle', next === 'fight');
-  show('hint', next !== 'fight');
+  show('hint', next === 'ready');
+  show('aim', next === 'ready');
   if (next !== 'ready' && next !== 'rest') show('card', false);
-  text($('caption'), dialogue);
+  text($('phase'), place.title + ' · ' + place.lure);
   if (next === 'fight') {
-    text($('phase'), 'Väsytä saalis');
+    const extra = round.fight.widen || 0;
+    const zone = $('meter').querySelector('span');
+    zone.style.left = LOW - extra + '%';
+    zone.style.width = HIGH - LOW + 2 * extra + '%';
+    text(
+      $('phase'),
+      catchTypes[round.fight.id] + ' · ' + (junk(round.fight.id) ? 'Pohjan aarre' : 'Väsytä kala')
+    );
     label(next, 'Kelaa pitämällä');
-  } else if (next === 'wait') {
-    text($('phase'), 'Koho vedessä');
-    text($('prompt'), 'Odota tärppiä…');
-    text($('hint'), 'Kun koho sukeltaa, paina heti kerran.');
-    label(next, 'Odota…');
+  } else if (next === 'tease' || next === 'wait') {
+    text(
+      $('prompt'),
+      next === 'tease' ? 'Nopeuta tärppiä' : round.teased ? 'Nyt se kiinnostui…' : 'Odota tärppiä…'
+    );
+    label(next, next === 'tease' ? (ice ? 'Nypytä' : 'Houkuttele') : 'Odota…');
   } else if (next === 'bite') {
-    text($('phase'), 'Nyt nykäisee');
-    text($('prompt'), 'Tee vastaisku!');
-    text($('hint'), 'Paina kerran ja päästä irti.');
+    show('caption', false);
+    text($('prompt'), 'Paina nyt!');
     label(next, 'Nykäise!');
   } else {
     if ($('card').hidden || !round.card) displayCard(round.card);
-    text($('phase'), round.card ? 'Seuraava heitto' : 'Vapa valmiina');
-    text($('prompt'), round.card?.why ? 'Karkasi!' : round.card ? 'Vielä ehtii!' : 'Tähtää järveen.');
-    text($('hint'), 'Heitä painamalla kerran. Odota sitten tärppiä.');
-    label(next, next === 'rest' ? 'Hetkinen…' : 'Heitä');
+    text(
+      $('prompt'),
+      next === 'rest'
+        ? round.card?.why
+          ? 'Karkasi!'
+          : round.card?.value
+            ? 'Kala sumpussa!'
+            : 'Pohjan aarre!'
+        : ice
+          ? 'Pilkki avantoon'
+          : 'Tähtää keskelle'
+    );
+    text($('hint'), 'Kultainen osuma nostaa kalan arvoa +5');
+    label(next, next === 'rest' ? 'Hetkinen…' : ice ? 'Laske pilkki' : 'Heitä');
   }
 }
 function drawUI(t, f) {
@@ -397,11 +481,17 @@ function drawUI(t, f) {
   let next = round.phase,
     finish = false;
   if (next === 'ready' && t < round.readyAt + 30) next = 'rest';
+  if (next === 'ready') $('pointer').style.left = aim(t - round.readyAt) + '%';
   if (next === 'wait') {
+    if (!round.teased && t >= round.cast + 630 && t < round.bite - 690) next = 'tease';
     if (!drop && t >= round.cast + 630) {
       drop = true;
       sound.cue('drop');
-      pondView.hit();
+      pondView.hit(false, false, spots[round.spot || 'dock'].water === 'ice' ? 558 : 710);
+      if (round.bullseye) {
+        popup('Nappiosuma!', 730);
+        sound.cue('perfect');
+      }
     }
     if (!plup && t >= round.bite - 650) {
       plup = true;
@@ -414,7 +504,6 @@ function drawUI(t, f) {
         ding = true;
         pondView.hit(true);
         sound.cue('ding');
-        dialogue = 'Nyt!';
       }
     }
   }
@@ -424,7 +513,10 @@ function drawUI(t, f) {
     $('needle').style.left = n + '%';
     $('meter').setAttribute('aria-valuenow', String(n));
     $('pull').value = level(f);
-    text($('prompt'), n >= 63 ? 'Päästä irti!' : n <= 43 ? 'Kelaa nyt!' : 'Pidä vihreällä');
+    text(
+      $('prompt'),
+      n >= 63 ? 'Päästä irti!' : n <= 43 ? 'Kelaa nyt!' : held ? 'Hyvä veto!' : 'Pidä vihreällä'
+    );
     label('fight', held ? (n >= 63 ? 'Irrota ote' : 'Kelaat…') : 'Kelaa pitämällä');
   }
   if (!busy && performance.now() - lastSent > 145) {
@@ -432,7 +524,14 @@ function drawUI(t, f) {
     else if (f && held !== f.held) send(held ? 'hold' : 'release');
   }
 }
-let lastWord = -1;
+$('finish').onclick = () => {
+  if (!live() || busy || needsRetry) return;
+  if (confirm('Päätetäänkö kierros? Nostetut saaliit säilyvät.')) send('finish');
+};
+$('switch').onclick = () => {
+  if (!busy) load(!user.practice);
+};
+
 function frame(ms) {
   requestAnimationFrame(frame);
   const rate = live() ? 33 : 50;
@@ -441,13 +540,17 @@ function frame(ms) {
   const t = now(),
     f = round?.fight ? advance({ ...round.fight }, Math.min(t, round.ends)) : null;
   if (live() && !needsRetry) drawUI(t, f);
-  const idx = sound.tick(needsRetry ? 'idle' : round?.phase, f);
-  if (idx !== lastWord) {
-    for (const [i, w] of words.entries()) w.classList.toggle('on', i === idx);
-    lastWord = idx;
-  }
-  pondView.frame({ t: ms / 1000, now: t, round, fight: f, splash: () => sound.cue('splash') });
+  sound.tick(needsRetry ? 'idle' : round?.phase, f);
+  if (ms > eventUntil) show('caption', false);
+  pondView.frame({
+    pack: user?.stats?.pack,
+    t: ms / 1000,
+    now: t,
+    round,
+    fight: f,
+    splash: () => sound.cue('splash')
+  });
 }
-menu(sound, () => user);
+menu(sound, () => user, home);
 load();
 requestAnimationFrame(frame);

@@ -2,6 +2,7 @@
   const by = (id) => document.getElementById(id);
   const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
   const root = local ? '' : window.FASTFISH_API_BASE;
+  let currentId;
   const game = location.hash.endsWith('peli');
   const resetting = location.hash.startsWith('#palau');
   const login = by('login');
@@ -21,6 +22,17 @@
           }
         : {}
     );
+  // Health is advisory here. A failed health probe must not block logout.
+  window.fishingClient
+    .request(root + '/api/health')
+    .then(({ schemaVersion }) => {
+      if (schemaVersion !== 9) return;
+      by('legacyHelp').hidden = false;
+      by('reset').hidden = true;
+      by('recovery').hidden = true;
+      by('delete').closest('details').hidden = true;
+    })
+    .catch(() => {});
   if (resetting) {
     document.querySelector('h1').textContent = 'Palauta salasana';
     by('reset').hidden = false;
@@ -32,6 +44,7 @@
           login.hidden = false;
           return;
         }
+        currentId = user.id;
         by('status').textContent = user.username;
         by('manage').hidden = false;
       })
@@ -68,6 +81,9 @@
         by('saved').scrollIntoView({ block: 'center' });
       } else if (form.id === 'delete') {
         by('manage').hidden = true;
+        try {
+          localStorage.removeItem('ff-jarijahti-practice-1.' + currentId);
+        } catch {}
         by('status').textContent = 'Tilisi on poistettu.';
         login.hidden = false;
       }

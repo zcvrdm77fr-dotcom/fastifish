@@ -265,3 +265,11 @@ applyMigration(11, 'Jarijahti', () => {
     );
   `);
 });
+
+// Additive and empty on upgrade. No balance is derived from historic player data.
+applyMigration(12, 'Jarijahti inventory', () => {
+  db.exec(`CREATE TABLE game_inventory (
+    user INTEGER PRIMARY KEY REFERENCES game_player(user) ON DELETE CASCADE,
+    state TEXT NOT NULL
+  )`);
+});
