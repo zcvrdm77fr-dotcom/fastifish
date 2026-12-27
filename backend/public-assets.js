@@ -196,6 +196,7 @@ const files = new Set([
   '/web/lures/monni.webp',
   '/web/lures/monni-sm.webp',
   '/robots.txt',
+  '/peli/physics.js',
   '/saaliit/index.html',
   '/saaliit/tili.html',
   '/saaliit/tili.js',

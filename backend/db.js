@@ -234,3 +234,34 @@ applyMigration(10, 'one-use account recovery', () => {
     digest TEXT NOT NULL
   )`);
 });
+
+// Only new tables. Nothing in the game references posts or competition entries.
+applyMigration(11, 'Jarijahti', () => {
+  db.exec(`
+    CREATE TABLE game_player (
+      user INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      blocked INTEGER NOT NULL DEFAULT 0,
+      book TEXT NOT NULL DEFAULT '{}',
+      streak INTEGER NOT NULL DEFAULT 0,
+      challenge_day TEXT,
+      challenge_count INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE game_round (
+      user INTEGER PRIMARY KEY REFERENCES game_player(user) ON DELETE CASCADE,
+      expires INTEGER NOT NULL, state TEXT NOT NULL
+    );
+    CREATE INDEX game_expires ON game_round(expires);
+    CREATE TABLE game_best (
+      user INTEGER NOT NULL REFERENCES game_player(user) ON DELETE CASCADE,
+      period TEXT NOT NULL, stamp TEXT NOT NULL, score INTEGER NOT NULL, grams INTEGER NOT NULL,
+      PRIMARY KEY(user,period)
+    );
+    CREATE INDEX game_scores ON game_best(period,stamp,score DESC);
+    CREATE INDEX game_fish ON game_best(period,stamp,grams DESC);
+    CREATE TABLE game_report (
+      target INTEGER NOT NULL REFERENCES game_player(user) ON DELETE CASCADE,
+      reporter INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created INTEGER NOT NULL, PRIMARY KEY(target,reporter)
+    );
+  `);
+});
