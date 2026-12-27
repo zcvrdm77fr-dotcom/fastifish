@@ -63,6 +63,7 @@ app.get('/api/health', (req, res) => {
     rateLimitStore: activeRateLimitStoreName(),
     backup: { running: backup.running, lastSuccessAt: backup.lastSuccessAt, failed: !!backup.lastError },
     game: schemaVersion >= 11,
+    gameInventory: schemaVersion >= 12,
     competitions: schemaVersion >= 7,
     competitionPhotos: schemaVersion >= 8,
     photoRetentionDays: schemaVersion >= 9 ? 7 : null,

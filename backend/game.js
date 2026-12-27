@@ -4,6 +4,8 @@ import { requireAuth } from './auth.js';
 import { unsuitableName } from './wordlist.js';
 import { createRateLimiter } from './security.js';
 import { dates, challenge, start, visible, act, update, fail } from './game-engine.js';
+import { starter } from '../peli/catalog.js';
+import { storeCatch, trade } from '../peli/economy.js';
 import { junk, ROUND } from '../peli/physics.js';
 
 const router = express.Router();
@@ -47,6 +49,10 @@ function route(fn) {
 function player(uid) {
   const row = one('SELECT * FROM game_player WHERE user=?', uid);
   if (row?.blocked) fail('Nimimerkkisi on poistettu pelistä. Ota yhteys ylläpitoon.', 403);
+  if (row) {
+    const saved = one('SELECT state FROM game_inventory WHERE user=?', uid);
+    row.pack = saved ? JSON.parse(saved.state) : starter();
+  }
   return row;
 }
 function requirePlayer(user) {
@@ -67,10 +73,18 @@ function save(uid, r) {
     JSON.stringify(r)
   );
 }
+function storePack(p) {
+  run(
+    'INSERT INTO game_inventory(user,state) VALUES(?,?) ON CONFLICT(user) DO UPDATE SET state=excluded.state',
+    p.user,
+    JSON.stringify(p.pack)
+  );
+}
 function progress(p, now) {
   const day = dates(now).day;
   const best = one("SELECT score,grams FROM game_best WHERE user=? AND period='all'", p.user);
   return {
+    pack: p.pack,
     book: JSON.parse(p.book),
     streak: p.streak,
     challengeDay: day,
@@ -107,6 +121,8 @@ function land(p, r, card) {
     p.user
   );
   if (!fish) return;
+  storeCatch(p.pack, r, card);
+  storePack(p);
   // One row per person and period. Count a round against its starting day,
   // even when a player casts just before midnight in Helsinki.
   for (const [period, stamp] of Object.entries(dates(r.ends - ROUND))) {
@@ -160,7 +176,7 @@ router.post(
     const p = requirePlayer(user);
     let r = roundFor(user.id);
     if (r) refresh(p, r, now);
-    if (!r || r.phase === 'done') r = start(now);
+    if (!r || r.phase === 'done') r = start(now, p.pack);
     save(user.id, r);
     return { now, round: visible(r), stats: progress(p, now) };
   })
@@ -168,7 +184,7 @@ router.post(
 router.post(
   '/action',
   route((user, body, q, now) => {
-    if (!['cast', 'strike', 'hold', 'release', 'sync'].includes(body.action))
+    if (!['cast', 'tease', 'strike', 'hold', 'release', 'sync'].includes(body.action))
       fail('Tuntematon pelitoiminto.', 400);
     if (Object.keys(body).some((k) => !['round', 'seq', 'action'].includes(k)))
       fail('Peli hyväksyy vain ohjauskomentoja.', 400);
@@ -187,6 +203,18 @@ router.post(
       round: visible(r),
       ...(landed || r.phase === 'done' ? { stats: progress(p, now) } : {})
     };
+  })
+);
+router.post(
+  '/trade',
+  throttle('trade', 40),
+  route((user, body, q, now) => {
+    const p = requirePlayer(user);
+    const r = roundFor(user.id);
+    if (r && r.ends > now && r.phase !== 'done') fail('Pelaa ensin kierros loppuun.');
+    const delta = trade(p.pack, body);
+    storePack(p);
+    return { stats: progress(p, now), delta };
   })
 );
 router.get(
