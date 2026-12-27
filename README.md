@@ -57,7 +57,7 @@ Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sov
 | `npm run check` | Ajaa muotoilutarkistuksen, lintin, tyyppitarkistuksen, Node-testit ja buildin |
 | `npm run security:audit` | Tarkistaa tuotantoriippuvuudet npm:n tietokannasta |
 
-Asenna selaintesteihin Chromium komennolla `npx playwright install chromium` tai määritä `CHROMIUM_PATH`. Selainkoodi toimii suoraan ES-moduuleina. Build ei muodosta erillistä JavaScript-pakettia.
+Asenna selaintesteihin Chromium ja WebKit komennolla `npx playwright install chromium webkit`. Voit määrittää Chromiumin sijainnin muuttujalla `CHROMIUM_PATH`. Selainkoodi toimii suoraan ES-moduuleina. Build ei muodosta erillistä JavaScript-pakettia.
 
 ## Asetukset
 
@@ -69,9 +69,9 @@ Kun malli on käytössä, se vastaa automaattisesti kysymyksiin, joihin opas ei 
 
 **Sulje tekoäly** vapauttaa mallin muistista. **Poista lataukset** poistaa Kalakaverin lataamat mallit ja ohjelmiston sivuston tallennustilasta. Selaimen omaa mallia hallitaan selaimen asetuksissa. **Uusi keskustelu** tyhjentää keskustelun ja sulkee mallin. Viestejä ei lähetetä ulkopuolisille eikä tallenneta pysyvästi.
 
-Malliversion vaihtuessa päivitä kansio, latausosoite, tavumäärä ja tarkistussumma tiedostossa `web/chat/local.js`. Qwen käyttää julkaisijan koko tiedostolle antamaa SHA-256-tiivistettä, jonka [js-sha256](https://github.com/emn178/js-sha256/tree/v0.11.1) laskee paloittain. Gemma käyttää 32 MiB:n lohkoista laskettujen SHA-256-tiivisteiden yhteistä SHA-256-tiivistettä. Moottorin tiedostot tarkistetaan SHA-384:llä.
+Malliversion vaihtuessa päivitä kansio, latausosoite, tavumäärä ja tarkistussumma tiedostossa `web/chat/local.js`. Qwen käyttää julkaisijan koko tiedostolle antamaa SHA-256-tiivistettä, jonka [js-sha256](https://github.com/emn178/js-sha256/tree/v0.11.1) laskee paloittain. Gemma käyttää 32 MiB:n lohkoista laskettujen SHA-256-tiivisteiden yhteistä SHA-256-tiivistettä. Moottorin tiedostot tarkistetaan SHA-384:llä. Kalakaveri valitsee selaimen ominaisuuksien perusteella tavallisen tai yhteensopivan WebAssembly-version ja tallentaa sen mallin viereen. Jos selaimen yksityinen tiedostojärjestelmä ei ole käytettävissä, Kalakaveri tarjoaa mallia vain nykyiseen istuntoon. Silloin uudelleenavaus edellyttää uutta latausta.
 
-Tavalliset selaintestit käyttävät testivastauksia. Voit halutessasi kokeilla oikeaa latausta ja vastausta komennolla `KALAKAVERI_LIVE=qwen npx playwright test e2e/kalakaveri-live.spec.js --project=desktop-chromium`. Testi lataa noin 1,12 Gt tilapäiseen profiiliin. Valinta `KALAKAVERI_LIVE=gemma` testaa suuremman mallin (2,55 Gt).
+Tavalliset selaintestit käyttävät testivastauksia. Voit halutessasi kokeilla oikeaa latausta ja vastausta komennolla `KALAKAVERI_LIVE=qwen npx playwright test e2e/kalakaveri-live.spec.js --project=desktop-chromium`. Vaihda projektiksi `--project=kalakaveri-webkit`, kun haluat testata iPhone-näkymää WebKitissä. Testi lataa noin 1,12 Gt tilapäiseen profiiliin. Valinta `KALAKAVERI_LIVE=gemma` testaa suuremman mallin (2,55 Gt).
 
 | Muuttuja | Käyttö |
 | --- | --- |

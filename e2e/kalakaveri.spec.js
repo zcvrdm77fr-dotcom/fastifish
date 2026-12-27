@@ -4,11 +4,17 @@ test.use({ serviceWorkers: 'block' });
 
 test.describe('cached chat', () => {
   test.use({ serviceWorkers: 'allow' });
-  test('answers offline on the first question after the site is cached', async ({ page, context }) => {
-    await page.goto('/');
+  test('answers offline on the first question after the site is cached', async ({ page, context, browserName }) => {
+    await page.goto('/#kalakaveri');
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    if (browserName === 'webkit') {
+      // Playwright's WebKit offline flag blocks even service worker navigations.
+      expect(await page.evaluate(async () => Boolean(await caches.match('/web/chat/brain.js')))).toBe(true);
+      await page.goto('/index.html#kalakaveri');
+      await page.evaluate(() => import('/web/chat/brain.js').then(() => true));
+    }
     await context.setOffline(true);
-    await page.goto('/index.html#kalakaveri');
+    if (browserName !== 'webkit') await page.goto('/index.html#kalakaveri');
     await page.locator('.kk-examples button').first().click();
     await expect(page.locator('.kk-reply')).toContainText('Kuha');
   });
@@ -90,12 +96,14 @@ test('model download needs a separate confirmation and cancelling keeps the guid
   await page.addInitScript(() => {
     Object.defineProperty(globalThis, 'LanguageModel', { value: undefined });
     Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
-    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+    if (navigator.storage) navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
   });
   await page.goto('/#kalakaveri');
   await page.locator('#kkModel').click();
   await expect(page.getByRole('dialog')).toContainText('2,55 Gt');
-  await expect(page.locator('[value="gemma"]')).toBeChecked();
+  const phone = await page.evaluate(() => matchMedia('(pointer: coarse) and (max-width: 900px)').matches);
+  await expect(page.locator(phone ? '[value="qwen"]' : '[value="gemma"]')).toBeChecked();
+  await page.locator('[value="gemma"]').check();
   await page.locator('[value="qwen"]').check();
   await expect(page.locator('[value="gemma"]')).not.toBeChecked();
   await page.getByRole('button', { name: 'Peruuta' }).click();
@@ -113,7 +121,7 @@ test('a follow-up outside the guide can use the local model, but restrictions by
   await page.addInitScript(() => {
     Object.defineProperty(globalThis, 'LanguageModel', { value: undefined });
     Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
-    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+    if (navigator.storage) navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
   });
   await page.route('**/web/chat/model-worker.js', (route) =>
     route.fulfill({
@@ -143,7 +151,7 @@ test('Qwen uses the guide and recent questions, and protected answers stay with 
   await page.addInitScript(()=>{
     Object.defineProperty(globalThis,'LanguageModel',{value:undefined});
     Object.defineProperty(navigator,'deviceMemory',{value:4});
-    navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
+    if (navigator.storage) navigator.storage.estimate = async () => ({quota: 4e9, usage: 0});
   });
   await page.route('**/web/chat/model-worker.js', route => route.fulfill({
     contentType:'text/javascript',
@@ -179,4 +187,56 @@ test('Qwen uses the guide and recent questions, and protected answers stay with 
   await expect(page.locator('#kkLog')).not.toContainText('Virheellinen kutsu');
   await page.locator('#kkClear').click();
   await expect(page.locator('#kkActive')).toHaveText('Kalastusopas');
+});
+
+test('a missing window writer does not hide the button and low quota leaves the guide usable', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'LanguageModel', {value:undefined});
+    Object.defineProperty(navigator, 'deviceMemory', {value:undefined});
+    // Older mobile WebKit has only a dedicated worker writer.
+    if (globalThis.FileSystemFileHandle) {
+      delete FileSystemFileHandle.prototype.createSyncAccessHandle;
+      delete FileSystemFileHandle.prototype.createWritable;
+    }
+    if (!globalThis.FileSystemFileHandle) Object.defineProperty(globalThis, 'FileSystemFileHandle', {value:class {}});
+    Object.defineProperty(navigator, 'storage', {value:{
+      estimate: async () => ({quota: 1024, usage: 0}),
+      getDirectory: async () => ({getDirectoryHandle: async () => {throw Error('missing');}})
+    }});
+  });
+  await page.goto('/#kalakaveri');
+  const model = page.locator('#kkModel');
+  await model.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('input[value="qwen"]')).toBeChecked();
+  await expect(dialog.getByText('Lataa tekoäly')).toBeInViewport();
+  await dialog.getByText('Lataa tekoäly').click();
+  await expect(page.locator('#kkStatus')).toContainText('Tallennustila ei riitä');
+  await page.fill('#kkQuestion', 'Miten uitan jigiä?');
+  await page.getByRole('button', {name:'Lähetä kysymys'}).click();
+  await expect(page.getByRole('log')).toContainText('Anna jigin vajota');
+});
+
+test('session-only Qwen is disclosed before download and is not presented as saved', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'LanguageModel', {value:undefined});
+    Object.defineProperty(navigator, 'deviceMemory', {value:undefined});
+    Object.defineProperty(navigator, 'storage', {value:undefined});
+  });
+  await page.route('**/web/chat/model-worker.js', route => route.fulfill({
+    contentType:'text/javascript',
+    body:`self.onmessage = ({ data }) => self.postMessage(
+      data.temporary && data.download && data.id === 'qwen' ? {ready:true} : {error:'failed'}
+    );`
+  }));
+  await page.goto('/#kalakaveri');
+  const model = page.locator('#kkModel');
+  await model.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Vain tähän istuntoon');
+  await dialog.getByText('Lataa tekoäly').click();
+  await expect(model).toHaveText('Sulje tekoäly');
+  await model.click();
+  await expect(model).toHaveText('Kokeile tekoälyä');
+  await expect(page.locator('#kkDelete')).toBeHidden();
 });

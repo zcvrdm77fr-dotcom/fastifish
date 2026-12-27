@@ -1,4 +1,4 @@
-import { models, canInstall, createLocal, savedModel, removeModel } from './local.js';
+import { models, canInstall, createLocal, modelState, removeModel, canPersist } from './local.js';
 import { selection } from '../state.js';
 import { sharing } from '../forecast/share.js';
 import { promptAction } from '../ui/prompt.js';
@@ -24,16 +24,16 @@ const installed = new Set();
 const activeModel = document.getElementById('kkActive');
 let selected;
 let hasDownloads = false;
+let temporary = false;
 async function checkFiles() {
   installed.clear();
   hasDownloads = false;
+  temporary = !(await canPersist());
+  if (temporary) return;
   for (const id of Object.keys(models)) {
-    if (await savedModel(id)) installed.add(id);
-    try {
-      const root = await navigator.storage.getDirectory();
-      await root.getDirectoryHandle(models[id].directory);
-      hasDownloads = true;
-    } catch { /* Missing folder or unsupported storage. */ }
+    const state = await modelState(id);
+    if (!state.missing) installed.add(id);
+    if (state.exists) hasDownloads = true;
   }
 }
 let builtIn;
@@ -98,7 +98,8 @@ function chooseModel() {
   const options = dialog.querySelectorAll('input[name="engine"]');
   const notice = document.getElementById('kkNotice');
   const confirm = dialog.querySelector('[value="ok"]');
-  const recommended = navigator.deviceMemory >= 8 ? 'gemma' : 'qwen';
+  const phone = matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
+  const recommended = !phone && navigator.deviceMemory >= 8 ? 'gemma' : 'qwen';
   const preferred = installed.has(selected) ? selected
     : installed.has(recommended) ? recommended
     : [...installed][0] || (builtIn === 'available' || !canInstall() ? 'native' : recommended);
@@ -112,7 +113,9 @@ function chooseModel() {
       ? 'Malli on jo laitteellasi. Tarkista tekoälyn antamat tiedot.'
       : browser
         ? 'Selain voi ladata useita gigatavuja kieli- ja käännösmalleja. Käytä mieluiten Wi-Fiä.'
-        : 'Käytä mieluiten Wi-Fiä. Malli ladataan Hugging Facesta ja ohjelmisto jsDelivristä. Voit poistaa latauksen myöhemmin.';
+        : temporary
+          ? 'Vain tähän istuntoon. Malli ladataan uudelleen, kun avaat sen sulkemisen jälkeen. Käytä Wi-Fiä. Latauslähteet ovat Hugging Face ja jsDelivr.'
+          : 'Käytä mieluiten Wi-Fiä. Malli ladataan Hugging Facesta ja ohjelmisto jsDelivristä. Voit poistaa latauksen myöhemmin.';
   }
   for (const input of options) {
     const row = input.closest('label');
@@ -143,6 +146,8 @@ async function startModel(requested = null) {
   const id = await chooseModel();
   if (!id || !page.classList.contains('active')) return;
   selected = id;
+  // On a phone the composer can be a whole screen below the download button.
+  if (!welcome.hidden) welcome.before(status);
   const useBuiltIn = id === 'native';
   boot = new AbortController();
   const { signal } = boot;
@@ -154,11 +159,11 @@ async function startModel(requested = null) {
   try {
     const ready = useBuiltIn
       ? await native.createNative(progress, signal)
-      : await createLocal(progress, signal, !installed.has(id), id);
+      : await createLocal(progress, signal, !installed.has(id), id, temporary);
     if (signal.aborted) return;
     session = ready;
     if (useBuiltIn) builtIn = 'available';
-    else { installed.add(id); hasDownloads = true; }
+    else if (!temporary) { installed.add(id); hasDownloads = true; }
     progress('Tekoäly on valmis. Tarkista tärkeät tiedot.');
     showSupport();
     if (last && !pending) {
@@ -172,15 +177,17 @@ async function startModel(requested = null) {
     if (signal.aborted) return;
     stopModel();
     status.textContent =
-      error.message === 'space'
-        ? 'Tallennustila ei riitä. Kokeile tavallisessa selainikkunassa tai vapauta tilaa.'
-        : error.message === 'unsupported'
-          ? 'Tämä selain ei tue ladattavaa mallia. Opas toimii edelleen.'
-          : error.message === 'integrity'
-            ? 'Latauksen tarkistus epäonnistui. Viallinen tiedosto poistettiin.'
-            : ['download', 'size', 'incomplete'].includes(error.message)
-              ? 'Mallin lataus keskeytyi. Tarkista yhteys ja kokeile uudelleen.'
-              : 'Tekoäly ei käynnistynyt. Tarkista yhteys ja laitteen muisti. Voit jatkaa oppaan kanssa.';
+      error.message === 'storage'
+        ? 'Selain ei salli mallin tallennusta. Avaa fastfishin.com tavallisessa selainikkunassa.'
+        : error.message === 'space'
+          ? 'Tallennustila ei riitä. Kokeile tavallisessa selainikkunassa tai vapauta tilaa.'
+          : error.message === 'unsupported'
+            ? 'Tämä selain ei tue ladattavaa mallia. Opas toimii edelleen.'
+            : error.message === 'integrity'
+              ? 'Latauksen tarkistus epäonnistui. Viallinen tiedosto poistettiin.'
+              : ['download', 'size', 'incomplete'].includes(error.message)
+                ? 'Mallin lataus keskeytyi. Tarkista yhteys ja kokeile uudelleen.'
+                : 'Tekoäly ei käynnistynyt. Tarkista yhteys ja laitteen muisti. Voit jatkaa oppaan kanssa.';
   }
 }
 
@@ -346,11 +353,14 @@ async function generate(item) {
 async function ask(text) {
   const question = text.trim().slice(0, 800);
   if (!question || pending) return;
+  // Close the on-screen keyboard before sizing the conversation.
+  if (matchMedia('(pointer: coarse)').matches) field.blur();
   pending = new AbortController();
   const { signal } = pending;
   page.classList.add('kk-thread');
   clear.hidden = log.hidden = false;
   welcome.hidden = true;
+  if (status.parentNode === page) form.before(status);
   next.replaceChildren();
   const turn = document.createElement('div');
   turn.className = 'kk-turn';

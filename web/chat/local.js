@@ -17,43 +17,73 @@ export const models = {
   }
 };
 export const engineBytes = 195370;
-export const wasmBytes = 10126184;
+const standard = {
+  file: 'engine.wasm',
+  url: 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm/wllama.wasm',
+  size: 10126184,
+  integrity: 'fTPrE/yOX/LDzbbPAhl2pgdbnUrPuFEgZEmRPZy4MxPKCJjQ+m+0LGQr5KqXUe1z'
+};
+const compatible = {
+  file: 'engine-mobile.wasm',
+  url: 'https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.1.0/wasm/wllama.wasm',
+  size: 16841276,
+  integrity: '8QpGjv+t1/gqcx8M2pm2QIAgFgKrqqQsz0hGPy35Ej+xsA3XZ43ENPpHk0gaBxKP'
+};
 
-export async function savedModel(id = 'qwen') {
+// Match Wllama 4.1's build selection in the window and the worker. The
+// standard build needs relaxed SIMD, and outside Firefox it needs JSPI too.
+export function runtime(wasm = globalThis.WebAssembly, ua = navigator.userAgent) {
+  if (!wasm?.Suspending && !/Firefox\//.test(ua)) return compatible;
+  // Validate a tiny module with i8x16.relaxed_swizzle without running it.
+  const relaxed = wasm?.validate(new Uint8Array([
+    0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,15,
+    1,13,0,65,0,253,15,65,0,253,15,253,128,2,11
+  ]));
+  return relaxed ? standard : compatible;
+}
+
+// The synchronous writer may only be exposed inside a dedicated worker.
+export async function canPersist() {
+  if (!globalThis.FileSystemFileHandle || !navigator.storage?.getDirectory) return false;
   try {
-    const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle(models[id].directory);
-    for (const [name, expected] of [
-      ['model.gguf', models[id].bytes],
-      ['engine.js', engineBytes],
-      ['engine.wasm', wasmBytes]
-    ]) {
-      const file = await (await dir.getFileHandle(name)).getFile();
-      if (file.size !== expected) return false;
-    }
+    await navigator.storage.getDirectory();
     return true;
   } catch {
     return false;
   }
 }
 
+export async function modelState(id) {
+  const build = runtime();
+  const assets = [['model.gguf', models[id].bytes], ['engine.js', engineBytes], [build.file, build.size]];
+  const total = models[id].bytes + engineBytes + build.size;
+  try {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle(models[id].directory);
+    let missing = total;
+    for (const [file, size] of assets) {
+      const handle = await dir.getFileHandle(file).catch(() => null);
+      if (handle && (await handle.getFile()).size === size) missing -= size;
+    }
+    return {exists: true, missing};
+  } catch {
+    return {exists: false, missing: total};
+  }
+}
+
 export function canInstall() {
   return Boolean(
-    globalThis.Worker &&
-    globalThis.isSecureContext &&
-    globalThis.WebAssembly &&
-    navigator.storage?.getDirectory &&
-    (globalThis.FileSystemFileHandle?.prototype.createWritable ||
-      globalThis.FileSystemFileHandle?.prototype.createSyncAccessHandle) &&
-    crypto.subtle &&
-    (!navigator.deviceMemory || navigator.deviceMemory >= 4)
+    globalThis.Worker && globalThis.isSecureContext && globalThis.WebAssembly &&
+    crypto.subtle && (!navigator.deviceMemory || navigator.deviceMemory >= 4)
   );
 }
 
 export async function removeModel(id = 'qwen') {
-  const root = await navigator.storage.getDirectory();
+  const name = models[id].directory;
+  if (!navigator.storage?.getDirectory) return;
   try {
-    await root.removeEntry(models[id].directory, { recursive: true });
+    const root = await navigator.storage.getDirectory();
+    await root.removeEntry(name, {recursive:true});
   } catch (error) {
     if (error.name !== 'NotFoundError') throw error;
   }
@@ -89,14 +119,15 @@ export function checkedAnswer(result) {
 
 // One dedicated worker per conversation. Termination also stops a pending
 // download or generation, and releases the model's memory and hidden context.
-export async function createLocal(onProgress, signal, download = false, id = 'qwen') {
+export async function createLocal(onProgress, signal, download = false, id = 'qwen', temporary = false) {
   signal.throwIfAborted();
   if (!Object.hasOwn(models, id)) throw Error('unknown');
-  if (download && navigator.storage?.estimate) {
+  if (download && !temporary && navigator.storage?.estimate) {
     const estimate = await navigator.storage.estimate().catch(() => null);
     signal.throwIfAborted();
-    if (estimate && estimate.quota - estimate.usage < models[id].bytes + engineBytes + wasmBytes)
+    if (estimate && estimate.quota - estimate.usage < (await modelState(id)).missing)
       throw Error('space');
+    signal.throwIfAborted();
   }
   const worker = new Worker('/web/chat/model-worker.js', { type: 'module' });
   let active;
@@ -132,14 +163,14 @@ export async function createLocal(onProgress, signal, download = false, id = 'qw
     else finish(true, data.answer);
   };
   try {
-    await send({ init: true, download, id }, 15 * 60_000);
+    await send({ init: true, download, id, temporary }, 15 * 60_000);
     return {
       destroy,
       async answer(question, grounding, history, stop) {
         stop?.throwIfAborted();
         stop?.addEventListener('abort', destroy, { once: true });
         try {
-          const value = await send({ prompt: conversation(question, grounding, history) }, 150_000);
+          const value = await send({ prompt: conversation(question, grounding, history) }, 240_000);
           return checkedAnswer(value);
         } finally {
           stop?.removeEventListener('abort', destroy);

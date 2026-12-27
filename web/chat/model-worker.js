@@ -1,4 +1,4 @@
-import { models, engineBytes, wasmBytes } from './local.js';
+import { models, engineBytes, runtime } from './local.js';
 
 const cdn = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/';
 let selected;
@@ -55,16 +55,19 @@ async function destination(handle) {
   });
 }
 
+// Browsers without origin-private files can still use a verified model in
+// this worker. No persistent cache entry is created in that mode.
 async function asset(dir, download, name, url, size, hash) {
-  const handle = await dir.getFileHandle(name, { create: download });
-  let file = await handle.getFile();
-  if (file.size !== size) {
+  const handle = dir && await dir.getFileHandle(name, {create:download});
+  let file = await handle?.getFile();
+  if (file?.size !== size) {
     if (!download) throw new Error('missing');
+    if (!hash) progress('Ladataan tekoälyä · 0 %');
     const response = await fetch(url, {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       cache: 'no-store'
-    });
+    }).catch(() => { throw Error('download'); });
     if (!response.ok || !response.body) throw new Error('download');
     let bytes = 0;
     let last = -1;
@@ -83,53 +86,79 @@ async function asset(dir, download, name, url, size, hash) {
         if (bytes !== size) throw new Error('incomplete');
       }
     });
-    const output = await destination(handle);
-    await response.body.pipeThrough(meter).pipeTo(output);
-    file = await handle.getFile();
+    const stream = response.body.pipeThrough(meter);
+    if (handle) {
+      await stream.pipeTo(await destination(handle));
+      file = await handle.getFile();
+    } else {
+      file = await new Response(stream).blob();
+    }
   }
   if (!hash) progress('Tarkistetaan kielimallia…');
   const ok = hash
     ? base64(await crypto.subtle.digest('SHA-384', await file.arrayBuffer())) === hash
     : await verifyModel(file);
   if (!ok) {
-    await dir.removeEntry(name);
+    if (dir) await dir.removeEntry(name);
     throw new Error('integrity');
   }
   return file;
 }
 
-async function initialize(download, id) {
+// Wllama's default cache requires OPFS even when loading a verified Blob.
+// Use session storage for the engine's own metadata in temporary mode.
+// We pass the model directly, so it isn't duplicated in this store.
+function sessionBackend() {
+  const entries = new Map();
+  return {
+    isSupported: () => true,
+    read: async key => entries.get(key) || null,
+    getSize: async key => entries.get(key)?.size ?? -1,
+    list: async () => Array.from(entries, ([key, blob]) => ({key, size: blob.size})),
+    delete: async key => { entries.delete(key); },
+    write: async (key, stream) => { entries.set(key, await new Response(stream).blob()); }
+  };
+}
+
+async function initialize(download, id, temporary) {
   if (!Object.hasOwn(models, id)) throw Error('unsupported');
   selected = models[id];
-  const root = await navigator.storage.getDirectory();
-  const dir = await root.getDirectoryHandle(selected.directory, { create: download });
+  const build = runtime();
+  progress('Valmistellaan tekoälyä…');
+  let storage;
+  if (!temporary) {
+    const files = globalThis.FileSystemFileHandle?.prototype;
+    if (!files?.createWritable && !files?.createSyncAccessHandle) throw Error('unsupported');
+    const root = await navigator.storage.getDirectory().catch(() => { throw Error('storage'); });
+    storage = await root.getDirectoryHandle(selected.directory, {create:download});
+  }
   const js = await asset(
-    dir,
+    storage,
     download,
     'engine.js',
     cdn + 'index.js',
     engineBytes,
     'Gt9OdIzKT3fWa8iVFJXzPBLdUtdTPMf3qbHhxrJAG9xZPBfp5kLfRktln9MXCMwQ'
   );
-  const wasm = await asset(
-    dir,
-    download,
-    'engine.wasm',
-    cdn + 'wasm/wllama.wasm',
-    wasmBytes,
-    'fTPrE/yOX/LDzbbPAhl2pgdbnUrPuFEgZEmRPZy4MxPKCJjQ+m+0LGQr5KqXUe1z'
-  );
+  const wasm = await asset(storage, download, build.file, build.url, build.size, build.integrity);
   const script = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
   const binary = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }));
-  const { Wllama } = await import(script);
+  const { Wllama, CacheManager } = await import(script);
   if (!(await WebAssembly.validate(await wasm.arrayBuffer()))) throw new Error('unsupported');
-  const model = await asset(dir, download, 'model.gguf', selected.url, selected.bytes);
-  progress('Käynnistetään tekoälyä laitteellasi…');
   const quiet = () => {};
   engine = new Wllama(
     { default: binary },
-    { logger: { log: quiet, debug: quiet, warn: quiet, error: quiet } }
+    {
+      cacheManager: temporary ? new CacheManager([sessionBackend()]) : undefined,
+      logger: { log: quiet, debug: quiet, warn: quiet, error: quiet }
+    }
   );
+  // Never let the library fetch an uncached fallback (including when offline).
+  engine.setCompat({ wasm: binary });
+  if (engine.getWorkerResources().compat !== (build.file === 'engine-mobile.wasm'))
+    throw Error('unsupported');
+  const model = await asset(storage, download, 'model.gguf', selected.url, selected.bytes);
+  progress('Käynnistetään tekoälyä laitteellasi…');
   await engine.loadModel([model], {
     n_ctx: 2048,
     n_batch: 64,
@@ -191,7 +220,7 @@ async function reply(prompt) {
 self.onmessage = async ({ data }) => {
   try {
     if (data.init) {
-      await initialize(data.download, data.id);
+      await initialize(data.download, data.id, data.temporary);
       self.postMessage({ ready: true });
       return;
     }
@@ -201,7 +230,7 @@ self.onmessage = async ({ data }) => {
       error:
         error.name === 'QuotaExceededError' || error.message === 'space'
           ? 'space'
-          : ['unsupported', 'integrity', 'download', 'incomplete', 'size'].includes(error.message)
+          : ['unsupported', 'storage', 'integrity', 'download', 'incomplete', 'size'].includes(error.message)
             ? error.message
             : 'failed'
     });
