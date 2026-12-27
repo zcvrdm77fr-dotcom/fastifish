@@ -8,6 +8,8 @@ Saalisvirta avautuu reitillä `/#saaliit`. Erillinen `/saaliit/` tarkistaa kirja
 
 ## Oracle Cloud
 
+[Jarijahdin päivitysohje](JARIJAHTI.md#olemassa-olevan-oracle-asennuksen-päivitys) koskee jo käytössä olevaa palvelinta. Kilpailuun ja kultakaupan tilitallennukseen tarvitaan versio 12 sekä `gameInventory: true`. Alla olevia siirtovaiheita ei tarvitse toistaa tavallisessa päivityksessä.
+
 API:n osoite on `https://api.fastfishin.com`. Käytä tätä versiota vasta, kun olet varmistanut Oraclen konsolissa, että IP-osoite kuuluu omalle palvelimelle. DNS-tietue yksin ei riitä. GitHub Pages julkaisee edelleen sivuston. Palvelinvaihdon jälkeen käyttäjän täytyy kirjautua uudelleen, sillä eväste on sidottu vanhaan osoitteeseen.
 
 1. Tarkista vanhat Oracle-levyt, palvelut ja varmistukset. Säilytä vanha data erillään. Käytä tyhjää kohdehakemistoa lähdekoodin ulkopuolella. Tallenna nykyinen `ADMIN_USERNAMES` ja mahdolliset muut tuotantoasetukset tiedostoon `/etc/fastfishing/api.env` vain ylläpitäjälle luettavaksi. Älä kopioi Railwayn omia muuttujia.
