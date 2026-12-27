@@ -41,8 +41,8 @@ def inspect_copy(root):
         require(con.execute('PRAGMA integrity_check').fetchall() == [('ok',)], 'Damaged database')
         require(not con.execute('PRAGMA foreign_key_check').fetchone(), 'Invalid references')
         versions = [v for v, in con.execute('SELECT version FROM schema_migrations ORDER BY version')]
-        require(versions == list(range(1, 10)), 'Unexpected schema. Review the application version.')
-        rows = {name: con.execute('SELECT COUNT(*) FROM ' + name).fetchone()[0] for name in TABLES}
+        require(versions in (list(range(1, 10)), list(range(1, 11))), 'Unexpected schema. Review the application version.')
+        rows = {name: con.execute('SELECT COUNT(*) FROM ' + name).fetchone()[0] for name in TABLES + (('account_recovery',) if 10 in versions else ())}
         required = {p for p, in con.execute("SELECT image_path FROM posts WHERE status='published'")}
         require(all(p and PHOTO.fullmatch(p) for p in required), 'Invalid photo path')
         require(not con.execute('SELECT 1 FROM competition_photos WHERE length(jpeg)<1 LIMIT 1').fetchone(),

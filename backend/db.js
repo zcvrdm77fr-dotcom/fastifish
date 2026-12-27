@@ -227,3 +227,10 @@ applyMigration(9, 'photo retention and administrator pins', () => {
         AND (photo_pinned=1 OR photo_expires IS NULL OR photo_expires>unixepoch('subsec')*1000);
   `);
 });
+
+applyMigration(10, 'one-use account recovery', () => {
+  db.exec(`CREATE TABLE account_recovery (
+    user INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    digest TEXT NOT NULL
+  )`);
+});

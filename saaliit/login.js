@@ -1,4 +1,14 @@
 // Pidä salasana erillään etusivun mainosskripteistä.
+const game=location.hash==='#peli';
+const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const api=local ? '' : window.FASTFISH_API_BASE;
+if(game) {
+  document.getElementById('forgot').href='/saaliit/tili.html#palauta-peli';
+  const back=document.querySelector('main > a');
+  back.href='/peli/';back.textContent='← Takaisin peliin';
+  document.querySelector('form strong').textContent='FASTFISHING / LAITURI';
+  document.getElementById('hint').textContent+=' Käytä nimimerkkiä, älä oikeaa nimeä. Peli on tarkoitettu vähintään 13-vuotiaille.';
+}
 const form = document.querySelector('form');
 const heading = form.querySelector('h1');
 const username = document.getElementById('username');
@@ -30,7 +40,7 @@ toggle.addEventListener('click', () => {
 });
 
 async function request(action, body) {
-  return window.fishingClient.request(window.FASTFISH_API_BASE + '/api/auth/' + action, {
+  return window.fishingClient.request(api + '/api/auth/' + action, {
     credentials: 'include', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(20000),
     ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   });
@@ -44,7 +54,7 @@ form.addEventListener('submit', async event => {
   let created = false;
   try {
     const account = await request(signup ? 'signup' : 'login', {
-      username: username.value.trim(), password: password.value
+      username: username.value.trim(), password: password.value, ...(signup?{recovery:true}:{})
     });
     created = signup;
     password.value = '';
@@ -54,7 +64,14 @@ form.addEventListener('submit', async event => {
       return;
     }
     const route = location.hash.match(/^#kisa(=([a-f0-9]{32}|[1-9]\d{0,14}|uusi|liity))?$/);
-    location.replace(route ? '/kisa/omat.html' + (route[2] ? '#' + route[2] : '') : location.hash === '#uusi' ? '/#uusi-saalis' : '/#saaliit');
+    const target=game ? '/peli/' : route ? '/kisa/omat.html' + (route[2] ? '#' + route[2] : '') : location.hash === '#uusi' ? '/#uusi-saalis' : '/#saaliit';
+    if(account.recovery){
+      document.getElementById('newCode').textContent=account.recovery;
+      document.getElementById('proceed').href=target;
+      document.getElementById('codePanel').hidden=false;
+      form.hidden=true; document.getElementById('forgot').hidden=true;
+      window.addEventListener('pagehide',()=>{document.getElementById('newCode').textContent='';});
+    } else location.replace(target);
   } catch (error) {
     const text = error.constructor === Error ? error.message : 'Yhteys katkesi. Yritä hetken kuluttua uudelleen.';
     showError((created ? 'Tili luotiin. ' : '') + text);

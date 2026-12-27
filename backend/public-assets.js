@@ -197,6 +197,8 @@ const files = new Set([
   '/web/lures/monni-sm.webp',
   '/robots.txt',
   '/saaliit/index.html',
+  '/saaliit/tili.html',
+  '/saaliit/tili.js',
   '/saaliit/login.js',
   '/web/forecast/score-calibration.js',
   '/web/ui/navigation.css',

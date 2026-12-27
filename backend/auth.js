@@ -1,5 +1,7 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
+import { queueUploadCleanup, runUploadCleanup } from './upload-cleanup.js';
 import { db } from './db.js';
 import { moderateUsername, ModerationUnavailableError } from './moderation.js';
 import { createRateLimiter } from './security.js';
@@ -144,7 +146,7 @@ router.post('/signup', signupLimiter, asyncHandler(async (req, res) => {
   if (!info.changes) return res.status(409).json({ error: 'Käyttäjänimi on jo varattu.' });
   const { token, expiresAt } = createSession(info.lastInsertRowid);
   setSessionCookie(res, token, expiresAt);
-  res.json({ username, expiresAt });
+  res.json({ username, expiresAt, ...(req.body.recovery === true ? { recovery: issueRecovery(info.lastInsertRowid) } : {}) });
 }));
 
 router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
@@ -154,7 +156,8 @@ router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
   }
   const user = db.prepare('SELECT id, username, password_hash FROM users WHERE username = ? COLLATE NOCASE').get(username);
   const ok = await bcrypt.compare(password, user?.password_hash ?? await dummyHash);
-  if (!user || !ok) return res.status(401).json({ error: 'Väärä käyttäjänimi tai salasana.' });
+  if (!user || !ok || bcrypt.truncates(password) ||
+      !db.prepare('SELECT 1 FROM users WHERE id=? AND password_hash=?').get(user.id, user.password_hash)) return res.status(401).json({ error: 'Väärä käyttäjänimi tai salasana.' });
   const { token, expiresAt } = createSession(user.id);
   setSessionCookie(res, token, expiresAt);
   res.json({ username: user.username, expiresAt });
@@ -175,6 +178,70 @@ router.post('/logout-all', requireAuth, (req, res) => {
 
 router.get('/me', (req, res) => {
   res.json({ user: req.user || null });
+});
+
+// No email, password hints or recovery secrets in URLs. A reset consumes the
+// current high-entropy paper code and signs out every existing session.
+const accountLimit = createRateLimiter({ keyPrefix:'account', windowMs:900000, max:12 });
+function issueRecovery(uid) {
+  const code = randomBytes(20).toString('hex');
+  db.prepare(`INSERT INTO account_recovery(user,digest) VALUES(?,?)
+    ON CONFLICT(user) DO UPDATE SET digest=excluded.digest`).run(uid, hashSessionToken(code));
+  return code.match(/.{5}/g).join('-');
+}
+async function verifyOwner(req,res,next) {
+  const password = req.body?.password;
+  const row = db.prepare('SELECT password_hash FROM users WHERE id=?').get(req.user.id);
+  if (!row || typeof password!=='string' || bcrypt.truncates(password) ||
+      !(await bcrypt.compare(password,row.password_hash)) ||
+      !db.prepare('SELECT 1 FROM users WHERE id=? AND password_hash=?').get(req.user.id,row.password_hash)) {
+    return res.status(403).json({error:'Tarkista nykyinen salasana.'});
+  }
+  next();
+}
+router.post('/recovery',requireAuth,accountLimit,verifyOwner,(req,res)=>{
+  res.json({recovery:issueRecovery(req.user.id)});
+});
+router.post('/reset',accountLimit,async (req,res)=>{
+  const {username,code,password}=req.body||{};
+  if(typeof password!=='string' || password.length<8 || bcrypt.truncates(password)){
+    return res.status(400).json({error:'Salasanassa pitää olla vähintään 8 merkkiä ja enintään 72 tavua.'});
+  }
+  const key=typeof code==='string'?code.replace(/[-\s]/g,'').toLowerCase():'';
+  const fail=()=>res.status(400).json({error:'Nimimerkki tai palautuskoodi ei täsmää.'});
+  if(!/^[a-f0-9]{40}$/.test(key) || typeof username!=='string' || !USERNAME_RE.test(username))return fail();
+  const digest=hashSessionToken(key);
+  const row=db.prepare('SELECT id FROM users JOIN account_recovery ON user=id WHERE username=? COLLATE NOCASE AND digest=?').get(username,digest);
+  if(!row)return fail();
+  const next=await bcrypt.hash(password,10);
+  const rotated=db.transaction(()=>{
+    if(!db.prepare('DELETE FROM account_recovery WHERE user=? AND digest=?').run(row.id,digest).changes) return null;
+    db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(next,row.id);
+    db.prepare('DELETE FROM sessions WHERE user_id=?').run(row.id);
+    return issueRecovery(row.id);
+  }).immediate();
+  if(!rotated)return fail();
+  if(req.user?.id===row.id)clearSessionCookie(res);
+  res.json({recovery:rotated});
+});
+
+router.post('/delete',requireAuth,accountLimit,verifyOwner,async (req,res)=>{
+  if(req.body?.confirm!==true)return res.status(400).json({error:'Vahvista tilin pysyvä poisto.'});
+  const uid=req.user.id;
+  const removed=db.transaction(()=>{
+    // Never cascade-delete other competitors' entries without the separate contest decision.
+    if(db.prepare('SELECT 1 FROM competitions WHERE owner=?').get(uid))return false;
+    for(const row of db.prepare('SELECT image_path FROM posts WHERE user_id=?').all(uid)){
+      queueUploadCleanup(row.image_path);
+    }
+    return db.prepare('DELETE FROM users WHERE id=?').run(uid).changes===1;
+  }).immediate();
+  if(!removed)return res.status(409).json({error:'Poista ensin järjestämäsi kisat kohdassa Omat kisat.'});
+  adminIds.delete(uid);
+  clearSessionCookie(res);
+  // Files are also queued durably in case a filesystem operation is interrupted.
+  await runUploadCleanup().catch(()=>{});
+  res.json({ok:true});
 });
 
 export default router;
