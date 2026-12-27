@@ -1,6 +1,6 @@
 // Shared deterministic rules. Ranked games run ONLY on the server. Practice
 // uses its own clock and draw and has no import path into the ranked API.
-import { advance, junk, special, ROUND, WINDOW, onTarget } from './physics.js';
+import { advance, junk, special, ROUND, WINDOW, onTarget } from './physics.js?v=2';
 import { spots, boosts, starter } from './catalog.js';
 import { fail } from './economy.js';
 
@@ -116,6 +116,13 @@ export function update(r, now) {
 }
 export function act(r, action, now, draw) {
   if (r.phase === 'done') return;
+  if (action === 'finish') {
+    r.phase = 'done';
+    delete r.draw;
+    delete r.fight;
+    delete r.bite;
+    return;
+  }
   if (action === 'cast') {
     if (r.phase !== 'ready' || now < r.readyAt) fail('Odota, että vapa vapautuu.');
     r.draw = pick(draw, r.spot);

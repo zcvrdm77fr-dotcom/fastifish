@@ -1,5 +1,5 @@
 // If you add recordings, use the matching local file name instead of null.
-// Missing optional lines have captions and make no network requests.
+// Optional lines are loaded only when configured.
 export const voices = {
   savo: null,
   pohjanmaa: null,
@@ -15,7 +15,6 @@ export const sayings = {
   stadi: 'Hei, toihan on jäätävä mötikkä!',
   jari: 'Jari, sinut pittää ny tappaa!'
 };
-export const lyrics = ['Jari,', 'Jari,', 'tartu', 'jo', 'koukkuun!'];
 // Laiturihumppa, 4 bars of 4/4 in eighth notes. The reeds answer the sung line.
 // Onset, MIDI pitch, duration. Every bar starts with a new bass / offbeat pair.
 const melody = [
@@ -190,36 +189,26 @@ export function soundtrack() {
     if (event) accordion(t, event[1], d * event[2], 0.18);
     if (k === 0) sample('koukku', 0.7, 0, 0, music, t, 60 / (260 * d));
   }
-  function hook(k) {
-    return k < 0 ? -1 : k < 3 ? 0 : k < 8 ? 1 : k < 10 ? 2 : k < 12 ? 3 : k < 17 ? 4 : -1;
-  }
   let fanfareUntil = 0;
-  let word = -1,
-    wordAt = 0,
-    pending = -1;
   function tick(state, f) {
     const active = state === 'wait' || state === 'fight' || state === 'ready';
     const sound = ac?.state === 'running';
     const t = sound ? ac.currentTime : performance.now() / 1000;
     if (!active) {
       mode = 'idle';
-      word = -1;
-      return word;
+      return;
     }
     if (mode === 'idle' || Math.abs(next - t) > 0.6) {
       step = 0;
       next = t + 0.015;
-      pending = -1;
-      wordAt = t;
     }
     mode = state;
-    if (t >= wordAt) word = pending;
+
     if (t + 0.085 >= next) {
       const dur = 30 / tempo(mode, f?.tension ?? 0);
       if (next < t - 0.05) next = t;
       if (sound && !prefs.mute && !prefs.musicOff && next >= fanfareUntil) pulse(next, step, dur, !!f);
-      pending = hook(step);
-      wordAt = next;
+
       step = (step + 1) % 32;
       next += dur;
     }
@@ -232,13 +221,27 @@ export function soundtrack() {
       if (f.tension > 69) tone(fx, t, 61 + Math.random(), 0.16, 0.058, reed, 65);
       reelAt = t + (f.held ? 0.22 : 0.38);
     }
-    return word;
   }
   function cue(name, combo = 0) {
     if (!ac) return;
     const t = ac.currentTime,
       variation = Math.random() * 0.46 - 0.23;
     switch (name) {
+      case 'sale':
+        [76, 83, 88, 92].forEach((n, j) => tone(fx, t + j * 0.066, n + variation, 0.24, 0.18));
+        break;
+      case 'travel':
+        hiss(fx, t, 0.32, 0.19, 1800);
+        [64, 71, 76].forEach((n, j) => tone(fx, t + j * 0.084, n, 0.38, 0.16, reed));
+        break;
+      case 'equip':
+        tone(fx, t, 70, 0.08, 0.18, 'triangle', 82);
+        tone(fx, t + 0.07, 88, 0.13, 0.18);
+        break;
+      case 'perfect':
+        tone(fx, t, 81 + variation, 0.16, 0.12);
+        tone(fx, t + 0.065, 88, 0.24, 0.13);
+        break;
       case 'cast':
         tone(fx, t, 62 + variation, 0.23, 0.17, 'sine', 89);
         tone(fx, t + 0.19, 89, 0.35, 0.105, 'sine', 52);

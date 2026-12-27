@@ -213,6 +213,7 @@ const files = new Set([
   '/peli/physics.js',
   '/peli/practice.js',
   '/peli/session.js',
+  '/peli/store.js',
   '/peli/scene.js',
   '/peli/waters.js',
   '/peli/teksti.woff2',

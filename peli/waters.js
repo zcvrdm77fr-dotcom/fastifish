@@ -1,4 +1,4 @@
-import { draw, ink, local } from './art.js';
+import { draw, ink, local } from './art.js?v=2';
 
 const { sin, cos } = Math;
 const skies = {

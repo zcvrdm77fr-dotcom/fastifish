@@ -1,7 +1,7 @@
 import { items, starter, spots } from './catalog.js';
 import { sky, otherWater, movingWater, skiff, lure } from './waters.js';
-import { crown, draw, ink, local, fish, clamp, tau } from './art.js';
-import { level, WINDOW } from './physics.js';
+import { crown, draw, ink, local, fish, clamp, tau } from './art.js?v=2';
+import { level, WINDOW } from './physics.js?v=2';
 const { sin, cos, PI } = Math;
 const wobble = (s, i) => sin(s * 2 + i * 43);
 function tree(c, x, y, size, color, light) {

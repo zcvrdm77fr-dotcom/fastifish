@@ -2,7 +2,7 @@
 // to the game server. Session validation always goes through Saalisvirta.
 import { start, act, update, challenge, dates, visible } from './engine.js';
 import { starter } from './catalog.js';
-import { junk } from './physics.js';
+import { junk } from './physics.js?v=2';
 import { fail, trade, storeCatch } from './economy.js';
 
 const draw = (n) => Math.floor(Math.random() * n);
@@ -86,7 +86,7 @@ export function practice(account, check) {
     if (path === 'start') {
       if (!current || current.phase === 'done') progress.round = start(now, String(now), stats.pack);
     } else {
-      if (before === current.phase) act(current, body.action, now, draw);
+      if (before === current.phase || body.action === 'finish') act(current, body.action, now, draw);
       current.seq++;
     }
     save(progress);

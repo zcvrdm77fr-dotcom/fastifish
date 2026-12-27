@@ -1,5 +1,5 @@
 import { items, spots, contents } from './catalog.js';
-import { junk } from './physics.js';
+import { junk } from './physics.js?v=2';
 
 export function fail(message, status = 409) {
   throw Object.assign(new Error(message), { gameError: true, status });

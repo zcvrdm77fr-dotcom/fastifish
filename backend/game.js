@@ -154,7 +154,7 @@ router.get(
       username: user.username,
       admin: user.isAdmin,
       now,
-      round: r && r.ends > now ? visible(r) : null,
+      round: r && r.phase !== 'done' && r.ends > now ? visible(r) : null,
       stats: p ? progress(p, now) : null
     };
   })
@@ -184,7 +184,7 @@ router.post(
 router.post(
   '/action',
   route((user, body, q, now) => {
-    if (!['cast', 'tease', 'strike', 'hold', 'release', 'sync'].includes(body.action))
+    if (!['cast', 'finish', 'tease', 'strike', 'hold', 'release', 'sync'].includes(body.action))
       fail('Tuntematon pelitoiminto.', 400);
     if (Object.keys(body).some((k) => !['round', 'seq', 'action'].includes(k)))
       fail('Peli hyväksyy vain ohjauskomentoja.', 400);
@@ -195,7 +195,7 @@ router.post(
     const before = r.phase;
     const landed = refresh(p, r, now);
     // A release can arrive after a landing. Never roll back a server-confirmed catch.
-    if (before === r.phase) act(r, body.action, now);
+    if (before === r.phase || body.action === 'finish') act(r, body.action, now);
     r.seq++;
     save(user.id, r);
     return {

@@ -1,6 +1,7 @@
-import { catchTypes, junk } from './physics.js';
+import { catchTypes, junk } from './physics.js?v=2';
+import { store } from './store.js';
 import { api } from './session.js';
-import { picture } from './art.js';
+import { picture } from './art.js?v=2';
 
 export const $ = (id) => document.getElementById(id);
 export const weight = (g) =>
@@ -58,7 +59,8 @@ function collection(stats) {
     [stats.streak >= 3, 'Putkessa', 'Kolme kalaa peräkkäin.'],
     [stats.biggest >= 5000, 'Vaaka narisee', 'Vähintään 5 kg.'],
     [stats.book.kaksi, 'Tasapeli', 'Juuri se kahden kilon siika.'],
-    [stats.book.jari, 'Järven valtias', 'Nosta Jari laiturille.'],
+    [stats.book.jari, 'Järven valtias', 'Nappaa Jari.'],
+    [stats.pack.trophies.length === 5, 'Viiden veden mestari', 'Nappaa jokaisen paikan kohdekala.'],
     [
       entries.filter(([id]) => !junk(id)).every(([id]) => stats.book[id]),
       'Lajimestari',
@@ -180,7 +182,8 @@ function board(name) {
   }
   load();
 }
-export function menu(sound, getUser) {
+export function menu(sound, getUser, home) {
+  store({ getUser, home, sound, show, body, modal, weight });
   const p = sound.prefs;
   function update() {
     const m = $('mute');
@@ -203,10 +206,13 @@ export function menu(sound, getUser) {
     show('Näin pelaat');
     const list = el('ol', body);
     for (const text of [
-      'Aloita kierros ja heitä koho järveen. Aikaa on 75 sekuntia.',
-      'Odota, kunnes koho sukeltaa ja näet sanan ”Tärppi!”. Paina heti kerran.',
+      'Aikaa on 75 sekuntia. Heitä tai laske pilkki painamalla. Osuma kultaiselle alueelle nostaa kalan myyntihintaa viidellä kullalla.',
+      'Voit houkutella kalaa kerran nopeuttaaksesi tärppiä.',
+      'Kun näet ”Tärppi!”, nykäise heti. Nopea vastaisku tuo kalaan viisi kultaa lisää.',
       'Pidä pohjassa, niin siima kiristyy. Päästä irti ennen punaista ja paina uudelleen. Väsytä kala vihreällä.',
-      'Heitä uudelleen. Peräkkäiset kalat kasvattavat komboa. Romusta ei saa pisteitä.'
+      'Peräkkäiset kalat kasvattavat komboa ja kalan arvoa. Romusta ei saa pisteitä.',
+      'Myy kalat sumpusta. Avaa kullalla paikkoja ja hanki varusteita tai vaatteita. Asut ovat vain ulkonäköä.',
+      'Paikan ensimmäisestä kohdekalasta saat 20 kultaa. Päivän haasteesta saat 25 kultaa.'
     ])
       el('li', list, text);
     el(
@@ -217,7 +223,9 @@ export function menu(sound, getUser) {
     el(
       'p',
       body,
-      'Kilpailet muiden pelaajien tuloksia vastaan. Pelikalat jäävät kalakirjaan. Ne eivät näy Saalisvirrassa.'
+      getUser()?.practice
+        ? 'Harjoitus tallentuu tähän selaimeen. Kilpailussa on omat varusteet, kulta ja tulokset. Harjoitukset eivät näy muille.'
+        : 'Kilpailet muiden pelaajien tuloksia vastaan. Pelikalat eivät näy Saalisvirrassa.'
     );
   };
   $('mix').onclick = () => {
