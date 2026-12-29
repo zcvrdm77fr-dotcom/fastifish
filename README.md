@@ -63,14 +63,13 @@ Käytä Node.js 22:ta tai uudempaa, npm:ää ja Gitiä. SQLite-lisäosan käänt
 git clone https://github.com/zcvrdm77fr-dotcom/fastifish.git
 cd fastifish
 npm ci
-npm ci --prefix .railway
 npm run model:prepare
 npm run dev
 ```
 
 Avaa [paikallinen etusivu](http://localhost:3000/) tai [saman palvelimen Saaliit](http://localhost:3000/saaliit). Jälkimmäinen käyttää paikallista tietokantaa. Julkisen etusivun saalisvirta käyttää tiedoston `web/feed/feed-config.js` kohdetta. Testit käyttävät eristettyä tietokantaa tai simuloituja vastauksia.
 
-Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sovellus käynnistyy ilman ympäristötiedostoa. Muuta tarvittaessa paikallista kopiota tiedostosta `.env.example`.
+Paikallinen käynnistys ei vaadi Railway-tiliä, Railway CLI:tä eikä erillisen infrastruktuuriprojektin asennusta. Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sovellus käynnistyy ilman ympäristötiedostoa. Muuta tarvittaessa paikallista kopiota tiedostosta `.env.example`.
 
 ## Rakenne
 
@@ -86,7 +85,7 @@ Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sov
 | `peli/`, `backend/game.js` | Jarijahti, pelin käyttöliittymä ja kilpailupalvelin |
 | `server.js`, `backend/` | Express 5, SQLite, evästeistunnot, kuvien käsittely, ajastimet |
 | `scripts/`, `tests/`, `e2e/` | Aineistot, laaduntarkistukset, Node- ja Playwright-testit |
-| `.railway/`, `Dockerfile` | Erillinen npm-projekti infrastruktuurille ja API-kontti |
+| `Dockerfile`, `docs/oci/` | Oracle Cloudin API-kontti, Caddy ja Docker Compose |
 
 ## Komennot
 
@@ -96,13 +95,15 @@ Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sov
 | `npm run model:prepare` | Tarkistaa TinyCLIPin tiivisteet ja muodostaa tekstivektorit |
 | `npm run format` / `npm run format:check` | Muotoilee tai tarkistaa Prettierillä määritetyt tiedostot |
 | `npm run lint` | Tarkistaa JavaScriptin syntaksin ja ESLint-säännöt |
-| `npm run typecheck` | Tarkistaa Railwayn TypeScriptin ja tsconfigissa nimetyt JavaScript-moduulit tiukasti |
+| `npm run typecheck` | Tarkistaa tsconfigissa nimetyt TypeScript- ja JavaScript-moduulit tiukasti |
 | `npm test` / `npm run test:api` | Ajaa kaikki Node-testit tai API-integraation |
 | `npm run test:coverage` | Ajaa Node-testit kattavuusraportilla |
 | `npm run test:e2e` | Testaa työpöytä- ja puhelinnäkymän Chromiumilla |
 | `npm run build` | Validoi julkaistavat tiedostot, metatiedot, sisäiset linkit ja sivukartan |
 | `npm run check` | Ajaa muotoilutarkistuksen, lintin, tyyppitarkistuksen, Node-testit ja buildin |
 | `npm run security:audit` | Tarkistaa tuotantoriippuvuudet npm:n tietokannasta |
+
+Vanhan infrastruktuurikoodin tyyppitarkistus kuuluu vielä nykyiseen `tsconfig.json`-tiedostoon. Jos ajat koko `npm run check` -komennon puhtaassa työkopiossa, asenna sitä varten myös `npm ci --prefix .railway`. Tätä ei tarvita paikallisen sovelluksen käynnistykseen eikä Oracle Cloud -julkaisuun.
 
 Asenna selaintesteihin Chromium ja WebKit komennolla `npx playwright install chromium webkit`. Voit määrittää Chromiumin sijainnin muuttujalla `CHROMIUM_PATH`. Selainkoodi toimii suoraan ES-moduuleina. Build ei muodosta erillistä JavaScript-pakettia.
 
@@ -138,13 +139,12 @@ Tavalliset selaintestit käyttävät testivastauksia. Voit halutessasi kokeilla 
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_PREFIX` | Valinnainen etävarmistus, alueen oletus auto ja etuliite fastfishing |
 | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Vain palvelun salaisuuksissa |
 | `TRUST_PROXY_HOPS`, `REQUIRE_EXISTING_DB` | Oraclen Docker-ympäristössä molemmat ovat 1. Vain Caddy välittää pyynnöt ja palvelu vaatii siirretyn tietokannan. |
-| `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_VOLUME_MOUNT_PATH` | Railwayn välityspalvelimen tunnistus ja levyn liitoksen tarkistus |
 | `OPEN_METEO_API_KEY` | Palvelimen kaupallisen Open-Meteo-tilin avain ulkomaan ennusteille; ei selaimeen |
 | `CI`, `CHROMIUM_PATH` | Playwrightin CI-tila ja valinnainen selaimen sijainti |
 
 ## Julkaisu
 
-GitHub Pages julkaisee juuren sivut. API toimii Dockerilla Oracle Cloudissa osoitteessa `https://api.fastfishin.com`. Säilytä molemmat npm-lukitukset, sillä sovellus ja infrastruktuuri asennetaan erikseen. [Julkaisuohje](docs/DEPLOY.md) kattaa tietojen säilytyksen, valvonnan ja palautuksen. Katso myös [kehityskäytäntö](docs/CONTRIBUTING.md).
+GitHub Pages julkaisee juuren sivut. API toimii Dockerilla Oracle Cloudissa osoitteessa `https://api.fastfishin.com`. Tuotannon API julkaistaan Oraclen Docker Compose -ympäristöön. Vanha Railway-infrastruktuurikoodi on repossa yhteensopivuutta ja historiaa varten, ei nykyinen julkaisumenetelmä. [Julkaisuohje](docs/DEPLOY.md) kattaa tietojen säilytyksen, valvonnan ja palautuksen. Katso myös [kehityskäytäntö](docs/CONTRIBUTING.md).
 
 ## Palaute ja lisenssi
 
