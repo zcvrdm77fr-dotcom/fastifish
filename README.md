@@ -1,13 +1,59 @@
-# FastFishing
+<p align="center">
+  <img src="icon-192.png" alt="FastFishing" width="100">
+</p>
 
-[FastFishing](https://fastfishin.com) auttaa vertailemaan kalakeliä, etsimään kalapaikkoja ja kirjaamaan saaliita yksin tai porukalla.
+<h1 align="center">FastFishing</h1>
 
-- **Keli** yhdistää tuntiennusteet lajikohtaiseen pisteytykseen. [Laskentatapa](https://fastfishin.com/metodologia.html) kuvaa pisteiden rajoitukset.
-- **Kartta** näyttää kalapaikkoja, syvyysrakenteita ja väyliä reissun suunnitteluun. Se ei sovellu navigointiin.
-- **Pilkkitila** tallentaa reiät ja saaliit selaimeen. Jäätilanne ja pilkkikeli näytetään erikseen.
-- **Saalisvirta ja Kalakisa** tukevat kuvia, kommentteja, profiileja ja kutsulla toimivia yksityiskisoja.
-- **[Kalakaveri](https://fastfishin.com/#kalakaveri)** vastaa suomeksi kalastuskysymyksiin ja käyttää Keli-sivun valmista ennustetta. Selaimessa toimiva lähimmän naapurin luokitin vertaa kysymystä oppaan esimerkkeihin. Laji, ajankohta ja olosuhteet tarkentavat vastausta. Keskustelu säilyy vain avoimen sivun muistissa.
-- [Oppaat](https://fastfishin.com/kalastusoppaat.html) ja [Viehelabra](https://fastfishin.com/viehelabra.html) auttavat valitsemaan tekniikan ja vieheen.
+<p align="center"><strong>Kalakeli, kalapaikat ja saaliit – samassa palvelussa.</strong></p>
+
+<p align="center">
+  <a href="https://fastfishin.com/">Avaa FastFishing</a> ·
+  <a href="https://fastfishin.com/#merikartta">Kartta</a> ·
+  <a href="https://fastfishin.com/kisa/">Kalakisa</a> ·
+  <a href="https://fastfishin.com/peli/">Jarijahti</a>
+</p>
+
+![FastFishing – suomalaisen kalastajan verkkopalvelu](og-image.png)
+
+FastFishing on maksuton suomalainen selainpohjainen kalastuspalvelu, jossa voit suunnitella kalareissun, vertailla olosuhteita, tutkia vesistöjä, jakaa saaliita ja järjestää kaveriporukan kilpailuja. Palvelua voi käyttää tietokoneella ja puhelimella.
+
+## Ominaisuudet
+
+| Ominaisuus | Mitä voit tehdä |
+| --- | --- |
+| [Kalakeli](https://fastfishin.com/#keli) | Vertaile lajikohtaisia syöntiarvioita, tuntiennusteita, tuulta, ilmanpainetta ja lämpötilaa. |
+| [Kalakartta](https://fastfishin.com/#merikartta) | Tutki kalapaikka-arvioita, syvyyskäyriä, vesiväyliä ja veneenlaskupaikkoja erillisinä karttatasoina. |
+| [Pilkkitila](https://fastfishin.com/pilkki.html) | Seuraa pilkkikeliä ja jäätilannetietoja sekä kirjaa reiät ja saaliit selaimeen. |
+| [Saalisvirta](https://fastfishin.com/#saaliit) | Jaa saaliskuvia, kommentoi ja tutustu kalastajien profiileihin. |
+| [Kalakisa](https://fastfishin.com/kisa/) | Luo yksityinen kisa, kutsu kaverit linkillä ja seuraa tulostaulua. Valitse laji, kesto ja mittaustapa. |
+| [Kalakaveri](https://fastfishin.com/#kalakaveri) | Kysy kalastusneuvoja suomeksi. Käytettävissä on opaspohjainen vastaaja sekä valinnainen selaimessa ajettava kielimalli. |
+| [Viehelabra](https://fastfishin.com/viehelabra.html) | Tutustu vieheisiin ja niiden valintaan eri kalastusolosuhteissa. |
+| [Kalastusoppaat](https://fastfishin.com/kalastusoppaat.html) | Opi eri lajien kalastusta, jigikalastusta ja vetouistelua. |
+| [Jarijahti](https://fastfishin.com/peli/) | Kalasta pelissä, avaa uusia kalapaikkoja ja kehitä varusteita. Kilpailutila edellyttää yhteensopivaa API-versiota. |
+
+FastFishing tukee myös asentamista aloitusnäyttöön PWA-sovelluksena selaimen ja laitteen ominaisuuksien mukaan. Osa sisällöstä on käytettävissä välimuistista, mutta ajantasaiset ennusteet ja yhteisötoiminnot tarvitsevat verkkoyhteyden.
+
+> **Huomio:** Kalakelipisteet ja kartan kalapaikat ovat suuntaa-antavia arvioita, eivät saalistakuita. Kartta ei ole navigointikartta eikä jäätilannetieto takaa jään kantavuutta. Tarkista paikalliset olosuhteet, kalastusluvat ja rajoitukset.
+
+## Teknologia
+
+- **Käyttöliittymä:** HTML, CSS, JavaScript (ES-moduulit), Leaflet ja Service Worker.
+- **Palvelin:** Node.js, Express 5 ja SQLite; kirjautuminen evästeistunnoilla.
+- **Kuvien käsittely:** Sharp, TinyCLIP ja NSFWJS.
+- **Sää ja kartat:** Ilmatieteen laitos, Open-Meteo, OpenStreetMap, SYKE, EMODnet, Väylävirasto, LIPAS ja muut dokumentoidut aineistot.
+- **Julkaisu:** GitHub Pages ja Docker-pohjainen Oracle Cloud -API.
+- **Laadunvarmistus:** Node-testit, Playwright, ESLint, TypeScript ja Prettier.
+
+Saaliskuvien säilytysaika on seitsemän vuorokautta, ellei ylläpitäjä kiinnitä kuvaa. Yksityisen kisakuvan vanheneminen säilyttää mitat ja sijoitukset.
+
+## Dokumentaatio
+
+- [Kalakelimallin metodologia](https://fastfishin.com/metodologia.html)
+- [Kartta- ja säätietojen lähteet](KARTTALAHTEET.md)
+- [Julkaisu- ja palautusohje](docs/DEPLOY.md)
+- [Jarijahdin tekninen dokumentaatio](docs/JARIJAHTI.md)
+- [Kehityskäytännöt](docs/CONTRIBUTING.md)
+- [Tietosuoja](https://fastfishin.com/tietosuoja.html)
 
 ## Paikallinen käynnistys
 
@@ -36,7 +82,8 @@ Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sov
 | `web/map/`, `app.js`, `inland-depth/` | Leaflet, tarvittaessa ladattavat analyysit ja SYKEn syvyysaineisto |
 | `web/ice/`, `web/lures/`, `web/feed/` | Pilkkipäiväkirja, vieheet ja saalisvirta |
 | `web/chat/` | Kalakaverin kysymysluokitin, lajien ja ennusteiden käsittely, paikallinen kielimalli ja keskustelunäkymä |
-| `saaliit/`, `kisa/` | Kirjautuminen sekä julkiset ja yksityiset kisanäkymät |
+| `saaliit/`, `kisa/` | Kirjautuminen, saalisnäkymät ja kutsupohjaiset yksityiskisat |
+| `peli/`, `backend/game.js` | Jarijahti, pelin käyttöliittymä ja kilpailupalvelin |
 | `server.js`, `backend/` | Express 5, SQLite, evästeistunnot, kuvien käsittely, ajastimet |
 | `scripts/`, `tests/`, `e2e/` | Aineistot, laaduntarkistukset, Node- ja Playwright-testit |
 | `.railway/`, `Dockerfile` | Erillinen npm-projekti infrastruktuurille ja API-kontti |
@@ -59,7 +106,10 @@ Mallin valmistelu tarvitaan kuvien moderointiin puhtaan asennuksen jälkeen. Sov
 
 Asenna selaintesteihin Chromium ja WebKit komennolla `npx playwright install chromium webkit`. Voit määrittää Chromiumin sijainnin muuttujalla `CHROMIUM_PATH`. Selainkoodi toimii suoraan ES-moduuleina. Build ei muodosta erillistä JavaScript-pakettia.
 
-## Asetukset
+## Kalakaverin kehittäminen
+
+<details>
+<summary>Mallit, lataukset ja tekniset tarkistukset</summary>
 
 Kalakaveri toimii ilman API-avainta ja erillistä tekoälypalvelinta. Se etsii ensin vastauksen kalastusoppaasta. Tunnistetut ennusteet, säännöt ja turvallisuuskysymykset käsitellään erikseen. Lisää opasaiheita tiedostoon `web/chat/knowledge.js` ja lajivinkkejä tiedostoon `web/chat/species.js`. Testaa myös uusia sanamuotoja tiedostossa `tests/chat.test.mjs`.
 
@@ -73,6 +123,10 @@ Malliversion vaihtuessa päivitä kansio, latausosoite, tavumäärä ja tarkistu
 
 Tavalliset selaintestit käyttävät testivastauksia. Voit halutessasi kokeilla oikeaa latausta ja vastausta komennolla `KALAKAVERI_LIVE=qwen npx playwright test e2e/kalakaveri-live.spec.js --project=desktop-chromium`. Vaihda projektiksi `--project=kalakaveri-webkit`, kun haluat testata iPhone-näkymää WebKitissä. Testi lataa noin 1,12 Gt tilapäiseen profiiliin. Valinta `KALAKAVERI_LIVE=gemma` testaa suuremman mallin (2,55 Gt).
 
+</details>
+
+## Ympäristömuuttujat
+
 | Muuttuja | Käyttö |
 | --- | --- |
 | `NODE_ENV`, `PORT` | Tuotannossa `production`, portin oletus 3000 |
@@ -85,10 +139,15 @@ Tavalliset selaintestit käyttävät testivastauksia. Voit halutessasi kokeilla 
 | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Vain palvelun salaisuuksissa |
 | `TRUST_PROXY_HOPS`, `REQUIRE_EXISTING_DB` | Oraclen Docker-ympäristössä molemmat ovat 1. Vain Caddy välittää pyynnöt ja palvelu vaatii siirretyn tietokannan. |
 | `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_VOLUME_MOUNT_PATH` | Railwayn välityspalvelimen tunnistus ja levyn liitoksen tarkistus |
+| `OPEN_METEO_API_KEY` | Palvelimen kaupallisen Open-Meteo-tilin avain ulkomaan ennusteille; ei selaimeen |
 | `CI`, `CHROMIUM_PATH` | Playwrightin CI-tila ja valinnainen selaimen sijainti |
 
 ## Julkaisu
 
 GitHub Pages julkaisee juuren sivut. API toimii Dockerilla Oracle Cloudissa osoitteessa `https://api.fastfishin.com`. Säilytä molemmat npm-lukitukset, sillä sovellus ja infrastruktuuri asennetaan erikseen. [Julkaisuohje](docs/DEPLOY.md) kattaa tietojen säilytyksen, valvonnan ja palautuksen. Katso myös [kehityskäytäntö](docs/CONTRIBUTING.md).
+
+## Palaute ja lisenssi
+
+Ilmoita virheistä ja kehitysideoista [GitHub Issuesissa](https://github.com/zcvrdm77fr-dotcom/fastifish/issues) tai sähköpostitse osoitteeseen fastfish.official@gmail.com.
 
 Projektille ei ole myönnetty erillistä avoimen lähdekoodin lisenssiä. Leafletin lisenssi on hakemistossa `vendor/leaflet/`.
