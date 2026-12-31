@@ -14,14 +14,16 @@ jobs:
   health:
     runs-on: ubuntu-latest
     steps:
-      - name: Check API deployment
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Check Jarijahti API deployment
         shell: bash
         run: |
           set -euo pipefail
           for attempt in $(seq 1 20); do
-            if RESPONSE="$(curl --fail --silent --show-error --max-time 15 https://api.fastfishin.com/api/health)" && \
-              node -e 'const x=JSON.parse(process.argv[1]); if (x.ok!==true || x.postMetadata!==true || x.cookieOnlySessions!==true || Number(x.schemaVersion)<9) process.exit(1)' "$RESPONSE"; then
-              echo "$RESPONSE"
+            if node scripts/check-jarijahti.mjs https://api.fastfishin.com; then
               exit 0
             fi
             echo "API not on the expected schema yet (attempt $attempt/20)"

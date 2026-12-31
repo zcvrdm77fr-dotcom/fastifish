@@ -24,14 +24,72 @@ Pelin osoite on `/peli/`. Pelin viisi maisemaa, hahmot ja saaliit piirretään s
 
 ### Olemassa olevan Oracle-asennuksen päivitys
 
-Aja seuraavat komennot palvelimen puhtaassa FastFishing-työkopiossa varmistuksen jälkeen. Tarkista ensin, että käytössä on main-haara ja että nykyinen `FF_DATA_DIR` vastaa käynnissä olevan api-kontin /data-liitosta. Säilytä nykyinen ympäristötiedosto. Komennot päivittävät vain api-palvelun.
+Päivitys edellyttää omistajan hyväksyntää ja lyhyttä huoltokatkoa. Varmista Oracle-konsolista palvelin, käytössä oleva Compose-projekti ja asetustiedosto. Tarkista GitHubin Quality-ajo mukaan lukien Docker ja lukitse julkaisu testattuun commit-tunnisteeseen. Pidä sama työkopio, Compose-projektin nimi, ympäristö ja levy koko työn ajan. Älä tulosta ympäristötiedostoa.
 
-```sh
-git pull --ff-only origin main
-docker compose -f docs/oci/compose.yaml up -d --build --wait --no-deps api
-curl -fsS https://api.fastfishin.com/api/health
-curl -sS -o /dev/null -w '%{http_code}\n' https://api.fastfishin.com/api/game/me
+1. Varmista ennen katkosta, että `FF_DATA_DIR` on nykyisen api-kontin ainoa /data-liitos ja että kuvat ovat sen uploads-alihakemistossa. Estä rinnakkaiset julkaisut ja varmista tila varmistukselle ja harjoituskopiolle. Valitse tyhjä, suojattu `SAFE`-hakemisto toiselta levyltä lähdekoodin ja datan ulkopuolelta. Aja komennot Bashissa riittävin oikeuksin. Keskeytä jokaisesta virheestä.
+
+```bash
+set -euo pipefail
+umask 077
+: "${SAFE:?}" "${FF_DATA_DIR:?}" "${APPROVED_SHA:?}"
+export FF_DATA_DIR
+test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
+test -z "$(git status --porcelain)"
+compose=(docker compose -f docs/oci/compose.yaml)
+current=$("${compose[@]}" ps -q api)
+test -n "$current"
+mount=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$current")
+test -n "$mount" && test -d "$mount" || exit 1
+test "$(realpath "$FF_DATA_DIR")" = "$(realpath "$mount")"
+test -s "$FF_DATA_DIR/fastfishing.db"
+test -d "$FF_DATA_DIR/uploads"
+test -d "$SAFE"
+test -z "$(ls -A "$SAFE")"
+docker inspect -f '{{.Image}}' "$current" > "$SAFE/previous-image"
+docker image tag "$(cat "$SAFE/previous-image")" "fastfishing-rollback:$APPROVED_SHA"
+"${compose[@]}" build api
+image=$(docker image inspect -f '{{.Id}}' "$("${compose[@]}" config --images api)")
 ```
+
+2. Sulje liikenne välityspalvelimella, varmista esto ulkoa ja odota keskeneräiset kirjoitukset loppuun. Pysäytä vain api. Varmista, ettei muita kirjoittajia ole. Tee SQLite-varmistus ja kuvakopio ennen migraatiota. Säilytä myös nykyinen ympäristötiedosto ja edellinen palvelinversio suojattuna.
+
+```bash
+"${compose[@]}" stop api
+test "$(docker inspect -f '{{.State.Running}}' "$current")" = false
+verify=(python3 docs/oci/verify-copy.py)
+"${verify[@]}" snapshot "$FF_DATA_DIR" "$SAFE/original"
+"${verify[@]}" record "$SAFE/original" "$SAFE/manifest.json"
+cp -a "$SAFE/original" "$SAFE/trial"
+"${verify[@]}" check "$SAFE/trial" "$SAFE/manifest.json"
+```
+
+3. Aja vain tietokantamoduuli verkkoyhteydettömässä kontissa. HTTP-palvelimen käynnistys voisi jo suorittaa ajastettuja poistoja. Käytä ensin harjoituskopiota. Vertailu tarkistaa vanhat rivit, kilpailukuvien sisällön, tiedostotiivisteet, eheydet ja viitteet. Tarkista, että palautetun kopion tilit ja saaliit vastaavat lähteen odotettuja määriä. Älä lähetä kopioita tai tunnuksia GitHubiin.
+
+```bash
+migrate_copy() {
+  docker run --rm --network none --mount "type=bind,src=$1,dst=/data" \
+    -e DATA_DIR=/data -e UPLOADS_DIR=/data/uploads -e REQUIRE_EXISTING_DB=1 \
+    "$image" node backend/db.js
+}
+migrate_copy "$SAFE/trial"
+"${verify[@]}" upgrade "$SAFE/original" "$SAFE/trial"
+"${verify[@]}" check "$SAFE/original" "$SAFE/manifest.json"
+```
+
+4. Vasta hyväksytyn harjoituksen jälkeen, kirjoitusten ollessa edelleen estettyinä, päivitä vahvistettu levy. Jos WAL ei ole tyhjä tarkistuksen hetkellä, pysähdy ja selvitä syy. Älä poista lokia. Tarkista sama kuva ennen käynnistystä ja sen jälkeen.
+
+```bash
+migrate_copy "$FF_DATA_DIR"
+"${verify[@]}" upgrade "$SAFE/original" "$FF_DATA_DIR"
+test "$(docker image inspect -f '{{.Id}}' "$("${compose[@]}" config --images api)")" = "$image"
+"${compose[@]}" up -d --no-build --wait --no-deps api
+test "$(docker inspect -f '{{.Image}}' "$("${compose[@]}" ps -q api)")" = "$image"
+"${compose[@]}" exec -T api node scripts/check-jarijahti.mjs http://127.0.0.1:3000
+```
+
+5. Tarkista rajatulla testaajapääsyllä kirjautuminen, saalisvirta, vanhat kuvat, yksityinen kisa ja Jarijahdin kierros, myynti ja sijoitus. Avaa liikenne ja aja `node scripts/check-jarijahti.mjs https://api.fastfishin.com` Node 22:lla. Varmista myös Production health -ajo ja seuraava ajastettu varmistus. Poista harjoituskopio sovitun säilytyskäytännön mukaan.
+
+**Keskeytys.** Jos harjoitus epäonnistuu, alkuperäinen levy on koskematon. Käynnistä vanha pysäytetty kontti vain vahvistetulla alkuperäisellä levyllä. Jos tuotannon migraatio on alkanut, pidä liikenne suljettuna, pysäytä uusi palvelu ja säilytä nykyinen kanta, WAL ja kuvat. Varmista toteutunut versio. Käytä yhteensopivaa palvelinta. Varmistuksen voi palauttaa erilliselle levylle ja tarkistaa `check`-komennolla vain, jos varmistuksen jälkeen ei ole syntynyt säilytettäviä muutoksia. Uusien kirjoitusten jälkeen korjaa eteenpäin tai yhdistä muutokset hallitusti. Älä pudota tauluja tai korvaa nykyistä levyä vanhalla kopiolla.
 
 ## Tilit ja valvonta
 

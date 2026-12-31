@@ -7,8 +7,16 @@ const requireExisting = process.env.REQUIRE_EXISTING_DB === '1';
 export const db = new Database(path.join(DATA_DIR, 'fastfishing.db'), { fileMustExist: requireExisting });
 if (requireExisting) {
   // Älä alusta uutta tietokantaa väärälle tai tyhjälle tuotantolevylle.
-  const schema = db.prepare('SELECT MAX(version) AS version FROM schema_migrations').get();
-  if (!(schema.version >= 9)) throw new Error('Tarkista FastFishingin siirtokopio ja levyn liitos.');
+  const versions = db.prepare('SELECT version FROM schema_migrations ORDER BY version').pluck().all();
+  if (versions.length < 9 || versions.length > 12 || versions.some((v, i) => v !== i + 1)) {
+    throw new Error('Tarkista FastFishingin siirtokopio ja levyn liitos.');
+  }
+  // Existing data must be present before any CREATE IF NOT EXISTS statements run.
+  const tables = new Set(db.prepare("SELECT name FROM sqlite_schema WHERE type='table'").pluck().all());
+  for (const name of ['users', 'sessions', 'posts', 'likes', 'comments', 'competitions',
+    'competition_members', 'competition_catches', 'competition_photos', 'upload_cleanup_queue', 'rate_limits']) {
+    if (!tables.has(name)) throw new Error('Puuttuva tuotantotaulu: ' + name);
+  }
 }
 
 db.pragma('journal_mode = WAL');
@@ -228,15 +236,15 @@ applyMigration(9, 'photo retention and administrator pins', () => {
   `);
 });
 
-applyMigration(10, 'one-use account recovery', () => {
+function addRecovery() {
   db.exec(`CREATE TABLE account_recovery (
     user INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     digest TEXT NOT NULL
   )`);
-});
+}
 
 // Only new tables. Nothing in the game references posts or competition entries.
-applyMigration(11, 'Jarijahti', () => {
+function addGame() {
   db.exec(`
     CREATE TABLE game_player (
       user INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -264,12 +272,25 @@ applyMigration(11, 'Jarijahti', () => {
       created INTEGER NOT NULL, PRIMARY KEY(target,reporter)
     );
   `);
-});
+}
 
 // Additive and empty on upgrade. No balance is derived from historic player data.
-applyMigration(12, 'Jarijahti inventory', () => {
+function addInventory() {
   db.exec(`CREATE TABLE game_inventory (
     user INTEGER PRIMARY KEY REFERENCES game_player(user) ON DELETE CASCADE,
     state TEXT NOT NULL
   )`);
-});
+}
+
+// Upgrade and validate as one transaction, including recovery after an older partial rollout.
+db.transaction(() => {
+  applyMigration(10, 'one-use account recovery', addRecovery);
+  applyMigration(11, 'Jarijahti', addGame);
+  applyMigration(12, 'Jarijahti inventory', addInventory);
+  db.prepare('SELECT user,digest FROM account_recovery LIMIT 0');
+  db.prepare('SELECT user,blocked,book,streak,challenge_day,challenge_count FROM game_player LIMIT 0');
+  db.prepare('SELECT user,expires,state FROM game_round LIMIT 0');
+  db.prepare('SELECT user,period,stamp,score,grams FROM game_best LIMIT 0');
+  db.prepare('SELECT target,reporter,created FROM game_report LIMIT 0');
+  db.prepare('SELECT user,state FROM game_inventory LIMIT 0');
+})();

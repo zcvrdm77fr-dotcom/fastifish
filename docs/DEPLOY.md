@@ -26,7 +26,7 @@ Palvelun `saaliit` lähde on main. Tarkasta muutokset komennolla `railway config
 
 1. Varmista tietokanta ja kuvat ennen skeemamuutoksia. Tarkista palautus erillisessä hakemistossa.
 2. Tarkista README:n asetukset. Pidä selaimen API-kohde, palvelimen sallimat alkuperät ja CSP samassa versiossa.
-3. Tarkista API ennen siitä riippuvia selainmuutoksia. [Terveystarkistuksessa](https://api.fastfishin.com/api/health) odotetaan arvoja `ok`, `postMetadata` ja `cookieOnlySessions` tosina sekä skeemaversiota vähintään 9.
+3. Tarkista API ennen siitä riippuvia selainmuutoksia. [Terveystarkistuksessa](https://api.fastfishin.com/api/health) Jarijahdin julkaisu edellyttää vähintään versiota 12. Aja `node scripts/check-jarijahti.mjs https://api.fastfishin.com`. Se tarkistaa myös pelin ja varusteiden tuen, varmistuksen virhelipun sekä kirjautumattoman pelipyynnön 401-vastauksen.
 4. Tarkista kirjautuminen, saalisvirta, kisan jäsenyys ja kuvan näkyvyys testiympäristössä. Palaa häiriössä edelliseen skeeman kanssa yhteensopivaan versioon.
 
 Oman palvelimen eväste on SameSite=Lax. Sallitulta ulkoiselta HTTPS-sivulta käytetään Secure-, HttpOnly- ja Partitioned-evästettä. Selain voi estää tallennuksen. FastFishing tarkistaa sen erillisellä istuntopyynnöllä.
