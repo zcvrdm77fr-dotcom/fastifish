@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { checkJarijahti } from '../scripts/check-jarijahti.mjs';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
@@ -56,6 +57,7 @@ test(
     }
     assert.equal(health?.game, true);
     assert.equal(health?.gameInventory, true);
+    assert.equal(await checkJarijahti(root), 12);
     const admin = 'ff_session=' + token;
     const call = async (cookie, endpoint, body, status = 200) => {
       const res = await fetch(root + '/api/' + endpoint, {
