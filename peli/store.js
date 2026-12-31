@@ -1,3 +1,4 @@
+import { quip } from './meemit.js';
 import { items, slots, spots, contents } from './catalog.js';
 import { TROPHY } from './economy.js';
 import { catchTypes, junk } from './physics.js?v=2';
@@ -157,7 +158,9 @@ export function store({ getUser, home, sound, show, body, modal, weight }) {
       user.stats = data.stats;
       home();
       const plus = data.delta > 0;
-      sound.cue(plus ? 'sale' : action === 'travel' ? 'travel' : 'equip');
+      if (plus) {
+        if (!sound.meme('cash')) sound.cue('sale');
+      } else sound.cue(action === 'travel' ? 'travel' : 'equip');
       if (!modal.open || !body.querySelector('.shophead')) return;
       if (action === 'travel') {
         modal.close();
@@ -167,7 +170,7 @@ export function store({ getUser, home, sound, show, body, modal, weight }) {
       modal.scrollTop = plus ? 0 : pos;
       if (plus) coins(body.querySelector('.shophead .cash'));
       notice.textContent = plus
-        ? 'Myyty! +' + data.delta + ' kultaa'
+        ? 'Myyty! +' + data.delta + ' kultaa' + (sound.prefs.memes ? ' · ' + quip('sale') : '')
         : data.delta < 0
           ? 'Ostettu ja käytössä'
           : 'Käytössä';

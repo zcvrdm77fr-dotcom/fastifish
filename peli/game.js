@@ -1,3 +1,4 @@
+import { quip, catchReaction } from './meemit.js';
 import {
   advance,
   eventTime,
@@ -13,10 +14,10 @@ import {
 import { picture, clamp } from './art.js?v=2';
 import { spots, contents } from './catalog.js';
 import { pond } from './scene.js?v=3';
-import { soundtrack, sayings } from './audio.js?v=2';
+import { soundtrack, sayings } from './audio.js?v=3';
 import { connect, api } from './session.js';
-import { menu, $, weight, show as openPanel } from './menu.js?v=3';
-import { track, badge, journal } from './menu.js?v=3';
+import { menu, $, weight, show as openPanel } from './menu.js?v=4';
+import { track, badge, journal } from './menu.js?v=4';
 
 const sound = soundtrack(),
   pondView = pond($('lake')),
@@ -222,34 +223,34 @@ function displayCard(card) {
   );
 }
 function arrived(card) {
-  if (card.why) {
-    popup(lost[card.why]);
-    sound.cue('miss');
+  const { id, grams, record, why } = card;
+  const [key, effect] = catchReaction(card, round.combo);
+  const line = sound.prefs.memes ? quip(key) : '';
+  const played = sound.meme(effect);
+  if (why) {
+    popup(line || lost[why], 1550);
+    if (!played) sound.cue('miss');
     return;
   }
-  const { id, grams, record } = card;
-  if (junk(id)) popup(junkLines[id], 1550);
+  if (junk(id)) popup(line || junkLines[id], 1650);
   else {
     const who = id === 'jari' ? 'jari' : ['pohjanmaa', 'turku', 'stadi'][(round.count - 1) % 3];
-    if (id === 'jari') popup(sayings.jari, 2100);
-    else if (card.reward)
-      popup(
-        (card.challenge && card.trophy ? 'Tuplapotti' : card.challenge ? 'Päivän haaste' : 'Kohdekala') +
-          ' · +' +
-          card.reward +
-          ' kultaa!',
-        1600
-      );
+    if (card.reward) {
+      const title = card.challenge && card.trophy ? 'Tuplapotti' : card.challenge ? 'Päivän haaste' : 'Kohdekala';
+      popup((line || title) + ' · +' + card.reward + ' kultaa!', 1900);
+    } else if (line) popup(line, 1750);
     else if (record || special(id) || grams >= 5000) popup(sayings[who], 1250);
-    if (id === 'jari' || record || special(id) || grams >= 5000) sound.cue(who);
+    if (!played && (id === 'jari' || record || special(id) || grams >= 5000)) sound.cue(who);
     const bubble = $('score').parentNode;
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       bubble.animate?.([{ scale: 1 }, { scale: 1.16, color: '#ffdb5b' }, { scale: 1 }], {
         duration: 420
       });
-    sound.cue('combo', round.combo);
-    if (special(id)) sound.cue('rare');
-    if (record) sound.cue('record');
+    if (!played) {
+      sound.cue('combo', round.combo);
+      if (special(id)) sound.cue('rare');
+      else if (record) sound.cue('record');
+    }
   }
   pondView.hit(special(id) || grams >= 5000, !junk(id));
 }
@@ -514,7 +515,7 @@ function drawUI(t, f) {
       sound.cue('drop');
       pondView.hit(false, false, spots[round.spot || 'dock'].water === 'ice' ? 558 : 710);
       if (round.bullseye) {
-        popup('Nappiosuma!', 730);
+        popup(sound.prefs.memes ? quip('perfect') : 'Nappiosuma!', 820);
         sound.cue('perfect');
       }
     }

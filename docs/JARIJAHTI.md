@@ -128,6 +128,8 @@ Yksi 75 sekunnin kierros kerrallaan tiliä kohden. Käynnissä oleva kierros jat
 
 Pelin oma neljän tahdin humppa soitetaan Web Audiolla. Odotuksessa tempo on 124 bpm, väsytyksessä 130–177 bpm. Fanfaarilla on oma sävelkulku. Tehosteissa yhdistyvät syntetisaattori ja peliä varten luodut ääninäytteet `tehosteet.mp3` ja `hurraus.mp3`. Ääniasetukset säilyvät selaimessa.
 
+**Suomi-meemit** vaihtaa lyhyitä kommentteja saaliin, karkuutuksen ja myynnin mukaan. Saman tilanteen tekstit kiertävät ennen toistoa. Ääniasetuksissa voi kokeilla kuutta paikallista tehostetta (`meemit.mp3`) tai poistaa meemit käytöstä. Mykistys ja tehostesäädin koskevat myös niitä. Kommentit eivät vaikuta saaliiseen, pisteisiin tai kultaan.
+
 Lisää itse äänittämäsi tiedostot hakemistoon `peli/aanet/`. Aseta tiedostonimi vastaavan `null`-arvon tilalle tiedoston `peli/audio.js` alussa, esimerkiksi `savo: 'savo.mp3'`. Älä lisää tyhjiä äänitiedostoja. Polut on sallittu myös paikallisessa palvelimessa. Laulunsanoja ei näytetä ruudulla. Lyhyet huudahdukset liittyvät pelitapahtumiin.
 
 | Tiedosto | Repliikki |

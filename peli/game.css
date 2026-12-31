@@ -601,6 +601,21 @@ body:has(dialog[open]) {
   margin: 14px 0;
   flex-wrap: wrap;
 }
+.soundboard:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+}
+.soundboard button {
+  min-height: 46px;
+  padding: 6px;
+  font-size: 15px;
+  color: var(--sun);
+  border: 1px solid #ffd55866;
+}
+.soundboard button:active {
+  background: #186e76;
+}
 .mix input {
   width: 100%;
   min-height: 44px;
