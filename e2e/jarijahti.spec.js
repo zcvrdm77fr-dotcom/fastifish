@@ -186,6 +186,8 @@ test('legacy API allows a signed-in, device-only catch, sale and equipment witho
   }
   await page.keyboard.up('Space');
   await expect(page.locator('#species')).toHaveText('Ahven');
+  await expect(page.locator('#caption')).toBeVisible();
+  await expect(page.locator('#caption')).not.toBeEmpty();
   page.once('dialog', (d) => d.accept());
   await page.click('#finish');
   await expect(page.locator('#gold')).toHaveText('20');
@@ -244,5 +246,46 @@ test('legacy API allows a signed-in, device-only catch, sale and equipment witho
   await expect(page.locator('#gold')).toHaveText('445');
   await expect(page.locator('#lure')).toHaveText('Vene · Minnow Spoon');
   expect(calls).toEqual(['/api/game/me', '/api/game/me']);
+  expect(errors).toEqual([]);
+});
+
+test('local meme pads play distinct audio, respect mute and remember the opt-out', async ({ page }) => {
+  await page.route('**/api/auth/me', (route) => route.fulfill({ json: { user: null } }));
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    window.sampleStarts = [];
+    const play = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.duration > 6.7 && this.buffer?.duration < 6.9) {
+        const [,offset, duration] = args;
+        const rate = this.buffer.sampleRate;
+        const data = this.buffer.getChannelData(0).subarray(offset * rate, (offset + duration) * rate);
+        window.sampleStarts.push([offset, data.some((v) => Math.abs(v) > 0.08)]);
+      }
+      return play.apply(this, args);
+    };
+  });
+  await page.goto('/peli/');
+  await page.click('#mix');
+  const pads = page.locator('.soundboard button');
+  await expect(pads).toHaveCount(6);
+  for (const pad of await pads.all()) await pad.click();
+  await expect.poll(() => page.evaluate(() => window.sampleStarts)).toEqual(
+    [0, 0.9, 2.46, 3.91, 5.34, 6.21].map(x => [x, true])
+  );
+  expect(await page.locator('#dialog').evaluate(n => n.scrollWidth <= n.clientWidth + 1)).toBe(true);
+  await page.click('#close');
+  await page.click('#mute');
+  await page.click('#mix');
+  await pads.first().click();
+  await expect(page.locator('.soundboard + p')).toContainText('Kytke');
+  expect(await page.evaluate(() => window.sampleStarts.length)).toBe(6);
+  await page.click('#meme-toggle');
+  await expect(pads.first()).toBeHidden();
+  await page.reload();
+  await page.click('#mix');
+  await expect(page.locator('#meme-toggle')).toHaveAttribute('aria-pressed', 'false');
+  await expect(pads.first()).toBeHidden();
   expect(errors).toEqual([]);
 });

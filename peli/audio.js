@@ -46,11 +46,20 @@ const chords = [
   [43, 45, 55, 58, 62]
 ];
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+// Label, offset in seconds, length and relative level in the local mono sprite.
+export const effects = {
+  duck: ['Kvaak kvaak', 0, 0.8, 0.83],
+  boom: ['Jytky', 0.9, 1.46, 1.02],
+  boing: ['Bojoing', 2.46, 1.35, 1.12],
+  horn: ['Torille!', 3.91, 1.33, 0.54],
+  cash: ['Massia', 5.34, 0.77, 1.25],
+  scratch: ['Seis!', 6.21, 0.44, 0.76]
+};
 const key = 'ff-jarijahti-vol1';
 export const tempo = (state, tension) =>
   state === 'fight' ? 130 + Math.min(1, Math.max(0, tension / 100)) * 47 : 124;
 export function soundtrack() {
-  const prefs = { music: 38, fx: 65, musicOff: false, fxOff: false, mute: false };
+  const prefs = { music: 38, fx: 65, musicOff: false, fxOff: false, mute: false, memes: true };
   try {
     const old = JSON.parse(localStorage.getItem(key));
     for (const k in prefs)
@@ -68,11 +77,13 @@ export function soundtrack() {
     reelAt = 0,
     mode = 'idle';
   const samples = {};
+  let memeSource, bank;
   function volume() {
     try {
       localStorage.setItem(key, JSON.stringify(prefs));
     } catch {}
     if (!ac) return;
+    if (!prefs.memes || prefs.mute || prefs.fxOff || !prefs.fx) memeSource?.stop();
     music.gain.setTargetAtTime(
       prefs.mute || prefs.musicOff ? 0 : prefs.music * 0.008,
       ac.currentTime,
@@ -81,7 +92,7 @@ export function soundtrack() {
     fx.gain.setTargetAtTime(prefs.mute || prefs.fxOff ? 0 : prefs.fx * 0.009, ac.currentTime, 0.015);
   }
   function load(name, file) {
-    fetch(new URL('./aanet/' + file, import.meta.url))
+    return fetch(new URL('./aanet/' + file, import.meta.url))
       .then((r) => {
         if (!r.ok) throw Error();
         return r.arrayBuffer();
@@ -113,6 +124,7 @@ export function soundtrack() {
         volume();
         load('sprite', 'tehosteet.mp3');
         load('crowd', 'hurraus.mp3');
+        bank = load('memes', 'meemit.mp3');
         for (const [name, file] of Object.entries(voices)) if (file) load(name, file);
       }
       if (ac.state !== 'running') ac.resume().catch(() => {});
@@ -156,6 +168,19 @@ export function soundtrack() {
     const span = dur || src.buffer.duration;
     envelope(src, bus, time, span / rate, vol, 0.006);
     src.start(time, offset, span);
+    return src;
+  }
+  function meme(name) {
+    if (!ac || !prefs.memes || prefs.mute || prefs.fxOff || !prefs.fx || !effects[name]) return;
+    const [,offset,span,gain] = effects[name];
+    memeSource?.stop();
+    memeSource = sample('memes', gain, offset, span, fx, ac.currentTime, 1);
+    return !!memeSource;
+  }
+  async function preview(name) {
+    unlock();
+    await bank;
+    return meme(name);
   }
   function hiss(bus, t, dur, gain, frequency) {
     const s = ac.createBufferSource(),
@@ -284,5 +309,5 @@ export function soundtrack() {
         sample(name, 0.88, 0, 0, fx, t, 1);
     }
   }
-  return { unlock, tick, cue, volume, prefs };
+  return { unlock, tick, cue, volume, prefs, meme, preview };
 }

@@ -1,6 +1,7 @@
+import { effects } from './audio.js?v=3';
 import { spots } from './catalog.js';
 import { catchTypes, junk } from './physics.js?v=2';
-import { store } from './store.js';
+import { store } from './store.js?v=2';
 import { api } from './session.js';
 import { picture } from './art.js?v=2';
 
@@ -264,6 +265,37 @@ export function menu(sound, getUser, home) {
       };
       paint();
     }
+    const row = el('div', body, '', 'mix');
+    el('strong', row, 'Suomi-meemit');
+    const toggle = el('button', row);
+    toggle.id = 'meme-toggle';
+    const board = el('div', body, '', 'soundboard');
+    const status = el('p', body);
+    status.setAttribute('role','status');
+    function paintMemes() {
+      toggle.setAttribute('aria-pressed', String(p.memes));
+      toggle.setAttribute('aria-label','Suomi-meemit');
+      toggle.textContent = p.memes ? 'Päällä' : 'Pois';
+      board.hidden = !p.memes;
+      status.textContent = p.memes ? 'Kokeile tehosteita napauttamalla.' : 'Pelin tavalliset äänet säilyvät.';
+    }
+    toggle.onclick = () => {
+      p.memes = !p.memes;
+      sound.volume();
+      paintMemes();
+    };
+    for (const [name, [title]] of Object.entries(effects)) {
+      const pad = el('button', board, title);
+      pad.onclick = async () => {
+        if (p.mute || p.fxOff || !p.fx) {
+          status.textContent = 'Kytke tehosteet ja äänet päälle.';
+          return;
+        }
+        const played = await sound.preview(name);
+        if (p.memes) status.textContent = played ? title : 'Ääntä ei saatu ladattua.';
+      };
+    }
+    paintMemes();
     el('p', body, p.mute ? 'Yläpalkin mykistys on päällä.' : 'Asetukset säilyvät tässä selaimessa.');
   };
   $('collection').onclick = () => collection(getUser().stats);
